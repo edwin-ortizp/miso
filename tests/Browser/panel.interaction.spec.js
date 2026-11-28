@@ -37,7 +37,9 @@ for (const width of [1440, 390]) {
   test.setTimeout(120000);
   await page.setViewportSize({width, height: 900});
   await login(page);
-  const initial = await page.locator('.wall-ring--focus b').innerText();
+  // CHG-189: en móvil los anillos visibles son los del vistazo.
+  const focusRing = page.locator('.wall-ring--focus:visible b');
+  const initial = await focusRing.innerText();
   async function open() {
    await page.getByRole('button', {name:'Crear', exact:true}).click();
    await page.getByRole('menuitem', {name:'Registrar sesión de enfoque', exact:true}).click();
@@ -66,7 +68,7 @@ for (const width of [1440, 390]) {
   await expect(dialog.getByRole('status')).toContainText('0 h 1 min');
   await dialog.getByRole('button', {name:'Guardar', exact:true}).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('.wall-ring--focus b')).not.toHaveText(initial);
+  await expect(focusRing).not.toHaveText(initial);
   expect(new URL(page.url()).pathname).toBe('/panel');
  });
 }
@@ -87,11 +89,12 @@ for (const [width, height] of [[1440,900],[1280,800],[768,1024],[390,844]]) {
   await page.setViewportSize({width,height}); await login(page);
   await expect(page.getByRole('heading',{name:'Panel de pared',exact:true})).toBeAttached();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  if(width>=1200) expect(await page.evaluate(()=>document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
+  // CHG-189: en móvil el vistazo cabe en una pantalla.
+  if(width>=1200 || width<768) expect(await page.evaluate(()=>document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
   await expect(page.locator('.wall-day')).toHaveCount(5);
   expect(await page.locator('.wall-card').first().evaluate(el=>getComputedStyle(el).borderRadius)).toBe('12px');
   expect(await page.locator('.wall-goal').first().evaluate(el=>getComputedStyle(el).borderRadius)).toBe('0px');
-  await page.locator('.wall-day__head').first().click();
+  await (width<768 ? page.locator('.wall-glance__agenda') : page.locator('.wall-day__head').first()).click();
   const agenda=page.getByRole('dialog',{name:'Agenda',exact:true});
   await expect(agenda.locator('.md-form-dialog__head')).toBeVisible();
   await expect(agenda.locator('.md-form-dialog__actions')).toBeVisible();
@@ -105,10 +108,13 @@ for (const [width, height] of [[1440,900],[1280,800],[768,1024],[390,844]]) {
   const nightResult=await new AxeBuilder({page}).exclude('.phpdebugbar').analyze();
   expect(nightResult.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))).toEqual([]);
   await page.getByRole('button',{name:'Modo noche',exact:true}).click();
-  await page.getByRole('button',{name:'Modo ambiente',exact:true}).click();
-  await expect(page.locator('.wall-ambient')).toBeVisible();
-  await page.getByRole('button',{name:'Salir del modo ambiente',exact:true}).click();
-  await expect(page.locator('.wall-ambient')).toBeHidden();
+  // El modo ambiente es para pantallas grandes; el vistazo móvil no lo ofrece.
+  if(width>=768){
+   await page.getByRole('button',{name:'Modo ambiente',exact:true}).click();
+   await expect(page.locator('.wall-ambient')).toBeVisible();
+   await page.getByRole('button',{name:'Salir del modo ambiente',exact:true}).click();
+   await expect(page.locator('.wall-ambient')).toBeHidden();
+  }
   await page.screenshot({path:`storage/framework/testing/playwright/panel/panel-${width}.png`,fullPage:true});
   const results = await new AxeBuilder({page}).exclude('.phpdebugbar').analyze();
   expect(results.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))).toEqual([]);
@@ -324,11 +330,13 @@ for (const width of [1440, 768, 390]) {
 
 for (const width of [1440, 390]) {
  test(`habit dialog toggles and FAB contrast ${width}`, async ({page}) => {
+  // CHG-189: en móvil la hoja de hábitos se abre desde el bloque del vistazo.
+  const openHabits = () => (width < 768 ? page.locator('.wall-glance__habits') : page.getByRole('button', {name:'Ver todos los hábitos', exact:true})).click();
   test.setTimeout(90000);
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({width, height:900});
   await login(page);
-  await page.getByRole('button', {name:'Ver todos los hábitos', exact:true}).click();
+  await openHabits();
   const dialog = page.getByRole('dialog', {name:'Hábitos de hoy', exact:true});
   for (const name of ['Leer 20 minutos', 'Hábito adicional 1']) {
    const row = dialog.locator('.wall-sheet-row').filter({hasText:name});
@@ -346,13 +354,13 @@ for (const width of [1440, 390]) {
   await expect(chips.filter({hasText:'Leer 20 minutos'})).toHaveCount(0);
   await page.reload();
   await expect(chips.filter({hasText:'Hábito adicional 1'})).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', {name:'Ver todos los hábitos', exact:true}).click();
+  await openHabits();
   for (const name of ['Hábito adicional 1', 'Leer 20 minutos']) {
    await dialog.getByRole('button', {name:`Deshacer ${name}`, exact:true}).click();
    await expect(dialog.getByRole('button', {name:`Completar ${name}`, exact:true})).toHaveAttribute('aria-pressed', 'false');
   }
   await page.keyboard.press('Escape');
-  await page.getByRole('button', {name:'Ver todos los hábitos', exact:true}).click();
+  await openHabits();
   await dialog.getByRole('button', {name:'Completar Ejercicio con registro', exact:true}).click();
   const prompt = page.locator('#habit-action-prompt');
   await expect(prompt).toBeVisible();
@@ -381,3 +389,63 @@ for (const width of [1440, 390]) {
   expect(errors).toEqual([]);
  });
 }
+
+// CHG-189: en el celular el panel muestra el día completo en una pantalla y cada bloque abre su detalle.
+for (const [width, height] of [[390, 844], [360, 740], [320, 640]]) {
+ test(`mobile glance fits one screen ${width}x${height}`, async ({page}) => {
+  test.setTimeout(90000);
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.setViewportSize({width, height});
+  await login(page);
+  const glance = page.getByRole('region', {name:'Tu día de un vistazo', exact:true});
+  await expect(glance).toBeVisible();
+  await expect(page.locator('.wall-week')).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Ninguna fila queda cortada: las que no caben se ocultan completas y se suman al «+N más».
+  for (const list of await glance.locator('.wall-glance__list').all()) {
+   expect(await list.evaluate(el => [...el.querySelectorAll(':scope > [data-glance-item]:not([hidden])')].every(item => item.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 1))).toBe(true);
+  }
+  await expect(glance.locator('.wall-glance__agenda .wall-glance__more')).toHaveText(/^\+\d+ más$/);
+  // El FAB no tapa los bloques.
+  const fab = await page.locator('.md-fab-host').boundingBox();
+  for (const block of await glance.locator('.wall-glance__agenda, .wall-glance__priorities, .wall-glance__habits').all()) {
+   const box = await block.boundingBox();
+   expect(box.y + box.height <= fab.y || box.x + box.width <= fab.x).toBe(true);
+  }
+  for (const [opener, name] of [
+   [glance.locator('.wall-glance__agenda'), 'Agenda'],
+   [glance.locator('.wall-glance__habits'), 'Hábitos de hoy'],
+   [glance.getByRole('button', {name:/^Agua: /}), 'Hidratación de hoy'],
+   [glance.getByRole('button', {name:/compra pendiente/}), 'Lista de compras'],
+   [glance.getByRole('button', {name:/^Objetivo /}), 'Objetivos activos'],
+  ]) {
+   await opener.click();
+   const dialog = page.getByRole('dialog', {name, exact:true});
+   await expect(dialog).toBeVisible();
+   await page.keyboard.press('Escape');
+   await expect(dialog).toBeHidden();
+  }
+  await glance.locator('.wall-glance__priority').first().click();
+  const detail = page.getByRole('dialog', {name:'Detalle de agenda', exact:true});
+  await expect(detail).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(detail).toBeHidden();
+  const results = await new AxeBuilder({page}).include('.wall-glance').analyze();
+  expect(results.violations.map(v => ({id:v.id, targets:v.nodes.map(n => n.target)}))).toEqual([]);
+  await page.screenshot({path:`storage/framework/testing/playwright/panel/glance-${width}x${height}.png`});
+  expect(errors).toEqual([]);
+ });
+}
+
+test('mi día offers the glance only on mobile', async ({page}) => {
+ await page.setViewportSize({width:390, height:844});
+ await login(page);
+ await page.goto('/');
+ const link = page.getByRole('link', {name:'Ver el día de un vistazo', exact:true});
+ await expect(link).toBeVisible();
+ await link.click();
+ await expect(page).toHaveURL(url => url.pathname === '/panel');
+ await page.setViewportSize({width:1280, height:900});
+ await page.goto('/');
+ await expect(link).toBeHidden();
+});

@@ -20,6 +20,7 @@ use App\Models\Vehicle;
 use App\Models\VehicleMaintenancePlan;
 use App\Services\HabitGamificationService;
 use App\Services\TaskGamificationService;
+use App\Support\DayTaskPriority;
 use App\Support\VehicleMaintenanceStatus;
 use App\Support\VehicleUsageProjection;
 use App\Support\WaterGoal;
@@ -204,20 +205,10 @@ class Dashboard extends Component
             ->filter(fn ($habit) => in_array($habit->time_of_day, $activeTimesOfDay, true))
             ->values();
 
-        // Top tasks for the selected day (planned for the day or overdue), Eisenhower order
-        $dayTasks = Task::where('completed', false)
-            ->where(fn ($q) => $q
-                ->whereDate('start_date', $date)
-                ->orWhereDate('end_date', $date)
-                ->orWhere(fn ($q2) => $q2->where('end_date', '<', now()))
-            );
+        // Top tasks for the selected day (planned for the day or overdue), Eisenhower order.
         // CHG-136: el resumen y la tarjeta dicen cuántas hay para el día, no solo las cinco que se listan.
-        $todayTaskCount = (clone $dayTasks)->count();
-        $todayTasks = $dayTasks
-            ->orderByRaw('CASE WHEN priority = "urgent-important" THEN 1 WHEN priority = "not-urgent-important" THEN 2 WHEN priority = "urgent-not-important" THEN 3 ELSE 4 END')
-            ->orderBy('end_date')
-            ->take(5)
-            ->get();
+        // CHG-189: el Panel de pared comparte la misma consulta.
+        ['tasks' => $todayTasks, 'total' => $todayTaskCount] = DayTaskPriority::top($date, 5);
         $pendingTasks = Task::where('completed', false)->count();
         $completedTasksToday = Task::where('completed', true)
             ->whereDate('completed_at', $date)->count();

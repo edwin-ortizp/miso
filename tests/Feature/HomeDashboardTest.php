@@ -286,4 +286,17 @@ class HomeDashboardTest extends TestCase
             ->assertSet('showForm', false);
         $this->assertTrue(HabitDefinition::where('name', 'Estirar')->exists());
     }
+
+    public function test_mobile_shortcut_to_the_glance_and_five_prioritized_tasks(): void
+    {
+        foreach (range(1, 6) as $i) {
+            Task::create(['title' => 'Tarea '.$i, 'end_date' => today(), 'end_is_date' => true, 'priority' => $i === 6 ? 'urgent-important' : 'not-urgent-not-important']);
+        }
+
+        Livewire::test(Dashboard::class)
+            ->assertSeeHtml('href="'.route('panel').'"')
+            ->assertSee('Ver el día de un vistazo')
+            ->assertViewHas('todayTaskCount', 6)
+            ->assertViewHas('todayTasks', fn ($tasks) => $tasks->count() === 5 && $tasks->first()->title === 'Tarea 6');
+    }
 }

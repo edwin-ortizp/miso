@@ -1,19 +1,21 @@
 <div class="wall-panel" data-module="home" x-data="wallPanel({{ \Illuminate\Support\Js::from(config('app.timezone')) }})" @task-editor-saved.window="$wire.$refresh()" @panel-goals.window="goalsOpen = true" @panel-detail-close.window="$wire.closeDetail()">
     <main class="wall-grid" id="panel-main">
         <h1 class="visually-hidden">Panel de pared</h1>
+        {{-- Anillos compartidos por el panel y el vistazo móvil (CHG-189). --}}
+        @php
+            $dayTasks = collect($week[0]['rows'])->where('kind', 'task');
+            $doneTasks = $dayTasks->where('done', true)->count();
+            $rings = [
+                ['Hábitos', count($completions).'/'.$habits->count(), $habits->count() ? count($completions)/$habits->count()*100 : 0, 'habitsOpen = true'],
+                ['Agua', round($waterGoal ? $waterTotal/$waterGoal*100 : 0).'%', $waterGoal ? $waterTotal/$waterGoal*100 : 0, 'waterOpen = true'],
+                ['Tareas', $doneTasks.'/'.$dayTasks->count(), $dayTasks->count() ? $doneTasks/$dayTasks->count()*100 : 0, 'dayIndex = 0; agendaOpen = true'],
+                ['Min. foco', $focusMinutes.'/'.$focusGoal, $focusGoal ? $focusMinutes/$focusGoal*100 : 0, '$dispatch("panel-focus", {})'],
+            ];
+        @endphp
+        @include('livewire.home.partials.wall-glance')
         <section class="wall-now" aria-label="Ahora">
             <div class="wall-clock"><strong x-text="clock"></strong><span x-text="dateLabel"></span><span>{{ \App\Livewire\Habit\HabitSettings::TIMES_OF_DAY[$block] }}</span>
             </div>
-            @php
-                $dayTasks = collect($week[0]['rows'])->where('kind', 'task');
-                $doneTasks = $dayTasks->where('done', true)->count();
-                $rings = [
-                    ['Hábitos', count($completions).'/'.$habits->count(), $habits->count() ? count($completions)/$habits->count()*100 : 0, 'habitsOpen = true'],
-                    ['Agua', round($waterGoal ? $waterTotal/$waterGoal*100 : 0).'%', $waterGoal ? $waterTotal/$waterGoal*100 : 0, 'waterOpen = true'],
-                    ['Tareas', $doneTasks.'/'.$dayTasks->count(), $dayTasks->count() ? $doneTasks/$dayTasks->count()*100 : 0, 'dayIndex = 0; agendaOpen = true'],
-                    ['Min. foco', $focusMinutes.'/'.$focusGoal, $focusGoal ? $focusMinutes/$focusGoal*100 : 0, '$dispatch("panel-focus", {})'],
-                ];
-            @endphp
             <div class="wall-now__side">
                 <div class="wall-view-controls" role="group" aria-label="Vista del panel">
                     <x-ui.icon-action icon="bi-arrow-clockwise" label="Actualizar panel" @click="refreshData()" x-bind:disabled="refreshState?.refreshing" />

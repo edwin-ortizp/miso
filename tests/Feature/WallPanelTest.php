@@ -234,4 +234,46 @@ class WallPanelTest extends TestCase
         $panel->call('refreshPanel')->assertSet('lastUpdatedAt', now()->format('Y-m-d\TH:i:s.uP'));
         $this->assertNotSame($first, $panel->get('lastUpdatedAt'));
     }
+
+    public function test_mobile_glance_shows_the_day_with_priorities_and_openers(): void
+    {
+        Task::create(['title' => 'Clase con hora', 'start_date' => today()->setTime(9, 0), 'end_date' => today()->setTime(10, 0), 'start_is_date' => false]);
+        Task::create(['title' => 'Vencida urgente', 'end_date' => today()->subDay(), 'end_is_date' => true, 'priority' => 'urgent-important']);
+        HabitDefinition::create(['name' => 'Estirar', 'time_of_day' => 'morning']);
+        Goal::create(['title' => 'Correr 10 km', 'status' => 'active']);
+
+        Livewire::test(WallPanel::class)
+            ->assertSeeHtml('aria-label="Tu día de un vistazo"')
+            ->assertSee('Agenda de hoy')
+            ->assertSee('Clase con hora')
+            ->assertSee('Prioridades')
+            ->assertSee('Vencida urgente')
+            ->assertSee('Vencida')
+            ->assertSee('Hábitos · Mañana')
+            ->assertSee('Estirar')
+            ->assertSee('Correr 10 km')
+            ->assertSeeHtml('x-data="wallGlanceList"')
+            ->assertSeeHtml('aria-label="Lo próximo: 09:00 Clase con hora. Abrir tarea"');
+    }
+
+    public function test_mobile_glance_counts_what_the_server_does_not_send(): void
+    {
+        foreach (range(1, 10) as $i) {
+            Task::create(['title' => 'Pendiente '.$i, 'end_date' => today(), 'end_is_date' => true]);
+        }
+
+        Livewire::test(WallPanel::class)
+            ->assertViewHas('priorityTotal', 10)
+            ->assertViewHas('priorityTasks', fn ($tasks) => $tasks->count() === 8)
+            ->assertSeeHtml('data-glance-extra="2"');
+    }
+
+    public function test_mobile_glance_empty_states(): void
+    {
+        Livewire::test(WallPanel::class)
+            ->assertSee('Día libre: nada programado')
+            ->assertSee('Sin tareas con hora hoy')
+            ->assertSee('Nada prioritario pendiente')
+            ->assertSee('Sin hábitos en este momento del día');
+    }
 }

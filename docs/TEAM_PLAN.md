@@ -1,5 +1,5 @@
 # Plan del equipo
-_Última actualización: 2026-11-23_
+_Última actualización: 2026-11-28_
 
 > Tabla generada por `node .claude/team.mjs`. No la edites a mano.
 
@@ -192,6 +192,7 @@ _Última actualización: 2026-11-23_
 | CHG-186 | M | Agenda consolidada y disponibilidad en el MCP | to-do | Borrador | 0/4 |
 | CHG-187 | M | Reprogramación confirmada de tareas desde el MCP | to-do | Borrador | 0/4 |
 | CHG-188 | S | Precargar el registro manual en Pomodoro | in-progress | En verificación | 2/3 |
+| CHG-189 | M | Panel de pared de un vistazo en el celular | in-progress | En verificación | 4/4 |
 <!-- team:table:end -->
 
 ## Prioridades y dependencias

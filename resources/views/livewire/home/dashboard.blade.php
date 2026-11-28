@@ -28,6 +28,9 @@
     @endif
     @if ($showModule('mood')) @include('livewire.home.partials.checkin-sheet') @endif
 
+    {{-- CHG-189: en el celular, el Panel de pared muestra el día completo en una pantalla. --}}
+    <div class="d-md-none mb-2"><x-ui.action variant="text" icon="bi-grid-1x2" :href="route('panel')">Ver el día de un vistazo</x-ui.action></div>
+
     {{-- CHG-136: el día de un vistazo; cada casilla lleva a su bloque. --}}
     @include('livewire.home.partials.day-summary')
 

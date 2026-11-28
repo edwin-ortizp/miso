@@ -47,7 +47,37 @@ export function createPanelRefresh({ request, now = () => Date.now() }) {
     };
 }
 
+/**
+ * Vistazo móvil (CHG-189): muestra solo las filas que caben completas en la lista y cuenta las ocultas.
+ * `extra` son las filas que el servidor ya no envió; el aviso «+N más» suma ambas.
+ */
+export function fitGlanceList(list) {
+    const items = [...list.querySelectorAll(':scope > [data-glance-item]')];
+    items.forEach(item => { item.hidden = false; });
+    const bottom = list.getBoundingClientRect().bottom + 1;
+    let hidden = 0;
+    for (const item of items) {
+        if (hidden || item.getBoundingClientRect().bottom > bottom) { item.hidden = true; hidden++; }
+    }
+    return hidden;
+}
+
 export function registerWallPanel(Alpine) {
+    Alpine.data('wallGlanceList', () => ({
+        extra: 0, hiddenCount: 0, resizeObserver: null, mutationObserver: null,
+        init() {
+            const list = this.$refs.list;
+            // `data-glance-extra` llega del servidor y se relee tras cada refresco.
+            const fit = () => { this.extra = Number(list.dataset.glanceExtra || 0); this.hiddenCount = fitGlanceList(list); };
+            this.resizeObserver = new ResizeObserver(fit);
+            this.resizeObserver.observe(list);
+            // Los refrescos de Livewire cambian filas o textos; ocultar filas solo toca atributos y no vuelve a disparar.
+            this.mutationObserver = new MutationObserver(fit);
+            this.mutationObserver.observe(list, { childList: true, subtree: true, characterData: true, attributeFilter: ['data-glance-extra'] });
+        },
+        get more() { return this.extra + this.hiddenCount; },
+        destroy() { this.resizeObserver?.disconnect(); this.mutationObserver?.disconnect(); },
+    }));
     Alpine.data('wallDay', rows => ({
         rows, limit: 4, observer: null,
         init() {
