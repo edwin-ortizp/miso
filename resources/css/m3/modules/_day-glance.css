@@ -1,0 +1,150 @@
+/*
+ * CHG-189/190 · Vistazo del día: todo el día en la primera pantalla del celular.
+ * Lo usan Mi día (`.day-glance--home`, entre la barra superior y la inferior) y el Panel de pared
+ * (`.day-glance--panel`, a pantalla completa). Solo por debajo de 768 px; en escritorio no se muestra.
+ */
+.day-glance { display: none; }
+
+@media (max-width: 767.98px) {
+  .day-glance {
+    display: grid; gap: 8px; min-width: 0; color: var(--md-sys-color-on-surface);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "header header" "rings rings" "now now" "agenda priorities" "habits habits" "strip strip";
+  }
+  /* Mi día: alto de la pantalla menos barra superior, barra inferior, áreas seguras y márgenes de la página. */
+  .day-glance--home {
+    height: calc(100dvh - var(--lt-topbar-height) - var(--lt-safe-top) - var(--md-sys-layout-nav-bar-height) - var(--lt-safe-bottom) - 36px);
+  }
+  /* El vistazo ya resume hábitos, tareas, agua y ánimo. */
+  .day-glance--home ~ .home-summary { display: none; }
+  #home-detail, #home-habits, #home-tasks, #home-quick { scroll-margin-top: calc(var(--lt-topbar-height) + var(--lt-safe-top) + 12px); }
+
+  .day-glance a, .day-glance button { font: inherit; text-decoration: none; }
+  .day-glance :is(a, button):focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+
+  /* Cabecera: la fecha es el título; el teléfono ya muestra la hora. */
+  .day-glance__header { grid-area: header; display: flex; align-items: center; gap: 8px; min-width: 0; padding-inline: 4px; }
+  .day-glance--panel .day-glance__header { padding-right: 52px; } /* deja libre el botón de módulos del panel */
+  .day-glance__title { flex: 1; min-width: 0; }
+  .day-glance__title h2 { margin: 0; font-size: 1.25rem; line-height: 1.6rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-glance__title p { margin: 0; font-size: .8rem; color: var(--md-sys-color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-glance__actions { display: flex; gap: 4px; flex: none; }
+  .day-glance__actions .md-btn-icon { background: var(--md-sys-color-surface-container-high); }
+
+  /* Tarjetas: misma superficie, borde y radio. */
+  .day-glance__rings, .day-glance__card, .day-glance__pill {
+    background: var(--md-sys-color-surface-container-lowest); border: 1px solid var(--md-sys-color-outline-variant); color: var(--md-sys-color-on-surface);
+  }
+
+  /* Anillos con ícono y valor, separados por líneas. */
+  .day-glance__rings { grid-area: rings; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 2px; border-radius: var(--md-sys-shape-corner-large); }
+  .day-glance__ring { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; min-height: 44px; padding: 2px; border: 0; background: none; color: inherit; font-size: .75rem; border-radius: var(--md-sys-shape-corner-small); }
+  .day-glance__ring + .day-glance__ring { border-left: 1px solid var(--md-sys-color-outline-variant); border-radius: 0; }
+  .day-glance__ring .wall-ring { width: 58px; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+  .day-glance__ring .wall-ring i { font-size: .85rem; line-height: 1; color: var(--wall-ring-color); }
+  .day-glance__ring .wall-ring b { font-size: .72rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .day-glance__ring .wall-ring.is-complete i { color: var(--md-custom-color-success); }
+
+  /* Ahora / Lo próximo: ancho completo, tiempo restante y avance. */
+  .day-glance__now { grid-area: now; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 10px 10px 12px; border-radius: var(--md-sys-shape-corner-large);
+    background: var(--md-sys-color-surface-container-lowest); border: 1px solid var(--md-sys-color-outline-variant); }
+  .day-glance__now.is-current { background: var(--md-custom-color-success-container); color: var(--md-custom-color-on-success-container); border-color: color-mix(in srgb, var(--md-custom-color-success) 45%, transparent); }
+  .day-glance__now-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+  .day-glance__now-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .day-glance__now-head strong { min-width: 0; font-size: 1rem; line-height: 1.3; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-glance__badge { flex: none; padding: 2px 10px; border-radius: var(--md-sys-shape-corner-full); font-size: .72rem; font-weight: 700; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+  .is-current .day-glance__badge { background: var(--md-custom-color-success); color: var(--md-custom-color-on-success); }
+  .day-glance__now-meta { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+  .day-glance__progress { display: block; height: 6px; border-radius: var(--md-sys-shape-corner-full); background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; margin-top: 2px; }
+  .day-glance__progress > span { display: block; height: 100%; width: var(--day-glance-progress, 0%); border-radius: inherit; background: var(--md-custom-color-success); transition: width .6s ease; }
+  .day-glance__after { font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-glance__play.md-btn-icon { flex: none; width: 48px; height: 48px; border-radius: var(--md-sys-shape-corner-full); }
+  .is-current .day-glance__play.md-btn-icon { background: var(--md-custom-color-success); color: var(--md-custom-color-on-success); }
+
+  /* Tarjetas de lista. */
+  .day-glance__card { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; overflow: hidden; padding: 10px; border-radius: var(--md-sys-shape-corner-large); text-align: left; }
+  .day-glance__card-head { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: .9rem; font-weight: 700; }
+  .day-glance__card-head > i:first-child { color: var(--md-sys-color-primary); }
+  .day-glance__card-head > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-glance__count { margin-left: auto; min-width: 24px; padding: 1px 8px; border-radius: var(--md-sys-shape-corner-full); text-align: center; font-size: .72rem; font-weight: 700; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; }
+  .day-glance__count--plain { background: none; padding-right: 0; font-size: .8rem; }
+  .day-glance__list { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .day-glance [data-glance-item][hidden] { display: none !important; }
+  .day-glance__empty { font-size: .78rem; color: var(--md-sys-color-on-surface-variant); }
+  .day-glance__more { margin-top: auto; font-size: .75rem; font-weight: 700; color: var(--md-sys-color-on-surface); }
+
+  /* Agenda: línea de tiempo con raíl y puntos de estado. */
+  .day-glance__agenda { grid-area: agenda; }
+  .day-glance__timeline { position: relative; gap: 2px; }
+  .day-glance__timeline::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--md-sys-color-outline-variant); }
+  .day-glance__event { position: relative; display: flex; align-items: center; gap: 6px; min-height: 26px; padding: 2px 4px 2px 0; font-size: .78rem; line-height: 1.2; border-radius: var(--md-sys-shape-corner-small); }
+  .day-glance__dot { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--md-sys-color-primary); background: var(--md-sys-color-surface-container-lowest); }
+  .day-glance__event--plan .day-glance__dot { border-color: var(--md-custom-color-panel-plans); }
+  .day-glance__event--person .day-glance__dot { border-color: var(--md-custom-color-panel-people); }
+  .day-glance__event--meal .day-glance__dot { border-color: var(--md-custom-color-success); }
+  .day-glance__event.is-untimed .day-glance__dot { border-color: var(--md-sys-color-outline); border-style: dashed; }
+  .day-glance__event.is-done .day-glance__dot { background: var(--md-custom-color-success); border-color: var(--md-custom-color-success); color: var(--md-custom-color-on-success); }
+  .day-glance__dot > i { font-size: .7rem; line-height: 1; }
+  .day-glance__event.is-current { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+  .day-glance__event.is-current .day-glance__dot { border-width: 4px; border-color: var(--md-custom-color-success); }
+  .day-glance__time { flex: none; padding: 1px 6px; border-radius: var(--md-sys-shape-corner-full); font-size: .72rem; font-variant-numeric: tabular-nums; background: var(--md-sys-color-surface-container-high); }
+  .day-glance__event.is-current .day-glance__time { background: var(--md-custom-color-success); color: var(--md-custom-color-on-success); }
+  .day-glance__event-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-glance__event.is-done .day-glance__event-title, .day-glance__event.is-done .day-glance__time { text-decoration: line-through; color: var(--md-sys-color-on-surface-variant); }
+
+  /* Prioridades: filas con separador y punto del color de su prioridad. */
+  .day-glance__priorities { grid-area: priorities; }
+  .day-glance__priority { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 4px 2px; border: 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); background: none; color: var(--md-sys-color-on-surface); text-align: left; font-size: .8rem; }
+  .day-glance__level { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--md-sys-color-outline); }
+  .day-glance__level--urgent { background: var(--md-sys-color-error); }
+  .day-glance__level--important { background: var(--md-custom-color-warning); }
+  .day-glance__level--soon { background: color-mix(in srgb, var(--md-sys-color-error) 50%, var(--md-custom-color-warning)); }
+  .day-glance__priority-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-glance__overdue { flex: none; padding: 1px 6px; border-radius: var(--md-sys-shape-corner-full); font-size: .68rem; font-weight: 600; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+  .day-glance__more-pill { align-self: center; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin-top: auto; padding: 0 14px; border-radius: var(--md-sys-shape-corner-full); font-size: .78rem; font-weight: 600; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+
+  /* Hábitos: chips de 40 px con su emoji; los que no caben pasan a una línea oculta. */
+  .day-glance__habits { grid-area: habits; }
+  .day-glance__chips { display: flex; flex-wrap: wrap; gap: 8px 6px; height: 40px; overflow: hidden; }
+  .day-glance__chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 40px; max-width: 70%; padding: 0 12px; border-radius: var(--md-sys-shape-corner-full); border: 1px solid var(--md-sys-color-outline-variant); font-size: .8rem; }
+  .day-glance__chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-glance__chip.is-done { background: var(--md-custom-color-success-container); color: var(--md-custom-color-on-success-container); border-color: transparent; }
+  .day-glance__chip.is-done > i { color: var(--md-custom-color-success); }
+  .day-glance__emoji { font-size: 1rem; line-height: 1; }
+
+  /* Franja de seguimiento; deja libre la esquina del botón + . */
+  .day-glance__strip { grid-area: strip; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 56px; padding-right: calc(var(--md-sys-fab-height) + 16px); }
+  .day-glance__pill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: var(--md-sys-shape-corner-full); font-size: .85rem; }
+  .day-glance__goal { flex: 1 1 auto; min-width: 0; }
+  .day-glance__goal > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .day-glance__goal > b { flex: none; color: var(--md-sys-color-primary); }
+}
+
+/* Pantallas bajas: todo más compacto para que las listas conserven filas. */
+@media (max-width: 767.98px) and (max-height: 780px) {
+  .day-glance { gap: 6px; }
+  .day-glance__title h2 { font-size: 1.05rem; line-height: 1.35rem; }
+  .day-glance__title p { font-size: .75rem; }
+  .day-glance__rings { padding: 6px 2px; }
+  .day-glance__ring { font-size: .7rem; gap: 2px; }
+  .day-glance__ring .wall-ring { width: 46px; height: 46px; }
+  .day-glance__ring .wall-ring i { display: none; }
+  .day-glance__now { padding: 8px 8px 8px 10px; }
+  .day-glance__after { display: none; }
+  .day-glance__play.md-btn-icon { width: 44px; height: 44px; }
+  .day-glance__card { padding: 8px; gap: 4px; }
+  .day-glance__priority { min-height: 36px; }
+  .day-glance__chips, .day-glance__chip { height: 36px; }
+}
+
+/* Con poca altura se oculta primero la franja; el botón + queda junto a los hábitos. */
+@media (max-width: 767.98px) and (max-height: 700px) {
+  .day-glance { grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-areas: "header header" "rings rings" "now now" "agenda priorities" "habits habits"; }
+  .day-glance__strip { display: none; }
+  .day-glance__habits { margin-right: calc(var(--md-sys-fab-height) + 12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-glance__progress > span { transition: none; }
+}

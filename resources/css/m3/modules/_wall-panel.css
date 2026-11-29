@@ -27,7 +27,7 @@
 .wall-panel { min-height: 100dvh; padding: max(14px, env(safe-area-inset-top)) calc(14px + var(--lt-navigation-space, 0px) + env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
 .wall-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 12px; max-width: 2000px; margin-inline: auto; }
 .wall-now, .wall-next, .wall-week, .wall-card { min-width: 0; background: var(--md-sys-color-surface-container-lowest); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-sys-shape-corner-medium); padding: 16px; }
-.wall-now, .wall-glance__hero {
+.wall-now {
   --md-sys-color-primary: var(--md-custom-color-panel-on-hero);
   --md-sys-color-on-surface: var(--md-custom-color-panel-on-hero);
   --md-sys-color-on-surface-variant: var(--md-custom-color-panel-on-hero);
@@ -174,68 +174,12 @@
 .wall-card__foot .wall-trend > div { font-size: .68rem; line-height: 1.25; }
 .wall-card__foot .wall-trend b { font-size: .9rem; }
 
-/* CHG-189 · Vistazo móvil: el día completo en una pantalla, sin scroll. Solo por debajo de 768 px. */
-.wall-glance { display: none; }
+/* CHG-189/190 · En el celular el panel muestra solo el vistazo (`.day-glance`, ver _day-glance.css). */
 @media (max-width: 767.98px) {
-  /* El FAB baja a la esquina: en el panel no hay barra inferior y así no tapa los bloques. Va en body porque el menú del FAB se teletransporta. */
+  /* El FAB baja a la esquina: el panel no tiene barra inferior. Va en body porque el menú del FAB se teletransporta. */
   .wall-frame { --md-sys-fab-offset-block: calc(12px + env(safe-area-inset-bottom)); --md-sys-fab-offset-inline: 12px; }
   .wall-panel { height: 100dvh; overflow: hidden; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
   .wall-grid { display: block; height: 100%; }
-  .wall-grid > :not(.wall-glance):not(h1) { display: none; }
-  .wall-glance { display: grid; height: 100%; gap: 6px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "hero hero" "agenda now" "agenda priorities" "habits habits" "strip strip"; }
-  .wall-glance__hero { grid-area: hero; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 4px; padding: 8px 56px 8px 12px; border-radius: var(--md-sys-shape-corner-medium);
-    background: linear-gradient(120deg, var(--md-custom-color-panel-hero), var(--md-custom-color-panel-hero-end)); color: var(--md-custom-color-panel-on-hero); }
-  .wall-glance__clock { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  .wall-glance__clock strong { font-size: 1.75rem; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .wall-glance__clock > span { font-size: .75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wall-glance__clock > span::first-letter { text-transform: uppercase; }
-  .wall-glance__rings { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-right: -48px; }
-  .wall-glance__rings .wall-ring-button { gap: 2px; padding: 2px; min-width: 0; color: inherit; font-size: .7rem; }
-  .wall-glance__rings .wall-ring { width: 50px; height: 50px; }
-  .wall-glance__rings .wall-ring b { font-size: .72rem; }
-  .wall-glance__block { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; min-width: 0; min-height: 44px; height: auto; overflow: hidden; padding: 8px 10px; text-align: left; white-space: normal; font-weight: 400;
-    color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container-lowest); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-sys-shape-corner-medium); }
-  .wall-glance__head { display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; }
-  .wall-glance__head > b { margin-left: auto; font-size: .75rem; font-weight: 600; color: var(--md-sys-color-on-surface-variant); }
-  .wall-glance__agenda { grid-area: agenda; }
-  .wall-glance__list { flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; min-height: 0; overflow: hidden; }
-  .wall-glance [data-glance-item][hidden] { display: none !important; }
-  .wall-glance__row { display: flex; gap: 6px; align-items: baseline; padding: 2px 0 2px 6px; border-left: 3px solid var(--md-sys-color-primary); font-size: .75rem; line-height: 1.25; min-width: 0; }
-  .wall-glance__row > small { flex: none; width: 2.6em; font-size: .72rem; font-variant-numeric: tabular-nums; color: var(--md-sys-color-on-surface-variant); }
-  .wall-glance__row > span:not(.visually-hidden) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wall-glance__row.is-done { text-decoration: line-through; border-left-color: var(--md-sys-color-outline-variant); }
-  .wall-glance__row.is-done > span { color: var(--md-sys-color-on-surface-variant); }
-  .wall-glance__more { margin-top: auto; font-size: .72rem; font-weight: 600; color: var(--md-sys-color-primary); }
-  .wall-glance__controls { display: flex; gap: 2px; }
-  .wall-glance__now { grid-area: now; position: relative; padding: 0; background: var(--md-custom-color-panel-next); color: var(--md-custom-color-panel-on-hero); border: 0;
-    --md-sys-color-secondary-container: color-mix(in srgb, var(--md-custom-color-panel-next) 80%, var(--md-sys-color-scrim));
-    --md-sys-color-on-secondary-container: var(--md-custom-color-panel-on-hero); }
-  .wall-glance__now-main { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; height: auto; min-height: 44px; padding: 8px 48px 8px 10px; text-align: left; white-space: normal; font-weight: 400; color: inherit; border-radius: inherit; }
-  .wall-glance__now > .md-btn-icon { position: absolute; top: 4px; right: 4px; }
-  .wall-glance__now strong { font-size: .85rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .wall-glance__now small { font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wall-glance__priorities { grid-area: priorities; padding-bottom: 4px; }
-  .wall-glance__priority { display: flex; align-items: center; gap: 6px; min-height: 36px; height: auto; padding: 2px 0; justify-content: flex-start; text-align: left; font-weight: 400; font-size: .75rem; color: var(--md-sys-color-on-surface); border-radius: var(--md-sys-shape-corner-small); }
-  .wall-glance__priority > b { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: .7rem; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
-  .wall-glance__priority > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wall-glance__priority > small { flex: none; padding: 0 4px; border-radius: var(--md-sys-shape-corner-extra-small); font-size: .68rem; background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
-  .wall-glance__habits { grid-area: habits; }
-  .wall-glance__habits .wall-glance__head > i { color: var(--md-custom-color-success); }
-  /* Una sola línea: los chips que no caben pasan a una segunda línea oculta en vez de verse cortados. */
-  .wall-glance__chips { display: flex; flex-wrap: wrap; gap: 8px 6px; height: 26px; overflow: hidden; align-items: center; }
-  .wall-glance__chip { flex: none; max-width: 60%; height: 26px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--md-sys-shape-corner-full); border: 1px solid var(--md-sys-color-outline-variant); font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wall-glance__chip.is-done { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
-  .wall-glance__chip.is-done > i { color: var(--md-custom-color-success); }
-  .wall-glance__strip { grid-area: strip; display: flex; align-items: center; gap: 4px; min-width: 0; padding-right: calc(var(--md-sys-fab-height) + 16px); }
-  .wall-glance__strip > button { flex: none; min-height: 44px; height: 44px; padding: 0 10px; gap: 6px; font-weight: 400; font-size: .8rem; color: var(--md-sys-color-on-surface); background: var(--md-sys-color-surface-container-lowest); border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-sys-shape-corner-full); }
-  .wall-glance__strip > .wall-glance__goal { flex: 1 1 auto; min-width: 0; justify-content: flex-start; }
-  .wall-glance__goal > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wall-glance .wall-muted { margin: 0; font-size: .75rem; }
-}
-@media (max-width: 767.98px) and (max-height: 620px) {
-  .wall-glance { grid-template-areas: "hero hero" "agenda now" "agenda priorities" "habits habits"; grid-template-rows: auto auto minmax(0, 1fr) auto; }
-  .wall-glance__strip { display: none; }
-  .wall-glance__habits { margin-right: calc(var(--md-sys-fab-height) + 12px); }
+  .wall-grid > :not(.day-glance):not(h1) { display: none; }
+  .wall-grid > .day-glance { height: 100%; }
 }

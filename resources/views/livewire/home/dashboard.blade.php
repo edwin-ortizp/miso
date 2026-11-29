@@ -6,6 +6,9 @@
         $showModule = fn ($key) => isset($visibleModules[$key]);
         $experienceState = $experience->state((int) auth()->id());
     @endphp
+    {{-- CHG-190: en el celular, Inicio abre con el día completo en la primera pantalla; el detalle sigue debajo. --}}
+    @if ($glance)<x-home.day-glance :glance="$glance" host="home" />@endif
+
     @if (empty($experienceState['started_at']))
         <p><a class="md-btn-text" href="{{ route('onboarding') }}" wire:navigate>Conoce MiSo y prepara tu primer hábito</a></p>
     @endif
@@ -14,12 +17,12 @@
 
     {{-- CHG-075: bienvenida con el compañero, la fecha y el check-in de 20 s (CHG-069) como su pedido. --}}
     @if ($showModule('game'))
-    <x-game.daily-buddy variant="hero" class="mb-3" :buddy="$buddy"
+    <x-game.daily-buddy variant="hero" id="home-detail" class="mb-3" :buddy="$buddy"
         :date="ucfirst(\Carbon\Carbon::parse($selectedDate)->translatedFormat('l d \d\e F'))"
         :checkin-done="$lastMood && $lastEnergy" :streak="$streak" :challenge="$challenge"
         :checkin-available="$showModule('mood')" :night="$isNight" :close-href="$dayCloseHref" />
     @else
-        <section class="md-card-filled mb-3" aria-label="Tu día">
+        <section class="md-card-filled mb-3" id="home-detail" aria-label="Tu día">
             <h1 class="md-headline-medium">Tu día, a tu ritmo</h1>
             <p>Encuentra tu siguiente paso y registra lo que hayas hecho.</p>
             @if ($showModule('mood'))<x-ui.action variant="tonal" wire:click="$set('checkin', true)">¿Cómo vas hoy?</x-ui.action>@endif
@@ -27,9 +30,6 @@
         </section>
     @endif
     @if ($showModule('mood')) @include('livewire.home.partials.checkin-sheet') @endif
-
-    {{-- CHG-189: en el celular, el Panel de pared muestra el día completo en una pantalla. --}}
-    <div class="d-md-none mb-2"><x-ui.action variant="text" icon="bi-grid-1x2" :href="route('panel')">Ver el día de un vistazo</x-ui.action></div>
 
     {{-- CHG-136: el día de un vistazo; cada casilla lleva a su bloque. --}}
     @include('livewire.home.partials.day-summary')

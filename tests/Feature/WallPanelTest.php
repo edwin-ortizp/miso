@@ -252,8 +252,10 @@ class WallPanelTest extends TestCase
             ->assertSee('Hábitos · Mañana')
             ->assertSee('Estirar')
             ->assertSee('Correr 10 km')
-            ->assertSeeHtml('x-data="wallGlanceList"')
-            ->assertSeeHtml('aria-label="Lo próximo: 09:00 Clase con hora. Abrir tarea"');
+            ->assertSeeHtml('x-data="dayGlanceList"')
+            ->assertSeeHtml('class="day-glance day-glance--panel"')
+            ->assertSeeHtml('aria-label="Lo próximo: Clase con hora, 09:00 – 10:00. Abrir tarea"')
+            ->assertSeeHtml('@click="habitsOpen = true"');
     }
 
     public function test_mobile_glance_counts_what_the_server_does_not_send(): void
@@ -263,8 +265,7 @@ class WallPanelTest extends TestCase
         }
 
         Livewire::test(WallPanel::class)
-            ->assertViewHas('priorityTotal', 10)
-            ->assertViewHas('priorityTasks', fn ($tasks) => $tasks->count() === 8)
+            ->assertViewHas('glance', fn ($glance) => $glance['priorityTotal'] === 10 && $glance['priorities']->count() === 8)
             ->assertSeeHtml('data-glance-extra="2"');
     }
 

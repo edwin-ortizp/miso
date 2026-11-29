@@ -12,7 +12,7 @@
                 ['Min. foco', $focusMinutes.'/'.$focusGoal, $focusGoal ? $focusMinutes/$focusGoal*100 : 0, '$dispatch("panel-focus", {})'],
             ];
         @endphp
-        @include('livewire.home.partials.wall-glance')
+        <x-home.day-glance :glance="$glance" host="panel" />
         <section class="wall-now" aria-label="Ahora">
             <div class="wall-clock"><strong x-text="clock"></strong><span x-text="dateLabel"></span><span>{{ \App\Livewire\Habit\HabitSettings::TIMES_OF_DAY[$block] }}</span>
             </div>

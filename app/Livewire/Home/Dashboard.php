@@ -20,6 +20,7 @@ use App\Models\Vehicle;
 use App\Models\VehicleMaintenancePlan;
 use App\Services\HabitGamificationService;
 use App\Services\TaskGamificationService;
+use App\Support\DayGlance;
 use App\Support\DayTaskPriority;
 use App\Support\VehicleMaintenanceStatus;
 use App\Support\VehicleUsageProjection;
@@ -252,6 +253,8 @@ class Dashboard extends Component
             ->values();
 
         return view('livewire.home.dashboard', [
+            // CHG-190: en el celular Mi día abre con el vistazo de hoy; en otras fechas no se calcula.
+            'glance' => $date === today()->toDateString() ? DayGlance::today() : null,
             // CHG-070: de 19:00 a 23:59 (Bogotá) el hero pasa a noche e invita a cerrar el día, si aún no está cerrado.
             'isNight' => $isNight = now(\App\Services\Notifications\NotificationSource::TIMEZONE)->hour >= 19,
             'dayCloseHref' => $isNight && ! \App\Models\UserActiveDay::isClosed((int) auth()->id(), DayClose::today()->toDateString())

@@ -48,7 +48,7 @@ export function createPanelRefresh({ request, now = () => Date.now() }) {
 }
 
 /**
- * Vistazo móvil (CHG-189): muestra solo las filas que caben completas en la lista y cuenta las ocultas.
+ * Vistazo móvil (CHG-189/190): muestra solo las filas que caben completas en la lista y cuenta las ocultas.
  * `extra` son las filas que el servidor ya no envió; el aviso «+N más» suma ambas.
  */
 export function fitGlanceList(list) {
@@ -62,8 +62,30 @@ export function fitGlanceList(list) {
     return hidden;
 }
 
+/** Duración legible: «45 min», «1 h», «1 h 12 min». */
+export function glanceDuration(minutes) {
+    const m = Math.max(0, Math.round(minutes));
+    if (m < 60) return `${m} min`;
+    return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+}
+
+/** Estado de la tarjeta «Ahora» del vistazo (CHG-190): falta para empezar, tiempo restante y avance. */
+export function glanceNowState(start, end, now) {
+    if (now < start) return { status: `en ${glanceDuration((start - now) / 60000)}`, progress: 0 };
+    if (!end) return { status: 'En curso', progress: null };
+    if (now > end) return { status: 'Terminó', progress: 100 };
+    return { status: `${glanceDuration((end - now) / 60000)} restantes`, progress: Math.round((now - start) / (end - start) * 100) };
+}
+
 export function registerWallPanel(Alpine) {
-    Alpine.data('wallGlanceList', () => ({
+    Alpine.data('dayGlanceNow', (start, end) => ({
+        start: Date.parse(start), end: end ? Date.parse(end) : null, now: Date.now(), timer: null,
+        init() { this.timer = setInterval(() => { this.now = Date.now(); }, 30000); },
+        get status() { return glanceNowState(this.start, this.end, this.now).status; },
+        get progress() { return glanceNowState(this.start, this.end, this.now).progress ?? 0; },
+        destroy() { clearInterval(this.timer); },
+    }));
+    Alpine.data('dayGlanceList', () => ({
         extra: 0, hiddenCount: 0, resizeObserver: null, mutationObserver: null,
         init() {
             const list = this.$refs.list;

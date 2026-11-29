@@ -167,10 +167,10 @@ class WallPanel extends Component
             ? \App\Models\Game\GameEncounter::query()->whereNull('opened_at')->count()
             : 0;
 
-        // Vistazo móvil (CHG-189): las mismas prioridades de Mi día; el vistazo muestra las que caben.
-        ['tasks' => $priorityTasks, 'total' => $priorityTotal] = \App\Support\DayTaskPriority::top(today(), 8);
+        // Vistazo móvil (CHG-189/190): mismos datos que Mi día, armados con lo ya consultado.
+        $glance = \App\Support\DayGlance::fromPanel($data);
 
-        $viewData = $data + ['priorityTasks' => $priorityTasks, 'priorityTotal' => $priorityTotal, 'buddyMood' => $buddyMood, 'unopenedBalls' => $unopenedBalls, 'detail' => $detail, 'moodStates' => $this->moodLogger()->prioritizedStates(), ...$this->moodProgressiveData()];
+        $viewData = $data + ['glance' => $glance, 'buddyMood' => $buddyMood, 'unopenedBalls' => $unopenedBalls, 'detail' => $detail, 'moodStates' => $this->moodLogger()->prioritizedStates(), ...$this->moodProgressiveData()];
         // Only publish a new timestamp once all summary queries succeeded.
         $this->lastUpdatedAt = now()->format('Y-m-d\TH:i:s.uP');
 

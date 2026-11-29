@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { zonedClock, timelineGroups, createPanelRefresh, PANEL_REFRESH_INTERVAL } from '../../resources/js/wall-panel.js';
+import { zonedClock, timelineGroups, createPanelRefresh, PANEL_REFRESH_INTERVAL, glanceDuration, glanceNowState } from '../../resources/js/wall-panel.js';
 test('clock follows configured timezone at midnight', () => {
  assert.deepEqual(zonedClock(new Date('2026-10-24T04:59:00Z'), 'America/Bogota'), {clock:'23:59',date:'2026-10-23',minute:1439});
  assert.deepEqual(zonedClock(new Date('2026-10-24T05:00:00Z'), 'America/Bogota'), {clock:'00:00',date:'2026-10-24',minute:0});
@@ -35,4 +35,12 @@ test('a failed initial refresh also waits five minutes before automatic retry', 
  const state=createPanelRefresh({now:()=>now,request:async()=>{throw Error('offline');}});
  assert.equal(state.due(),true); await state.refresh(); assert.equal(state.due(),false);
  now+=PANEL_REFRESH_INTERVAL; assert.equal(state.due(),true);
+});
+test('glance «Ahora» reports time to start, remaining time and progress (CHG-190)', () => {
+ const min = 60000, start = Date.parse('2026-11-28T20:00:00Z'), end = start + 90 * min;
+ assert.equal(glanceDuration(45), '45 min'); assert.equal(glanceDuration(60), '1 h'); assert.equal(glanceDuration(72), '1 h 12 min');
+ assert.deepEqual(glanceNowState(start, end, start - 25 * min), {status:'en 25 min', progress:0});
+ assert.deepEqual(glanceNowState(start, end, start + 18 * min), {status:'1 h 12 min restantes', progress:20});
+ assert.deepEqual(glanceNowState(start, null, start + 5 * min), {status:'En curso', progress:null});
+ assert.deepEqual(glanceNowState(start, end, end + min), {status:'Terminó', progress:100});
 });

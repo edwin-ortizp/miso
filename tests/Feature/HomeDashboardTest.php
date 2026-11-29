@@ -287,16 +287,29 @@ class HomeDashboardTest extends TestCase
         $this->assertTrue(HabitDefinition::where('name', 'Estirar')->exists());
     }
 
-    public function test_mobile_shortcut_to_the_glance_and_five_prioritized_tasks(): void
+    public function test_mobile_home_opens_with_todays_glance_and_five_prioritized_tasks(): void
     {
         foreach (range(1, 6) as $i) {
             Task::create(['title' => 'Tarea '.$i, 'end_date' => today(), 'end_is_date' => true, 'priority' => $i === 6 ? 'urgent-important' : 'not-urgent-not-important']);
         }
 
         Livewire::test(Dashboard::class)
-            ->assertSeeHtml('href="'.route('panel').'"')
-            ->assertSee('Ver el día de un vistazo')
+            ->assertSeeHtml('aria-label="Tu día de un vistazo"')
+            ->assertSeeHtml('class="day-glance day-glance--home"')
+            ->assertSeeHtml('href="'.route('tasks.calendar').'"')
+            ->assertSeeHtml('href="#home-habits"')
+            ->assertSeeHtml('href="#home-detail"')
+            ->assertDontSee('Ver el día de un vistazo')
+            ->assertViewHas('glance', fn ($glance) => $glance['priorityTotal'] === 6 && $glance['priorities']->first()->title === 'Tarea 6')
             ->assertViewHas('todayTaskCount', 6)
             ->assertViewHas('todayTasks', fn ($tasks) => $tasks->count() === 5 && $tasks->first()->title === 'Tarea 6');
+    }
+
+    public function test_glance_is_only_for_today(): void
+    {
+        Livewire::withQueryParams(['date' => today()->subDay()->toDateString()])
+            ->test(Dashboard::class)
+            ->assertViewHas('glance', null)
+            ->assertDontSeeHtml('aria-label="Tu día de un vistazo"');
     }
 }
