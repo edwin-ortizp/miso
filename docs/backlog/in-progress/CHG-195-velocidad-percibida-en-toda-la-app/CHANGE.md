@@ -1,5 +1,5 @@
 # CHG-195 · Velocidad percibida en toda la app
-**Estado:** En desarrollo
+**Estado:** En verificación
 **Nivel:** L
 **Modelo sugerido:** razonamiento
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
@@ -153,3 +153,4 @@ Hábitos · hoy                         Esqueleto de gráfico (carga diferida)
 - 2026-11-30 — Decisión: no migrar a React/Inertia; Octane/VPS queda como recomendación documentada, fuera de alcance.
 - 2026-11-30 — Aprobado por el usuario (Compuerta 2)
 - 2026-11-30 — Movido a in-progress/ (En desarrollo)
+- 2026-11-30 — Implementación terminada → En verificación

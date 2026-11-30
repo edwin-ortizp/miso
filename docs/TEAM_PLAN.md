@@ -198,7 +198,7 @@ _Última actualización: 2026-11-30_
 | CHG-192 | M | Historial de interacciones como centro de Relaciones | in-progress | En verificación | 4/4 |
 | CHG-193 | M | Interacciones con sentimiento, intimidad y tendencias | in-progress | En verificación | 4/4 |
 | CHG-194 | S | Tarjetas de seguimiento por persona | in-progress | En verificación | 1/1 |
-| CHG-195 | L | Velocidad percibida en toda la app | in-progress | En desarrollo | 0/9 |
+| CHG-195 | L | Velocidad percibida en toda la app | in-progress | En verificación | 9/9 |
 <!-- team:table:end -->
 
 ## Prioridades y dependencias
