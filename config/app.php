@@ -4,6 +4,9 @@ return [
 
     'measure_performance' => env('MEASURE_PERFORMANCE', false),
 
+    // Second, explicit opt-in to emit Server-Timing outside local/testing (CHG-195).
+    'measure_performance_in_production' => env('MEASURE_PERFORMANCE_IN_PRODUCTION', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name

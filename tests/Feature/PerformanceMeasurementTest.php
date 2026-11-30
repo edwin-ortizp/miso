@@ -25,6 +25,17 @@ class PerformanceMeasurementTest extends TestCase
         }
     }
 
+    public function test_production_needs_a_second_explicit_opt_in(): void
+    {
+        foreach ([[false, true, false], [true, false, false], [true, true, true]] as [$enabled, $inProduction, $expected]) {
+            $this->app['env'] = 'production';
+            config(['app.measure_performance' => $enabled, 'app.measure_performance_in_production' => $inProduction]);
+            $response = (new MeasurePerformance)->handle(Request::create('/'), fn () => response('ok'));
+            $this->assertSame($expected, $response->headers->has('Server-Timing'));
+        }
+        $this->app['env'] = 'testing';
+    }
+
     public function test_query_dispatcher_is_restored_even_when_the_request_throws(): void
     {
         config(['app.measure_performance' => true]);

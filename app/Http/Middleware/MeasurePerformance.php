@@ -7,12 +7,15 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** Opt-in, local-only timings. Never records SQL, bindings or user data. */
+/**
+ * Opt-in timings. Never records SQL, bindings or user data.
+ * Outside local/testing it needs a second explicit flag (CHG-195).
+ */
 class MeasurePerformance
 {
     public function handle(Request $request, Closure $next)
     {
-        if (! app()->environment(['local', 'testing']) || ! config('app.measure_performance', false)) {
+        if (! $this->enabled()) {
             return $next($request);
         }
 
@@ -35,5 +38,15 @@ class MeasurePerformance
         $response->headers->set('Server-Timing', sprintf('app;dur=%.2f, sql;dur=%.2f, queries;desc="%d"', (hrtime(true) - $started) / 1e6, $sqlMs, $queries));
 
         return $response;
+    }
+
+    private function enabled(): bool
+    {
+        if (! config('app.measure_performance', false)) {
+            return false;
+        }
+
+        return app()->environment(['local', 'testing'])
+            || (bool) config('app.measure_performance_in_production', false);
     }
 }

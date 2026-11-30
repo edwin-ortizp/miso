@@ -75,6 +75,34 @@ No pasa nada. Si se duplica la línea, se ejecuta a mano o se cruzan dos corrida
 - Apagar todo lo programado: comenta la línea de cron.
 
 
+## 7. Peticiones más baratas · CHG-195
+
+Cada clic de Livewire arranca Laravel completo en el hosting compartido. Estos pasos recortan ese arranque sin cambiar datos.
+
+En cada despliegue, después de `composer install --no-dev --optimize-autoloader`, `migrate --force` y `npm run build`:
+
+```sh
+/ruta/php84 artisan optimize        # config, rutas, eventos y vistas en caché
+```
+
+- Tras editar `.env` o desplegar código nuevo, vuelve a ejecutar `optimize` (o `optimize:clear` para depurar). Con la configuración en caché, `env()` fuera de `config/` devuelve `null`.
+- `.env` de producción: `APP_ENV=production`, `APP_DEBUG=false` y `CACHE_STORE=file`. Debugbar no se instala con `--no-dev`.
+- `SESSION_DRIVER` se queda en `database`: Ajustes → Seguridad lista y cierra sesiones activas leyendo esa tabla.
+- OPcache: en cPanel → *Seleccionar versión de PHP* → *Extensiones*, activa `opcache`. Comprueba con `/ruta/php84 -i | grep opcache.enable` (la web puede tener un `php.ini` distinto: revísalo en *Opciones* del mismo panel). Con `opcache.validate_timestamps=1`, el valor por defecto, no hace falta reiniciar nada al desplegar.
+
+### Medir en producción
+
+Para saber cuánto tarda el servidor en el hosting real, activa temporalmente en `.env`:
+
+```dotenv
+MEASURE_PERFORMANCE=true
+MEASURE_PERFORMANCE_IN_PRODUCTION=true
+```
+
+Ejecuta `artisan optimize` y revisa en el navegador (Herramientas de desarrollo → Red → una petición → *Timing*) el encabezado `Server-Timing`: duración de la aplicación, de SQL y número de consultas. No incluye SQL ni datos personales. Al terminar, vuelve ambas a `false` y ejecuta `optimize` de nuevo.
+
+Rollback: `CACHE_STORE=database` y `artisan optimize:clear`.
+
 ## Canal Android nativo · CHG-102/103
 
 Este canal es independiente de Web Push/VAPID. Laravel sigue generando los mismos avisos y aplicando las preferencias existentes. `notifications:dispatch` ejecuta ambos transportes dentro del presupuesto compartido de tiempo/envíos; no se agrega otro cron ni se necesitan workers. Sin configuración Android, Web Push continúa funcionando.
