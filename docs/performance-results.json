@@ -1158,5 +1158,53 @@
     "Modal timings are in-page rAF observations, not automation waits.",
     "Navigation batch small dataset had one extra synthetic record; SPA/reload used matching route/data.",
     "Navigation small reload includes one 24263.6 ms outlier; no production inference."
-  ]
+  ],
+  "chg195": {
+    "date": "2026-11-30",
+    "method": "Chromium headless 1440x900, artisan serve PHP 8.4, SQLite desechable, 120 contactos con 3 interacciones, 120 ejercicios, 40 objetivos, 15 repeticiones; clic → primer frame con diálogo visible; navegación: hover 250 ms y clic → livewire:navigated + 1 frame",
+    "before": {
+      "Relaciones: registrar interacción": {
+        "median": 327.5,
+        "p95": 468.6,
+        "requests": 1
+      },
+      "Ejercicio: registrar": {
+        "median": 274.4,
+        "p95": 349.2,
+        "requests": 1
+      },
+      "Objetivos: agregar": {
+        "median": 300.9,
+        "p95": 333.4,
+        "requests": 1
+      },
+      "Navegación Relaciones → Tareas (hover 250 ms)": {
+        "median": 399.6,
+        "p95": 451.8,
+        "requests": null
+      }
+    },
+    "after": {
+      "Relaciones: registrar interacción": {
+        "median": 28.9,
+        "p95": 30.9,
+        "requests": 1
+      },
+      "Ejercicio: registrar": {
+        "median": 28.7,
+        "p95": 30.3,
+        "requests": 0
+      },
+      "Objetivos: agregar": {
+        "median": 32.5,
+        "p95": 36.4,
+        "requests": 0
+      },
+      "Navegación Relaciones → Tareas (hover 250 ms)": {
+        "median": 167,
+        "p95": 233.3,
+        "requests": null
+      }
+    }
+  }
 }

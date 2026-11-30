@@ -23,3 +23,10 @@
 - Chat del compañero (CHG-100): con favorito y presentación «Con mi Pokémon», `x-ui.fab` muestra `x-ui.companion-chat` en lugar del FAB. Los módulos pasan acciones rápidas con `quick` en `x-module-actions` (`compose` escribe y llama un método Livewire que devuelve `{ok, count|message}`; `tap` registra de un toque). El tema sale del tipo (`game-type--*`); anima solo transform/opacity y respeta `prefers-reduced-motion`.
 
 - Conversación guiada en Tareas (CHG-100): `step` cambia de grupo sin cerrar el chat; `tap` puede recibir argumentos exactos como `{id}` desde `lastResult`, siempre con revalidación de usuario y filtros en el servidor. Cambiar de contexto limpia el resultado. Las sugerencias son opcionales: flechas seleccionan y Enter ejecuta solo la seleccionada; Enter sin selección conserva la creación de tareas. El hilo, borradores, foco y conexión Livewire sobreviven al render del módulo. Contrato y revisión: [docs/companion-chat.md](companion-chat.md).
+
+## Respuesta inmediata (CHG-195)
+
+- Un toque que marca, completa o hace favorito cambia la pantalla en el mismo frame: `x-optimistic-toggle` alterna `aria-pressed` y las clases `is-optimistic-on/off` (estilos en `m3/primitives/_skeleton.css`, la estrella en `_chips.css`, los hábitos del panel en `_wall-panel.css`); «Completar» desde un menú usa `x-optimistic-done` y la clase de hecho de la fila (`is-done` o `md-list-item--completed`).
+- Si no se guarda, el control vuelve a su estado y aparece un único snackbar `danger` en el layout: «No se guardó. Revisa tu conexión.» con «Reintentar». No se muestran spinners en acciones de menos de un segundo; `wire:loading.attr="disabled"` evita el doble toque.
+- Un formulario abre en el acto; si edita un registro existente, el cuerpo muestra «Cargando…» dentro del diálogo (lo pone `x-ui.form-dialog` con `state`).
+- Lo que se carga después lleva `x-ui.skeleton` con la altura final o nada si el bloque suele estar vacío, para que la página no salte.

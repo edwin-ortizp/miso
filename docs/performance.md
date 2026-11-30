@@ -197,3 +197,33 @@ Misma base sintética y método de CHG-135.
 En la medición, 22 de las consultas de `/` son del reto diario y del resumen semanal, que se escriben una vez al día o a la semana y aquí se revierten en cada pasada; en uso normal la cifra es menor. El editor de tareas sigue cargando sus tres listas (contactos, objetivos, eventos de salud) porque abre sin petición: diferirlas cambiaría esa apertura instantánea.
 
 Los gráficos de ApexCharts quedan sin zoom ni selección: la barra de herramientas está oculta, así que un arrastre en pantalla táctil dejaba el gráfico ampliado sin forma de volver.
+
+## Velocidad percibida en toda la app (CHG-195, 30 de noviembre de 2026)
+
+Principio: la pantalla responde primero y el servidor confirma después. La lógica de guardado no cambió.
+
+**Medición local**, Chromium headless 1440×900, `artisan serve` con PHP 8.4, SQLite desechable (120 contactos con tres interacciones, 120 ejercicios, 40 objetivos), service worker bloqueado, 15 repeticiones; base = commit anterior al cambio. Clic → primer frame con el diálogo visible; navegación: cursor 250 ms sobre el enlace y clic → `livewire:navigated` + un frame. Resumen en [performance-results.json](performance-results.json) (`chg195`). No son tiempos del hosting.
+
+| Acción | Antes: mediana / p95 (ms) | Después: mediana / p95 (ms) | Peticiones antes → después |
+|---|---:|---:|---:|
+| Relaciones: registrar interacción | 327.5 / 468.6 | 28.9 / 30.9 | 1 bloqueante → 1 en segundo plano (carga la persona) |
+| Ejercicio: registrar | 274.4 / 349.2 | 28.7 / 30.3 | 1 → 0 |
+| Objetivos: agregar | 300.9 / 333.4 | 32.5 / 36.4 | 1 → 0 |
+| Navegación Relaciones → Tareas | 399.6 / 451.8 | 167.0 / 233.3 | — (precarga al pasar el cursor) |
+
+La base registró el error de JavaScript `$wire.$set(...) is not a function` al abrir esos diálogos; la versión nueva no registró errores.
+
+Qué cambió:
+- **Servidor (T1):** `CACHE_STORE=file`, guía de `artisan optimize` y OPcache en [DEPLOY.md](DEPLOY.md), y `Server-Timing` en producción con doble opt-in (`MEASURE_PERFORMANCE` + `MEASURE_PERFORMANCE_IN_PRODUCTION`). La sesión sigue en base de datos porque Ajustes → Seguridad lista las sesiones activas.
+- **Precarga (T2):** los 116 enlaces usan `wire:navigate.hover`; el guardián de salida reconoce los modificadores.
+- **Toque inmediato con reversión (T3, T4, T6):** `resources/js/optimistic.js` revierte `x-optimistic-toggle` y el nuevo `x-optimistic-done` si la acción falla, con un snackbar global y Reintentar. Aplicado en hábitos (lista y panel), Kanban, «Completar» de Tareas y Salud, y la estrella de favoritos.
+- **Editores aislados (T5, T7):** `InteractionEditor`, `ExerciseEditor` y `GoalEditor` siguen el patrón de `HealthEditor`. En Relaciones, cerrar el aviso no llama al servidor y Deshacer lo oculta en el acto.
+- **Diferido (T8):** `WeeklyInsightsCard` usa `#[Defer]`.
+
+No se hizo, y por qué:
+- **Ajustes de Ánimo y Planes:** son catálogos poco usados; quedan con el formulario en el componente.
+- **Páginas de estadísticas con `#[Defer]`:** las tres guardan filtros en la URL (`#[Url]`) y no se verificó en navegador que se conserven en una carga diferida.
+- **Agua +250 ml en pantalla:** sumar en el cliente choca con el re-render del total; solo hay acuse inmediato (vibración y `aria-busy`).
+- **`wire:model.live`:** se revisaron los 121; casi todos son filtros, búsquedas con `debounce` o campos que cambian el formulario, así que no se tocaron.
+
+Validación: suite PHP completa con PHP 8.4 en la rama y en la base: 66 pruebas fallan en ambas, exactamente las mismas, porque ya fallaban antes (dependen de la fecha, del guardián del juego, de URL state y de algunas comprobaciones de aislamiento por usuario). Ninguna falla nueva; las tres pruebas nuevas pasan. `npm run test:js`: 70 pasan.

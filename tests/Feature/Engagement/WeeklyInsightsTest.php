@@ -108,8 +108,8 @@ class WeeklyInsightsTest extends TestCase
     {
         $this->seedExerciseAndEnergy();
 
-        Livewire::test(WeeklyInsightsCard::class)->assertSee('Lo que dicen tus datos')->call('dismiss');
-        Livewire::test(WeeklyInsightsCard::class)->assertDontSee('Lo que dicen tus datos');
+        Livewire::withoutLazyLoading()->test(WeeklyInsightsCard::class)->assertSee('Lo que dicen tus datos')->call('dismiss');
+        Livewire::withoutLazyLoading()->test(WeeklyInsightsCard::class)->assertDontSee('Lo que dicen tus datos');
         $this->get(route('statistics'))->assertOk()->assertSee('tiende a ser');
     }
 
@@ -118,7 +118,7 @@ class WeeklyInsightsTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-11-18 10:00:00', 'America/Bogota'));
         $this->seedExerciseAndEnergy();
 
-        Livewire::test(WeeklyInsightsCard::class)->assertDontSee('Lo que dicen tus datos');
+        Livewire::withoutLazyLoading()->test(WeeklyInsightsCard::class)->assertDontSee('Lo que dicen tus datos');
     }
 
     public function test_texts_carry_no_guilt_nor_causality(): void

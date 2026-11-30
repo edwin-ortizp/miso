@@ -23,6 +23,14 @@ Regla para todo cambio que agregue algo que corra solo en el servidor (cron, sch
 - **Idempotente:** correrlo dos veces (cron duplicado, reintento, dos servidores) no repite la acción en su ventana (día, franja, minuto). Se garantiza en base de datos con una restricción única sobre (usuario, ventana) o una clave de idempotencia, no solo con banderas en memoria; además `->withoutOverlapping()` en el scheduler (`->onOneServer()` solo si algún día hay más de un servidor).
 - **Probado:** cada tarea tiene una prueba que la ejecuta dos veces seguidas y comprueba que el efecto ocurre una sola vez.
 
+## Velocidad percibida (CHG-195)
+Cada `wire:click` arranca Laravel y re-renderiza el componente completo antes de que cambie la pantalla. Para que MiSo responda al toque:
+- **Acción de un toque (marcar, completar, favorito):** el control lleva `x-optimistic-toggle` (con `aria-pressed`) o `x-optimistic-done` en una fila marcada con `data-optimistic-row`. La pantalla cambia en el acto; si la petición falla, `resources/js/optimistic.js` revierte el control y muestra el snackbar global con Reintentar. La lógica del servidor no cambia.
+- **Formularios:** van en un componente editor con su propio render (`HealthEditor`, `TaskEditor`, `InteractionEditor`, `ExerciseEditor`, `GoalEditor`) y `ltFormEditor` en Alpine. Se abren con `$dispatch('<modulo>-editor', {action, id, prefill})`; abrir y cerrar no llaman al servidor y al guardar el editor emite un evento `*-changed` para que la lista se vuelva a leer. El editor no hereda `#[Url]` ni `#[Locked]` del padre (los redeclara) y no escucha su propio evento.
+- **Navegación:** todos los enlaces usan `wire:navigate.hover` (precarga al pasar el cursor). Solo en enlaces GET sin efectos.
+- **`wire:model.live`:** solo si el servidor necesita el valor en ese momento (filtros, campos que cambian el formulario, búsquedas con `.debounce`). Si no, `wire:model` diferido.
+- **Bloques que no son lo principal:** `#[Defer]` con `placeholder()` (p. ej. `WeeklyInsightsCard`). No en páginas completas con `#[Url]` hasta verificar en navegador que la URL se conserva.
+
 ## Piezas comunes (CHG-148 a CHG-153)
 Antes de copiar código entre módulos, usa la pieza común que ya existe:
 
