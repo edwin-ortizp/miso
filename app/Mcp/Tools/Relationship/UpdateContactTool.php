@@ -36,6 +36,8 @@ class UpdateContactTool extends Tool
             'occupation' => ['sometimes', 'nullable', 'string', 'max:150'],
             'organization' => ['sometimes', 'nullable', 'string', 'max:150'],
             'address' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'neighborhood' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'address_details' => ['sometimes', 'nullable', 'string', 'max:255'],
             'city' => ['sometimes', 'nullable', 'string', 'max:120'],
             'document_type' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_keys(Relationship::DOCUMENT_TYPES))],
             'document_number' => ['sometimes', 'nullable', 'string', 'max:40'],
@@ -56,7 +58,7 @@ class UpdateContactTool extends Tool
 
         $updates = array_intersect_key($data, array_flip([
             'full_name', 'nickname', 'category', 'birthday_month', 'birthday_day', 'birthday_year', 'contact_frequency_days', 'general_notes',
-            'pronouns', 'occupation', 'organization', 'address', 'city', 'document_type', 'document_number',
+            'pronouns', 'occupation', 'organization', 'address', 'neighborhood', 'address_details', 'city', 'document_type', 'document_number',
         ]));
 
         if (! empty($updates['document_number']) && empty($updates['document_type'] ?? $relationship->document_type)) {
@@ -138,6 +140,10 @@ class UpdateContactTool extends Tool
                 ->description('Empresa, universidad u organización.'),
             'address' => $schema->string()
                 ->description('Dirección de residencia.'),
+            'neighborhood' => $schema->string()
+                ->description('Barrio de la dirección.'),
+            'address_details' => $schema->string()
+                ->description('Detalles de la dirección: apartamento, torre, conjunto o indicaciones.'),
             'city' => $schema->string()
                 ->description('Ciudad donde vive.'),
             'document_type' => $schema->string()

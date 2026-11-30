@@ -69,6 +69,10 @@ class RelationshipIndex extends Component
 
     public string $address = '';
 
+    public string $neighborhood = '';
+
+    public string $addressDetails = '';
+
     public string $city = '';
 
     public string $documentType = '';
@@ -170,6 +174,8 @@ class RelationshipIndex extends Component
             $this->occupation = $relationship->occupation ?? '';
             $this->organization = $relationship->organization ?? '';
             $this->address = $relationship->address ?? '';
+            $this->neighborhood = $relationship->neighborhood ?? '';
+            $this->addressDetails = $relationship->address_details ?? '';
             $this->city = $relationship->city ?? '';
             $this->documentType = $relationship->document_type ?? '';
             $this->documentNumber = $relationship->document_number ?? '';
@@ -235,6 +241,8 @@ class RelationshipIndex extends Component
             'occupation' => trim($validated['occupation']) ?: null,
             'organization' => trim($validated['organization']) ?: null,
             'address' => trim($validated['address']) ?: null,
+            'neighborhood' => trim($validated['neighborhood']) ?: null,
+            'address_details' => trim($validated['addressDetails']) ?: null,
             'city' => trim($validated['city']) ?: null,
             'document_type' => trim($validated['documentNumber']) !== '' ? $validated['documentType'] : null,
             'document_number' => trim($validated['documentNumber']) ?: null,
@@ -501,6 +509,8 @@ class RelationshipIndex extends Component
             'occupation' => ['nullable', 'string', 'max:150'],
             'organization' => ['nullable', 'string', 'max:150'],
             'address' => ['nullable', 'string', 'max:255'],
+            'neighborhood' => ['nullable', 'string', 'max:120'],
+            'addressDetails' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:120'],
             'documentType' => ['nullable', 'required_with:documentNumber', 'in:'.implode(',', array_keys(Relationship::DOCUMENT_TYPES))],
             'documentNumber' => ['nullable', 'string', 'max:40'],
@@ -538,6 +548,8 @@ class RelationshipIndex extends Component
         $this->occupation = '';
         $this->organization = '';
         $this->address = '';
+        $this->neighborhood = '';
+        $this->addressDetails = '';
         $this->city = '';
         $this->documentType = '';
         $this->documentNumber = '';

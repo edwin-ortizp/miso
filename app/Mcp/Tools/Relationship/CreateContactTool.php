@@ -36,6 +36,8 @@ class CreateContactTool extends Tool
             'occupation' => ['nullable', 'string', 'max:150'],
             'organization' => ['nullable', 'string', 'max:150'],
             'address' => ['nullable', 'string', 'max:255'],
+            'neighborhood' => ['nullable', 'string', 'max:120'],
+            'address_details' => ['nullable', 'string', 'max:255'],
             'city' => ['nullable', 'string', 'max:120'],
             'document_type' => ['nullable', 'string', 'in:'.implode(',', array_keys(Relationship::DOCUMENT_TYPES))],
             'document_number' => ['nullable', 'string', 'max:40'],
@@ -73,6 +75,8 @@ class CreateContactTool extends Tool
             'occupation' => $data['occupation'] ?? null,
             'organization' => $data['organization'] ?? null,
             'address' => $data['address'] ?? null,
+            'neighborhood' => $data['neighborhood'] ?? null,
+            'address_details' => $data['address_details'] ?? null,
             'city' => $data['city'] ?? null,
             'document_type' => $data['document_type'] ?? null,
             'document_number' => $data['document_number'] ?? null,
@@ -132,6 +136,10 @@ class CreateContactTool extends Tool
                 ->description('Empresa, universidad u organización.'),
             'address' => $schema->string()
                 ->description('Dirección de residencia.'),
+            'neighborhood' => $schema->string()
+                ->description('Barrio de la dirección.'),
+            'address_details' => $schema->string()
+                ->description('Detalles de la dirección: apartamento, torre, conjunto o indicaciones.'),
             'city' => $schema->string()
                 ->description('Ciudad donde vive.'),
             'document_type' => $schema->string()

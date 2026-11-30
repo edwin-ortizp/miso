@@ -275,6 +275,10 @@
                 </fieldset>
                 <div class="md-field-pair">
                     <x-ui.field name="address" label="Dirección" wire:model="address" />
+                    <x-ui.field name="neighborhood" label="Barrio" wire:model="neighborhood" />
+                </div>
+                <div class="md-field-pair">
+                    <x-ui.field name="addressDetails" label="Detalles de la dirección" placeholder="Apto, torre, indicaciones…" wire:model="addressDetails" />
                     <x-ui.field name="city" label="Ciudad" wire:model="city" />
                 </div>
                 <div class="md-field-pair">

@@ -58,6 +58,8 @@ class ListContactsTool extends Tool
                 'occupation' => $relationship->occupation,
                 'organization' => $relationship->organization,
                 'address' => $relationship->address,
+                'neighborhood' => $relationship->neighborhood,
+                'address_details' => $relationship->address_details,
                 'city' => $relationship->city,
                 'document' => $relationship->maskedDocument(),
                 'contact_methods' => $relationship->contactMethods->map(fn ($method) => [

@@ -145,8 +145,24 @@
                 @if ($relationship->pronouns)
                     <div><dt>Pronombres</dt><dd>{{ $relationship->pronouns }}</dd></div>
                 @endif
-                @if ($relationship->address)
-                    <div><dt>Dirección</dt><dd>{{ $relationship->address }}</dd></div>
+                @if ($relationship->address || $relationship->neighborhood)
+                    @php
+                        $addressText = collect([$relationship->address, $relationship->neighborhood])->filter()->implode(' · ');
+                        $mapQuery = rawurlencode($relationship->mapQuery());
+                    @endphp
+                    <div>
+                        <dt>Dirección</dt>
+                        <dd>
+                            {{-- CHG-200: mismo menú que la dirección de un plan. --}}
+                            <x-ui.menu class="plan-address" :label="'Abrir dirección en mapas: '.$addressText" :trigger-text="$addressText" icon="bi-geo-alt" align="start">
+                                <x-ui.menu-item :href="'https://www.google.com/maps/search/?api=1&query='.$mapQuery" target="_blank" rel="noopener noreferrer">Abrir en Google Maps</x-ui.menu-item>
+                                <x-ui.menu-item :href="'https://waze.com/ul?utm_source=miso&q='.$mapQuery" target="_blank" rel="noopener noreferrer">Abrir en Waze</x-ui.menu-item>
+                            </x-ui.menu>
+                            @if ($relationship->address_details)
+                                <span class="d-block md-body-small">{{ $relationship->address_details }}</span>
+                            @endif
+                        </dd>
+                    </div>
                 @endif
                 @if ($relationship->document_number)
                     <div><dt>{{ $relationship->documentTypeLabel() ?? 'Documento' }}</dt><dd>{{ $relationship->document_number }}</dd></div>

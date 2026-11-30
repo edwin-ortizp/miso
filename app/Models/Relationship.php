@@ -34,6 +34,8 @@ class Relationship extends Model
         'occupation',
         'organization',
         'address',
+        'neighborhood',
+        'address_details',
         'city',
         'document_type',
         'document_number',
@@ -230,5 +232,14 @@ class Relationship extends Model
 
         return (int) $this->last_contact_at->copy()->startOfDay()
             ->diffInDays(($reference ?? Carbon::today())->copy()->startOfDay());
+    }
+
+    /**
+     * Texto para buscar la dirección en Google Maps o Waze (CHG-200). Los detalles
+     * (apto, torre, indicaciones) no se envían porque confunden la búsqueda.
+     */
+    public function mapQuery(): string
+    {
+        return implode(', ', array_filter([$this->address, $this->neighborhood, $this->city], fn ($part) => filled($part)));
     }
 }
