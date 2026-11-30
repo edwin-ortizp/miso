@@ -137,6 +137,16 @@
             {{ $slot }}
         </main>
 
+        {{-- CHG-195: aviso único cuando un toque adelantado no se pudo guardar. --}}
+        <div x-data="ltOptimisticSnackbar" x-on:miso-optimistic-error.window="show($event.detail)">
+            <x-ui.snackbar state="open" tone="danger">
+                <span x-text="message">No se guardó. Revisa tu conexión.</span>
+                <x-slot:actions>
+                    <x-ui.action variant="text" x-show="retryAction" x-on:click="retry()">Reintentar</x-ui.action>
+                </x-slot:actions>
+            </x-ui.snackbar>
+        </div>
+
         {{-- Avisos y celebraciones del juego (CHG-034); persisten entre navegaciones. --}}
         @auth
             @persist('game-notifier')

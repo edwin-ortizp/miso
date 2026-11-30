@@ -1,3 +1,5 @@
+import { optimisticSnackbar, rememberOptimistic } from './optimistic.js';
+
 /**
  * Respuesta inmediata al tocar.
  *
@@ -5,7 +7,8 @@
  * mostrar nada, y en una conexion movil eso son cientos de milisegundos en los
  * que la aplicacion parece congelada. La directiva adelanta el resultado
  * probable y deja que la respuesta del servidor confirme o corrija: Livewire
- * repinta el elemento con su estado real, asi que no hay que revertir a mano.
+ * repinta el elemento con su estado real. Si la peticion falla no hay repintado:
+ * optimistic.js revierte el control y muestra el aviso (CHG-195).
  */
 
 /** Vibracion muy corta, solo como acuse de recibo. */
@@ -18,11 +21,14 @@ export function haptic(pattern = 10) {
 }
 
 export function registerFeedback(Alpine) {
+    Alpine.data('ltOptimisticSnackbar', optimisticSnackbar);
+
     Alpine.directive('optimistic-toggle', (el) => {
         el.addEventListener('click', () => {
             // `aria-pressed` ya expresa el estado real y accesible del control,
             // asi que sirve tambien como fuente del estado adelantado.
             const pressed = el.getAttribute('aria-pressed') === 'true';
+            rememberOptimistic(el);
 
             el.setAttribute('aria-pressed', String(!pressed));
             el.classList.toggle('is-optimistic-on', !pressed);
