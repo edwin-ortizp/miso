@@ -202,6 +202,7 @@ _Última actualización: 2026-11-30_
 | CHG-196 | XS | Snackbar legible con varias acciones en el celular | done | Cerrado | 1/1 |
 | CHG-197 | XS | Registrar acontecimiento en el FAB de la ficha de persona | done | Cerrado | 1/1 |
 | CHG-198 | XS | Aviso de experiencia compacto en el celular | done | Cerrado | 1/1 |
+| CHG-199 | XS | Volver a la ficha tras editar un contacto | in-progress | En desarrollo | 0/1 |
 <!-- team:table:end -->
 
 ## Prioridades y dependencias

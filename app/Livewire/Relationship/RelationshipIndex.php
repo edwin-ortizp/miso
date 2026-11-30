@@ -54,6 +54,9 @@ class RelationshipIndex extends Component
 
     public ?string $editingId = null;
 
+    /** CHG-199: ficha a la que se vuelve al guardar o cerrar si la edición se abrió desde ella. */
+    public ?string $returnToId = null;
+
     public string $fullName = '';
 
     public string $nickname = '';
@@ -124,6 +127,10 @@ class RelationshipIndex extends Component
 
         if (is_string($editing) && Relationship::query()->whereKey($editing)->exists()) {
             $this->openForm($editing);
+
+            if (request()->query('from') === 'show') {
+                $this->returnToId = $editing;
+            }
         }
     }
 
@@ -189,6 +196,12 @@ class RelationshipIndex extends Component
 
     public function closeForm(): void
     {
+        if ($this->returnToId) {
+            $this->redirectRoute('relationships.show', $this->returnToId, navigate: true);
+
+            return;
+        }
+
         $this->showForm = false;
         $this->resetForm();
     }

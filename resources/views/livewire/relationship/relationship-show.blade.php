@@ -107,7 +107,7 @@
     <x-slot:rail>
         <x-context-widget title="Información de contacto" icon="bi-person" menu-label="Acciones del contacto">
             <x-slot:menu>
-                <x-ui.menu-item icon="bi-pencil" :href="route('relationships', ['edit' => $relationship->id])" wire:navigate.hover>Editar contacto</x-ui.menu-item>
+                <x-ui.menu-item icon="bi-pencil" :href="route('relationships', ['edit' => $relationship->id, 'from' => 'show'])" wire:navigate.hover>Editar contacto</x-ui.menu-item>
                 <x-ui.menu-item icon="bi-chat-heart" x-on:click="$dispatch('interaction-editor', {action: 'openInteraction', id: '{{ $relationship->id }}'})">Registrar interacción</x-ui.menu-item>
                 <x-ui.menu-item icon="bi-lightning" wire:click="markContact">Registro rápido de contacto</x-ui.menu-item>
                 <x-ui.menu-item icon="bi-person-hearts" wire:click="openFriendLink">{{ $relationship->friend_user_id ? 'Cambiar amigo vinculado' : 'Vincular con un amigo' }}</x-ui.menu-item>
