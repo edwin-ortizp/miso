@@ -4,7 +4,7 @@
     $identity = collect([$alias ? '“'.$alias.'”' : null, $relationship->circle?->name])->filter()->implode(' · ');
     $toneClass = fn (string $tone) => 'md-chip-tonal'.($tone === 'neutral' ? '' : ' md-chip-tonal--'.($tone === 'danger' ? 'error' : $tone));
     $createAction = ['label' => 'Registrar acontecimiento', 'icon' => 'bi-calendar-plus', 'action' => 'openEventForm'];
-    $interactionAction = ['label' => 'Registrar interacción', 'icon' => 'bi-chat-heart', 'action' => "openInteraction('".$relationship->id."')"];
+    $interactionAction = ['label' => 'Registrar interacción', 'icon' => 'bi-chat-heart', 'event' => 'interaction-editor', 'detail' => ['action' => 'openInteraction', 'id' => $relationship->id]];
     $createTaskAction = ['label' => 'Agregar tarea', 'icon' => 'bi-check2-square', 'event' => 'task-editor', 'detail' => ['action' => 'openContactForm', 'id' => $relationship->id, 'mode' => 'edit'], 'create' => true];
 @endphp
 
@@ -108,7 +108,7 @@
         <x-context-widget title="Información de contacto" icon="bi-person" menu-label="Acciones del contacto">
             <x-slot:menu>
                 <x-ui.menu-item icon="bi-pencil" :href="route('relationships', ['edit' => $relationship->id])" wire:navigate.hover>Editar contacto</x-ui.menu-item>
-                <x-ui.menu-item icon="bi-chat-heart" wire:click="openInteraction('{{ $relationship->id }}')">Registrar interacción</x-ui.menu-item>
+                <x-ui.menu-item icon="bi-chat-heart" x-on:click="$dispatch('interaction-editor', {action: 'openInteraction', id: '{{ $relationship->id }}'})">Registrar interacción</x-ui.menu-item>
                 <x-ui.menu-item icon="bi-lightning" wire:click="markContact">Registro rápido de contacto</x-ui.menu-item>
                 <x-ui.menu-item icon="bi-person-hearts" wire:click="openFriendLink">{{ $relationship->friend_user_id ? 'Cambiar amigo vinculado' : 'Vincular con un amigo' }}</x-ui.menu-item>
                 @if ($relationship->friend_user_id)<x-ui.menu-item icon="bi-link-45deg" wire:click="unlinkFriend">Quitar vínculo con amigo</x-ui.menu-item>@endif

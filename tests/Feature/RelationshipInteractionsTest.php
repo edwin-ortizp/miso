@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Actions\RecordPlanVisit;
+use App\Livewire\Relationship\InteractionEditor;
 use App\Livewire\Relationship\RelationshipIndex;
 use App\Models\MoodState;
 use App\Models\Plan;
@@ -87,14 +88,16 @@ class RelationshipInteractionsTest extends TestCase
     {
         $mood = MoodState::create(['emoji' => '🙂', 'text' => 'Bien', 'value' => 4, 'is_active' => true]);
 
-        Livewire::test(RelationshipIndex::class)
+        Livewire::test(InteractionEditor::class)
             ->call('openInteraction', $this->person->id)
             ->assertSee('Registrar interacción con Adriana Poloche')
             ->set('interactionType', 'met')
             ->set('interactionMood', $mood->id)
             ->set('interactionNote', 'Almorzamos')
             ->call('saveInteraction')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            ->assertDispatched(InteractionEditor::CHANGED_EVENT)
+            ->assertSet('showInteractionForm', false);
 
         $person = $this->person->fresh();
         $this->assertTrue($person->last_seen_at->isToday());
@@ -130,7 +133,7 @@ class RelationshipInteractionsTest extends TestCase
         $good = MoodState::create(['emoji' => '😄', 'text' => 'Genial', 'value' => 5, 'is_active' => true]);
         $event = RelationshipInteractions::record($this->person, 'message');
 
-        Livewire::test(\App\Livewire\Relationship\RelationshipHistory::class, ['relationship' => $this->person->id])
+        Livewire::test(InteractionEditor::class)
             ->call('editInteraction', $event->id)
             ->assertSee('Editar interacción con Adriana Poloche')
             ->set('interactionType', 'call')
@@ -144,7 +147,7 @@ class RelationshipInteractionsTest extends TestCase
 
     public function test_intimacy_is_only_for_a_partner_and_stays_private(): void
     {
-        Livewire::test(RelationshipIndex::class)
+        Livewire::test(InteractionEditor::class)
             ->call('openInteraction', $this->person->id)
             ->assertDontSee('Intimidad')
             ->set('interactionType', 'intimacy')
@@ -158,5 +161,29 @@ class RelationshipInteractionsTest extends TestCase
         $this->assertTrue($partner->fresh()->last_seen_at->isToday());
         $this->assertFalse(RelationshipEvent::query()->visibleGlobally()->whereKey($event->id)->exists());
         $this->assertStringNotContainsString('Intimidad', json_encode(app(\App\Support\WallPanelData::class)->forToday()));
+    }
+
+    /** CHG-195: el diálogo es un componente aparte; la lista solo se refresca al guardar. */
+    public function test_lists_open_the_editor_without_a_server_round_trip(): void
+    {
+        $this->get(route('relationships'))->assertOk()
+            ->assertSee("\$dispatch('interaction-editor', {action: 'openInteraction', id: '{$this->person->id}'})", false)
+            ->assertDontSee("openInteraction('{$this->person->id}')", false);
+
+        Livewire::test(RelationshipIndex::class)
+            ->call('quickContact', $this->person->id)
+            ->assertSet('lastInteraction.name', 'Adriana Poloche')
+            ->dispatch(InteractionEditor::CHANGED_EVENT)
+            ->assertSet('lastInteraction', null);
+    }
+
+    public function test_adding_detail_reopens_the_editor_with_the_same_type(): void
+    {
+        Livewire::test(RelationshipIndex::class)
+            ->call('quickContact', $this->person->id, 'call')
+            ->call('detailInteraction')
+            ->assertDispatched('interaction-editor', action: 'openInteraction', id: $this->person->id, prefill: ['interactionType' => 'call']);
+
+        $this->assertSame(0, RelationshipEvent::count());
     }
 }

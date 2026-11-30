@@ -93,9 +93,14 @@ class RelationshipTrendsTest extends TestCase
         \Livewire\Livewire::test(\App\Livewire\Relationship\RelationshipTrends::class, ['relationship' => $person->id])
             ->assertSee('Aún sin registrar')
             ->assertDontSee('Intimidad')
-            ->call('openInteraction', $person->id, 'call')
+            ->assertSeeHtml("prefill: {interactionType: 'call'}");
+
+        \Livewire\Livewire::test(\App\Livewire\Relationship\InteractionEditor::class)
+            ->set('interactionType', 'call')
+            ->call('openInteraction', $person->id)
             ->assertSet('interactionType', 'call')
-            ->call('openInteraction', $person->id, 'intimacy')
+            ->set('interactionType', 'intimacy')
+            ->call('openInteraction', $person->id)
             ->assertSet('interactionType', 'message');
     }
 }

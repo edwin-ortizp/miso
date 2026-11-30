@@ -1,5 +1,5 @@
 @php
-    $interactionAction = ['label' => 'Registrar interacción', 'icon' => 'bi-chat-heart', 'action' => "openInteraction('".$relationship->id."')"];
+    $interactionAction = ['label' => 'Registrar interacción', 'icon' => 'bi-chat-heart', 'event' => 'interaction-editor', 'detail' => ['action' => 'openInteraction', 'id' => $relationship->id]];
     $typeIcons = \App\Support\Relationships\RelationshipInteractions::ICONS;
     $chart = fn (array $config) => json_encode($config, JSON_UNESCAPED_UNICODE);
 @endphp
@@ -26,7 +26,7 @@
                         $every = $card['avgGap'] !== null ? 'Cada '.($card['avgGap'] < 1.5 ? 'día' : number_format($card['avgGap'], $card['avgGap'] < 10 && fmod($card['avgGap'], 1) !== 0.0 ? 1 : 0, ',', '').' días') : null;
                     @endphp
                     <li @class(['relationship-tracker', 'relationship-tracker--stretched' => $card['stretched']]) wire:key="tracker-{{ $card['key'] }}">
-                        <button type="button" class="relationship-tracker__open" wire:click="openInteraction('{{ $relationship->id }}', '{{ $card['key'] }}')"
+                        <button type="button" class="relationship-tracker__open" x-on:click="$dispatch('interaction-editor', {action: 'openInteraction', id: '{{ $relationship->id }}', prefill: {interactionType: '{{ $card['key'] }}'}})"
                                 aria-label="Registrar {{ mb_strtolower($card['label']) }} con detalle. {{ $since }}{{ $every ? '. '.$every : '' }}. {{ $card['last30'] }} en los últimos 30 días{{ $card['stretched'] ? '. Más tiempo de lo habitual' : '' }}">
                             <span class="relationship-tracker__name"><i class="bi {{ $card['icon'] }}" aria-hidden="true"></i> {{ $card['label'] }}</span>
                             <span class="relationship-tracker__since">{{ $since }}</span>
