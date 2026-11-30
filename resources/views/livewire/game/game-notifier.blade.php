@@ -33,7 +33,7 @@
                                         @endif
                                     </span>
                                     <span class="game-toast__member-text">
-                                        {{ $member['name'] }} +{{ $member['xp'] }}@if ($member['affinity'])<span class="game-toast__affinity">afinidad</span>@endif
+                                        <span class="game-toast__member-name">{{ $member['name'] }} </span>+{{ $member['xp'] }}@if ($member['affinity'])<span class="game-toast__affinity">afinidad</span>@endif
                                     </span>
                                 </li>
                             @endforeach

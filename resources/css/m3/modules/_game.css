@@ -1190,6 +1190,17 @@ a.game-collectible:hover .game-collectible__art img { transform: translate(-50%,
 
 @media (max-width: 767.98px) {
     .game-toasts { right: 12px; left: 12px; width: auto; }
+
+    /* CHG-198: en el celular el aviso es compacto para no tapar las tarjetas de arriba:
+       integrantes en una fila (foto + xp, sin nombre) y sin la nota. */
+    .game-toast { gap: 0.5rem; padding: 0.5rem 0.25rem 0.625rem 0.625rem; }
+    .game-toast__badge { width: 32px; height: 32px; font-size: 1rem; }
+    .game-toast__members { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; }
+    .game-toast__member { gap: 0.2rem; }
+    .game-toast__affinity, .game-toast__note { display: none; }
+    /* El nombre sigue disponible para lectores de pantalla. */
+    .game-toast__member-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .game-toast__member-text { font-size: 0.8rem; }
 }
 
 /* ---------- Celebraciones (CHG-034) ---------- */
