@@ -78,6 +78,7 @@
   bottom: var(--md-sys-space-lg);
   z-index: var(--md-sys-z-snackbar);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--md-sys-space-sm);
   max-width: min(38rem, calc(100vw - 2rem));
@@ -90,15 +91,17 @@
 }
 
 .md-snackbar__text {
-  flex: 1 1 auto;
+  /* Con varias acciones, las acciones bajan de línea antes que partir el texto letra a letra. */
+  flex: 1 1 12rem;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .md-snackbar__actions {
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  margin-left: auto;
   gap: var(--md-sys-space-2xs);
 }
 
@@ -119,7 +122,11 @@
 
 @media (max-width: 767.98px) {
   .md-snackbar {
+    left: var(--md-sys-space-md);
+    right: var(--md-sys-space-md);
     bottom: calc(var(--md-sys-layout-nav-bar-height) + var(--md-sys-space-md));
+    max-width: none;
+    transform: none;
   }
 }
 
