@@ -1,8 +1,9 @@
 {{-- CHG-192: registrar una interacción. Requiere RecordsInteractions. --}}
 <x-ui.form-dialog :open="$showInteractionForm" close="$set('showInteractionForm', false)" submit-action="saveInteraction"
-                  :title="'Registrar interacción con '.$this->interactionPersonName()" icon="bi-chat-heart" id="relationship-interaction-dialog">
+                  :title="($editingInteractionId ? 'Editar interacción con ' : 'Registrar interacción con ').$this->interactionPersonName()" icon="bi-chat-heart" id="relationship-interaction-dialog">
     <div class="d-flex flex-column gap-3">
-        <x-ui.choice-chips name="interactionType" label="¿Qué pasó?" :multiple="false" :options="\App\Support\Relationships\RelationshipInteractions::TYPES" />
+        <x-ui.choice-chips name="interactionType" label="¿Qué pasó?" :multiple="false" :options="$this->interactionTypes()" />
+        <x-ui.field name="interactionDate" type="date" label="Fecha" :max="today()->toDateString()" wire:model="interactionDate" />
         @if ($moods = $this->interactionMoods())
             <x-ui.select name="interactionMood" label="¿Cómo te sentiste? (opcional)" placeholder="Sin registrar" :options="$moods" :selected="$interactionMood" wire:model="interactionMood" />
         @endif
@@ -12,7 +13,7 @@
 
 @if ($lastInteraction)
     <x-ui.snackbar wire:key="interaction-{{ $lastInteraction['id'] }}">
-        Contacto con {{ $lastInteraction['name'] }} registrado
+        {{ ($lastInteraction['type'] ?? 'Contacto') === 'Mensaje' ? 'Contacto' : ($lastInteraction['type'] ?? 'Contacto') }} con {{ $lastInteraction['name'] }} registrado
         <x-slot:actions>
             <x-ui.action variant="text" wire:click="detailInteraction">Agregar detalle</x-ui.action>
             <x-ui.action variant="text" wire:click="undoInteraction">Deshacer</x-ui.action>

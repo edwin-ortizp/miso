@@ -38,6 +38,12 @@
                             <x-ui.menu-item icon="bi-trash" tone="danger" wire:click="deleteEvent('{{ $row['id'] }}')"
                                             wire:confirm="¿Eliminar este acontecimiento?">Eliminar</x-ui.menu-item>
                         </x-ui.row-actions>
+                    @elseif ($row['kind'] === 'interaction')
+                        <x-ui.row-actions :label="'Más acciones de '.$row['title']">
+                            <x-slot:primary wire:click="editInteraction('{{ $row['id'] }}')">Editar</x-slot:primary>
+                            <x-ui.menu-item icon="bi-trash" tone="danger" wire:click="deleteEvent('{{ $row['id'] }}')"
+                                wire:confirm="Se eliminará esta interacción y el ánimo que registraste con ella.">Eliminar</x-ui.menu-item>
+                        </x-ui.row-actions>
                     @elseif ($row['kind'] === 'mood')
                         <x-ui.action variant="outlined" size="sm" :data-record-id="$row['id']" x-on:click="$dispatch('mood-editor', {mode: 'view', id: $el.dataset.recordId})">Ver detalle</x-ui.action>
                     @elseif ($row['kind'] === 'task')

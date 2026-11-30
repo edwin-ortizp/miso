@@ -196,6 +196,7 @@ Route::middleware(['auth', \App\Http\Middleware\RequireOnboarding::class])->grou
     Route::get('/relationships/{relationship}', RelationshipShow::class)->name('relationships.show');
     Route::get('/relationships/{relationship}/plans', RelationshipPlans::class)->name('relationships.plans');
     Route::get('/relationships/{relationship}/mood', RelationshipMood::class)->name('relationships.mood');
+    Route::get('/relationships/{relationship}/trends', \App\Livewire\Relationship\RelationshipTrends::class)->name('relationships.trends');
     Route::get('/relationships/{relationship}/history', RelationshipHistory::class)->name('relationships.history');
     Route::get('/relationships/{relationship}/tasks', RelationshipTasks::class)->name('relationships.tasks');
     Route::get('/plans/scheduled', \App\Livewire\Plan\PlanScheduled::class)->name('plans.scheduled');

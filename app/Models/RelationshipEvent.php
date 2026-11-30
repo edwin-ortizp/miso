@@ -72,8 +72,15 @@ class RelationshipEvent extends Model
                 }
             }
         };
+        // CHG-193: el ánimo de una interacción se va con ella.
+        static::deleting(fn (self $event) => $event->interaction_type ? $event->mood()->get()->each->delete() : null);
         static::saved($refresh);
         static::deleted($refresh);
+    }
+
+    public function mood(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(MoodEntry::class, 'relationship_event_id');
     }
 
     public function relationship(): BelongsTo

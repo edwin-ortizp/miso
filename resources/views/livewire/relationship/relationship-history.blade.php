@@ -47,6 +47,7 @@
     </x-ui.management-card>
 
     @include('livewire.relationship.partials.event-dialog')
+    @include('livewire.relationship.partials.interaction-dialog')
     <livewire:task.task-editor :key="'relationship-history-task-editor'" />
     <livewire:mood.mood-editor :contact-id="$relationship->id" />
 </x-module-shell>

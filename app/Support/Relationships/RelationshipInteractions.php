@@ -22,6 +22,7 @@ final class RelationshipInteractions
         'call' => 'Llamada',
         'met' => 'Nos vimos',
         'special' => 'Momento especial',
+        'intimacy' => 'Intimidad',
     ];
 
     public const ICONS = [
@@ -29,14 +30,26 @@ final class RelationshipInteractions
         'call' => 'bi-telephone',
         'met' => 'bi-people',
         'special' => 'bi-stars',
+        'intimacy' => 'bi-heart',
     ];
 
+    /** CHG-193: tipos privados, que solo se ofrecen a la pareja y se guardan como sensibles. */
+    public const PRIVATE = ['intimacy'];
+
     /** Tipos que significan verse en persona. */
-    public const IN_PERSON = ['met'];
+    public const IN_PERSON = ['met', 'intimacy'];
+
+    /** @return array<string, string> Tipos que se pueden registrar con esta persona. */
+    public static function typesFor(Relationship $person): array
+    {
+        return $person->category === 'pareja'
+            ? self::TYPES
+            : array_diff_key(self::TYPES, array_flip(self::PRIVATE));
+    }
 
     public static function record(Relationship $person, string $type, ?string $note = null, ?MoodState $mood = null, ?string $date = null): RelationshipEvent
     {
-        abort_unless(isset(self::TYPES[$type]), 422, 'Tipo de interacción no válido.');
+        abort_unless(isset(self::typesFor($person)[$type]), 422, 'Tipo de interacción no válido.');
         $day = Carbon::parse($date ?? today())->toDateString();
 
         return DB::transaction(function () use ($person, $type, $note, $mood, $day): RelationshipEvent {
@@ -51,27 +64,70 @@ final class RelationshipInteractions
                 'date_precision' => 'day',
             ]);
             $event->interaction_type = $type;
+            $event->is_sensitive = in_array($type, self::PRIVATE, true);
             $event->user_id = $person->user_id;
             $event->save();
 
-            if ($mood) {
-                $entry = new MoodEntry([
-                    'mood_state_id' => $mood->id,
-                    'emoji' => $mood->emoji,
-                    'text' => $mood->text,
-                    'value' => $mood->value,
-                    'date' => $day,
-                    'time' => now()->format('H:i'),
-                    'timestamp' => now()->timestamp,
-                    'situation' => $event->notes,
-                ]);
-                $entry->user_id = $person->user_id;
-                $entry->save();
-                $entry->linkRelationship($person);
-            }
+            self::syncMood($event, $mood);
 
             return $event;
         });
+    }
+
+    /** Cambia tipo, nota, fecha y ánimo de una interacción existente. */
+    public static function update(RelationshipEvent $event, string $type, ?string $note, ?MoodState $mood, ?string $date = null): RelationshipEvent
+    {
+        $person = $event->relationship;
+        abort_unless($person && isset(self::typesFor($person)[$type]), 422, 'Tipo de interacción no válido.');
+        $day = Carbon::parse($date ?? $event->starts_on)->toDateString();
+
+        return DB::transaction(function () use ($event, $type, $note, $mood, $day): RelationshipEvent {
+            $event->fill([
+                'title' => self::TYPES[$type],
+                'category' => $type === 'special' ? 'celebration' : 'conversation',
+                'notes' => trim((string) $note) ?: null,
+                'event_date' => $day,
+                'starts_on' => $day,
+                'ends_on' => $day,
+            ]);
+            $event->interaction_type = $type;
+            $event->is_sensitive = in_array($type, self::PRIVATE, true);
+            $event->save();
+
+            self::syncMood($event, $mood);
+
+            return $event;
+        });
+    }
+
+    private static function syncMood(RelationshipEvent $event, ?MoodState $mood): void
+    {
+        $current = $event->mood()->first();
+        if (! $mood) {
+            $current?->delete();
+
+            return;
+        }
+        if ($current) {
+            $current->applyMoodState($mood);
+            $current->update(['date' => $event->starts_on, 'situation' => $event->notes]);
+
+            return;
+        }
+        $entry = new MoodEntry([
+            'mood_state_id' => $mood->id,
+            'emoji' => $mood->emoji,
+            'text' => $mood->text,
+            'value' => $mood->value,
+            'date' => $event->starts_on->toDateString(),
+            'time' => now()->format('H:i'),
+            'timestamp' => now()->timestamp,
+            'situation' => $event->notes,
+            'relationship_event_id' => $event->id,
+        ]);
+        $entry->user_id = $event->user_id;
+        $entry->save();
+        $entry->linkRelationship($event->relationship);
     }
 
     /** Recalcula las dos fechas a partir del historial; se llama cuando cambia cualquier registro de la persona. */

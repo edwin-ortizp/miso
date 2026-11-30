@@ -20,6 +20,7 @@ use Livewire\Component;
 class RelationshipHistory extends Component
 {
     use ManagesRelationshipEvents;
+    use Concerns\RecordsInteractions;
     use ResolvesRelationship;
     use WithManagementCard;
 

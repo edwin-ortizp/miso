@@ -26,6 +26,7 @@ class MoodEntry extends Model
         'time',
         'timestamp',
         'mood_state_id',
+        'relationship_event_id',
         'source',
         'source_key',
     ];
@@ -54,6 +55,12 @@ class MoodEntry extends Model
     public function reflection(): HasOne
     {
         return $this->hasOne(MoodReflection::class);
+    }
+
+    /** CHG-193: la interacción con una persona que trajo este ánimo. */
+    public function interaction(): BelongsTo
+    {
+        return $this->belongsTo(RelationshipEvent::class, 'relationship_event_id');
     }
 
     public function relationships(): BelongsToMany

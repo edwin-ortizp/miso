@@ -35,16 +35,17 @@ final class RelationshipHistoryEntries
         if ($type === '' || $type === 'interaction') {
             $relationship->relationshipEvents()
                 ->whereNotNull('interaction_type')
+                ->with('mood')
                 ->whereDate('starts_on', '<=', $today->toDateString())
                 ->when(! $archived, fn (Builder $query) => $query->where('is_archived', false))
                 ->when($category !== '', fn (Builder $query) => $query->whereIn('category', \App\Support\CategoryCatalog::expand('relationship-events', [$category])))
                 ->get()
                 ->each(fn (RelationshipEvent $event) => $rows->push([
-                    'kind' => 'event',
+                    'kind' => 'interaction',
                     'id' => $event->id,
                     'date' => $event->starts_on,
                     'dateLabel' => $event->dateLabel(),
-                    'title' => $event->title,
+                    'title' => $event->title.($event->mood ? ' · '.$event->mood->emoji.' '.$event->mood->text : ''),
                     'type' => 'Interacción',
                     'typeTone' => 'info',
                     'icon' => RelationshipInteractions::ICONS[$event->interaction_type] ?? 'bi-chat-dots',
@@ -110,7 +111,8 @@ final class RelationshipHistoryEntries
         }
 
         if (($type === '' || $type === 'mood') && $category === '') {
-            $relationship->moodEntries()->chronological()->get()
+            // CHG-193: el ánimo de una interacción ya va en su fila.
+            $relationship->moodEntries()->whereNull('relationship_event_id')->chronological()->get()
                 ->each(fn ($entry) => $rows->push([
                     'kind' => 'mood',
                     'id' => $entry->id,

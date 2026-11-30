@@ -49,7 +49,7 @@ La amplitud de módulos debe servir a ese propósito. La existencia de una capac
 
 - Los datos personales deben mantenerse aislados por usuario.
 - Lo social es opt-in y mínimo: un amigo solo ve lo que la persona decide mostrar (hoy, nombre de usuario, nombre y avatar). Nunca ve tareas, hábitos, diario, salud ni Relaciones; eliminar o bloquear corta toda lectura. No hay buscador público de cuentas.
-- En Relaciones todo lo que pasa con una persona es una interacción en su Historial (mensaje, llamada, nos vimos, momento especial, planes juntos, ánimo vinculado, tareas completadas). «Último contacto» y «Última vez que se vieron» se derivan del Historial: hablar no equivale a verse.
+- En Relaciones todo lo que pasa con una persona es una interacción en su Historial (mensaje, llamada, nos vimos, momento especial, planes juntos, ánimo vinculado, tareas completadas). «Último contacto» y «Última vez que se vieron» se derivan del Historial: hablar no equivale a verse. El ánimo pertenece a la interacción que lo trajo; con la pareja existe la interacción privada «Intimidad» (sensible, fuera de superficies globales). Cada persona tiene Tendencias de al menos un año para ver la evolución de la relación.
 - Hábitos y objetivos guían la priorización del producto.
 - La IA complementa la experiencia; no es un requisito para su valor principal.
 - La gamificación reconoce avances. Según la documentación vigente del juego, descansar o ausentarse no debe quitar recompensas obtenidas.

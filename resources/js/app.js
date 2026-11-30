@@ -259,10 +259,93 @@ async function renderHealthMonthsChart(element) {
     chart.render();
 }
 
+// CHG-193: tendencias de una relación. Recibe {type, stacked, categories, series, min, max} y colorea por tipo.
+const relationshipSeriesColors = {
+    message: '--md-sys-color-primary',
+    call: '--md-sys-color-tertiary',
+    met: '--md-custom-color-success',
+    special: '--md-custom-color-warning',
+    intimacy: '--md-sys-color-error',
+    plan: '--md-custom-color-info',
+    mood: '--md-sys-color-primary',
+};
+
+async function renderRelationshipChart(element) {
+    if (charts.has(element) || pendingCharts.has(element)) {
+        return;
+    }
+
+    pendingCharts.add(element);
+    const config = JSON.parse(element.dataset.relationshipChart ?? '{}');
+    if (!config.series?.length) {
+        pendingCharts.delete(element);
+        return;
+    }
+
+    apexChartsPromise ??= import('apexcharts').then((module) => module.default);
+    const ApexCharts = await apexChartsPromise;
+    if (!element.isConnected) { pendingCharts.delete(element); return; }
+
+    const muted = color('--md-sys-color-on-surface-variant');
+    const isLine = config.type === 'line';
+    const chart = new ApexCharts(element, {
+        chart: {
+            type: config.type,
+            stacked: Boolean(config.stacked),
+            height: 220,
+            toolbar: { show: false },
+            ...staticChart,
+            fontFamily: 'inherit',
+            foreColor: muted,
+            background: 'transparent',
+            animations: { enabled: false },
+            parentHeightOffset: 0,
+        },
+        series: config.series.map(({ name, data }) => ({ name, data })),
+        colors: config.series.map(({ key }) => color(relationshipSeriesColors[key] ?? '--md-sys-color-primary')),
+        xaxis: {
+            categories: config.categories,
+            tickAmount: config.categories.length > 12 ? undefined : config.categories.length - 1,
+            labels: {
+                rotate: 0,
+                hideOverlappingLabels: true,
+                style: { fontSize: '11px' },
+                // En pantallas angostas se muestra un mes de cada dos.
+                formatter: (value) => {
+                    if (!value || element.clientWidth >= 500) return value;
+                    const months = config.categories.filter(Boolean);
+                    return months.indexOf(value) % 2 === 0 ? value : '';
+                },
+            },
+            tooltip: { enabled: false },
+            axisTicks: { show: false },
+        },
+        yaxis: {
+            min: config.min ?? 0,
+            max: config.max,
+            forceNiceScale: !isLine,
+            decimalsInFloat: isLine ? 1 : 0,
+            labels: { style: { fontSize: '11px' } },
+        },
+        plotOptions: { bar: { columnWidth: '70%', borderRadius: 2 } },
+        stroke: isLine ? { width: 2.5, curve: 'smooth' } : { width: 0 },
+        markers: isLine ? { size: 3 } : { size: 0 },
+        dataLabels: { enabled: false },
+        grid: { borderColor: color('--md-sys-color-outline-variant'), strokeDashArray: 3, padding: { left: 4, right: 4 } },
+        legend: { show: config.series.length > 1, position: 'bottom', fontSize: '12px', labels: { colors: muted }, onItemClick: { toggleDataSeries: false }, onItemHover: { highlightDataSeries: false } },
+        tooltip: { theme: document.documentElement.dataset.theme === 'dark' || matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' },
+    });
+
+    charts.set(element, chart);
+    pendingCharts.delete(element);
+    chart.render();
+}
+
 const chartRenderers = {
     '[data-health-chart]': renderHealthChart,
     '[data-health-months-chart]': renderHealthMonthsChart,
     '[data-dashboard-chart]': renderDashboardChart,
+    '[data-relationship-chart]': renderRelationshipChart,
 };
 
 function discoverCharts(root = document) {

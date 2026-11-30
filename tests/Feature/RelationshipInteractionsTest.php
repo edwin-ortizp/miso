@@ -109,4 +109,54 @@ class RelationshipInteractionsTest extends TestCase
 
         $this->assertTrue(RelationshipHistoryEntries::for($this->person, ['type' => 'task'])->contains('title', 'Comprar regalo'));
     }
+
+    /** CHG-193 */
+    public function test_the_mood_belongs_to_the_interaction(): void
+    {
+        $mood = MoodState::create(['emoji' => '🙂', 'text' => 'Bien', 'value' => 4, 'is_active' => true]);
+        $event = RelationshipInteractions::record($this->person, 'met', 'Cena', $mood);
+
+        $this->assertSame($event->id, $event->mood->relationship_event_id);
+        $history = RelationshipHistoryEntries::for($this->person->fresh());
+        $this->assertCount(1, $history);
+        $this->assertStringContainsString('🙂 Bien', $history->first()['title']);
+
+        $event->delete();
+        $this->assertSame(0, \App\Models\MoodEntry::count());
+    }
+
+    public function test_an_interaction_can_be_edited_from_the_history(): void
+    {
+        $good = MoodState::create(['emoji' => '😄', 'text' => 'Genial', 'value' => 5, 'is_active' => true]);
+        $event = RelationshipInteractions::record($this->person, 'message');
+
+        Livewire::test(\App\Livewire\Relationship\RelationshipHistory::class, ['relationship' => $this->person->id])
+            ->call('editInteraction', $event->id)
+            ->assertSee('Editar interacción con Adriana Poloche')
+            ->set('interactionType', 'call')
+            ->set('interactionMood', $good->id)
+            ->call('saveInteraction')
+            ->assertHasNoErrors();
+
+        $event->refresh();
+        $this->assertSame(['call', 'Llamada', 5], [$event->interaction_type, $event->title, (int) $event->mood->value]);
+    }
+
+    public function test_intimacy_is_only_for_a_partner_and_stays_private(): void
+    {
+        Livewire::test(RelationshipIndex::class)
+            ->call('openInteraction', $this->person->id)
+            ->assertDontSee('Intimidad')
+            ->set('interactionType', 'intimacy')
+            ->call('saveInteraction')
+            ->assertHasErrors('interactionType');
+
+        $partner = Relationship::create(['full_name' => 'Alison Pino', 'category' => 'pareja']);
+        $event = RelationshipInteractions::record($partner, 'intimacy');
+
+        $this->assertTrue($event->is_sensitive);
+        $this->assertTrue($partner->fresh()->last_seen_at->isToday());
+        $this->assertFalse(RelationshipEvent::query()->visibleGlobally()->whereKey($event->id)->exists());
+        $this->assertStringNotContainsString('Intimidad', json_encode(app(\App\Support\WallPanelData::class)->forToday()));
+    }
 }
