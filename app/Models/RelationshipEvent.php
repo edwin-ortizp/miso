@@ -32,6 +32,7 @@ class RelationshipEvent extends Model
         'relationship_id',
         'title',
         'category',
+        'interaction_type',
         'notes',
         'event_type',
         'event_date',
@@ -61,6 +62,18 @@ class RelationshipEvent extends Model
     {
         // `event_type` predates categories and is still NOT NULL in the legacy schema.
         static::saving(fn (self $event) => $event->event_type = $event->category ?: 'other');
+
+        // CHG-192: las interacciones mueven el último contacto y la última vez que se vieron.
+        $refresh = function (self $event): void {
+            if ($event->interaction_type || $event->getOriginal('interaction_type')) {
+                \App\Support\Relationships\RelationshipInteractions::refresh($event->relationship_id);
+                if ($event->wasChanged('relationship_id') && $event->getOriginal('relationship_id')) {
+                    \App\Support\Relationships\RelationshipInteractions::refresh($event->getOriginal('relationship_id'));
+                }
+            }
+        };
+        static::saved($refresh);
+        static::deleted($refresh);
     }
 
     public function relationship(): BelongsTo
@@ -72,6 +85,12 @@ class RelationshipEvent extends Model
     public function scopeVisibleGlobally(Builder $query, bool $includeSensitive = false): Builder
     {
         return $includeSensitive ? $query : $query->where('is_sensitive', false);
+    }
+
+    /** CHG-192: acontecimientos de vida, sin las interacciones del día a día. */
+    public function scopeLifeEvents(Builder $query): Builder
+    {
+        return $query->whereNull('interaction_type');
     }
 
     public function scopeActive(Builder $query): Builder
@@ -113,6 +132,11 @@ class RelationshipEvent extends Model
     public function dateLabel(): string
     {
         return $this->date()->label();
+    }
+
+    public function interactionLabel(): ?string
+    {
+        return \App\Support\Relationships\RelationshipInteractions::TYPES[$this->interaction_type] ?? null;
     }
 
     public function categoryLabel(): string

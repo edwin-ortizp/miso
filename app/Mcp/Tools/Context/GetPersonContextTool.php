@@ -72,6 +72,7 @@ class GetPersonContextTool extends Tool
             'birthday_in_days' => $birthday?->daysUntil(),
             'age' => $birthday?->currentAge(),
             'last_contact_at' => $contact->last_contact_at?->toDateString(),
+            'last_seen_at' => $contact->last_seen_at?->toDateString(),
             'contact_frequency_days' => $contact->contact_frequency_days,
             'notes' => $full ? $contact->general_notes : McpOutput::excerpt($contact->general_notes),
         ];

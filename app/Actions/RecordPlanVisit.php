@@ -27,6 +27,7 @@ class RecordPlanVisit
 
             $visit->relationships()->sync($people);
             $plan->relationships()->syncWithoutDetaching($people);
+            $people->each(fn (string $id) => \App\Support\Relationships\RelationshipInteractions::refresh($id));
 
             // A dated plan is fulfilled by doing it; open-ended plans stay available to repeat.
             if ($plan->status === 'scheduled') {

@@ -4,6 +4,7 @@
     $identity = collect([$alias ? '“'.$alias.'”' : null, $relationship->circle?->name])->filter()->implode(' · ');
     $toneClass = fn (string $tone) => 'md-chip-tonal'.($tone === 'neutral' ? '' : ' md-chip-tonal--'.($tone === 'danger' ? 'error' : $tone));
     $createAction = ['label' => 'Registrar acontecimiento', 'icon' => 'bi-calendar-plus', 'action' => 'openEventForm'];
+    $interactionAction = ['label' => 'Registrar interacción', 'icon' => 'bi-chat-heart', 'action' => "openInteraction('".$relationship->id."')"];
     $createTaskAction = ['label' => 'Agregar tarea', 'icon' => 'bi-check2-square', 'event' => 'task-editor', 'detail' => ['action' => 'openContactForm', 'id' => $relationship->id, 'mode' => 'edit'], 'create' => true];
 @endphp
 
@@ -11,8 +12,8 @@
                 :tabs="\App\Support\Ui\Tabs\PersonTabs::for($relationship)" :back="\App\Support\Ui\Tabs\PersonTabs::back()">
     <x-slot:actions>
         <x-module-actions
-            :primary="$createAction"
-            :secondary="[$createTaskAction]" />
+            :primary="$interactionAction"
+            :secondary="[$createAction, $createTaskAction]" />
     </x-slot:actions>
 
     <div class="md-relationship-home">
@@ -107,7 +108,8 @@
         <x-context-widget title="Información de contacto" icon="bi-person" menu-label="Acciones del contacto">
             <x-slot:menu>
                 <x-ui.menu-item icon="bi-pencil" :href="route('relationships', ['edit' => $relationship->id])" wire:navigate>Editar contacto</x-ui.menu-item>
-                <x-ui.menu-item icon="bi-chat-dots" wire:click="markContact">Registrar contacto</x-ui.menu-item>
+                <x-ui.menu-item icon="bi-chat-heart" wire:click="openInteraction('{{ $relationship->id }}')">Registrar interacción</x-ui.menu-item>
+                <x-ui.menu-item icon="bi-lightning" wire:click="markContact">Registro rápido de contacto</x-ui.menu-item>
                 <x-ui.menu-item icon="bi-person-hearts" wire:click="openFriendLink">{{ $relationship->friend_user_id ? 'Cambiar amigo vinculado' : 'Vincular con un amigo' }}</x-ui.menu-item>
                 @if ($relationship->friend_user_id)<x-ui.menu-item icon="bi-link-45deg" wire:click="unlinkFriend">Quitar vínculo con amigo</x-ui.menu-item>@endif
                 <x-ui.menu-divider />
@@ -201,6 +203,7 @@
     </x-slot:rail>
 
     @include('livewire.relationship.partials.event-dialog')
+    @include('livewire.relationship.partials.interaction-dialog')
     <livewire:task.task-editor />
     <x-ui.form-dialog module="relationships" :open="$showFriendLink" close="closeFriendLink" submit-action="saveFriendLink" id="relationship-friend-link" title="Vincular con un amigo" icon="bi-person-hearts">
         <x-ui.select name="friendChoice" label="Amigo" placeholder="Sin vínculo" :selected="$friendChoice" :options="$friendOptions" wire:model="friendChoice" />

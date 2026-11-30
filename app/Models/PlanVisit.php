@@ -26,6 +26,17 @@ class PlanVisit extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // CHG-192: al borrar una visita, las personas recalculan su último contacto.
+        static::deleting(fn (self $visit) => $visit->setAttribute('_people', $visit->relationships()->pluck('relationships.id')->all()));
+        static::deleted(function (self $visit): void {
+            foreach ($visit->getAttribute('_people') ?? [] as $id) {
+                \App\Support\Relationships\RelationshipInteractions::refresh($id);
+            }
+        });
+    }
+
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);

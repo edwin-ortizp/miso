@@ -39,7 +39,7 @@ final class RelationshipAgenda
                 ));
             });
 
-        $relationship->relationshipEvents()->active()->upcoming($today)->get()
+        $relationship->relationshipEvents()->lifeEvents()->active()->upcoming($today)->get()
             ->each(function (RelationshipEvent $event) use ($items, $today): void {
                 $ongoing = $event->starts_on !== null && $event->starts_on->lt($today);
 

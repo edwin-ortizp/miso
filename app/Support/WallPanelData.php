@@ -92,7 +92,7 @@ class WallPanelData
             ->whereDate('scheduled_on', '<=', $end)->whereRaw('COALESCE(ends_on, scheduled_on) >= ?', [$today->toDateString()])->get();
         $meals = MealPlanEntry::with(['items.recipe', 'items.preparation.recipe'])->whereDate('date', '>=', $today->toDateString())->whereDate('date', '<=', $end->toDateString())->get();
         $people = Relationship::active()->withBirthday()->get();
-        $events = RelationshipEvent::active()->visibleGlobally()->with('relationship')
+        $events = RelationshipEvent::lifeEvents()->active()->visibleGlobally()->with('relationship')
             ->whereRaw('COALESCE(starts_on, event_date) <= ?', [$end->toDateString()])
             ->whereRaw('COALESCE(ends_on, starts_on, event_date) >= ?', [$today->toDateString()])->get();
         $week = [];

@@ -76,15 +76,19 @@ class UpdateContactTool extends Tool
             $updates['archived_at'] = $data['archived'] ? now() : null;
         }
 
-        if (! empty($data['mark_contacted'])) {
-            $updates['last_contact_at'] = now();
-        }
+        $contacted = ! empty($data['mark_contacted']);
 
-        if ($updates === []) {
+        if ($updates === [] && ! $contacted) {
             return Response::error('No se indicó ningún campo para actualizar.');
         }
 
-        $relationship->update($updates);
+        if ($updates !== []) {
+            $relationship->update($updates);
+        }
+        if ($contacted) {
+            // CHG-192: el contacto queda en el historial como un mensaje de hoy.
+            \App\Support\Relationships\RelationshipInteractions::record($relationship, 'message');
+        }
 
         $message = "Contacto actualizado: \"{$relationship->displayName()}\" (id: {$relationship->id}).";
 

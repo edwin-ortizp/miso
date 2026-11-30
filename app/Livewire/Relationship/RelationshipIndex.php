@@ -20,6 +20,7 @@ use App\Livewire\Concerns\WithManagementCard;
 class RelationshipIndex extends Component
 {
     use WithManagementCard;
+    use \App\Livewire\Relationship\Concerns\RecordsInteractions;
 
     #[Url(as: 'q', history: true, keep: true)]
     public string $search = '';
@@ -257,7 +258,7 @@ class RelationshipIndex extends Component
 
     public function markContact(string $id): void
     {
-        Relationship::findOrFail($id)->update(['last_contact_at' => now()]);
+        $this->quickContact($id);
     }
 
     public function delete(string $id): void

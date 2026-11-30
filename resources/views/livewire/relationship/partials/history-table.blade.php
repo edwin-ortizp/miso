@@ -40,6 +40,8 @@
                         </x-ui.row-actions>
                     @elseif ($row['kind'] === 'mood')
                         <x-ui.action variant="outlined" size="sm" :data-record-id="$row['id']" x-on:click="$dispatch('mood-editor', {mode: 'view', id: $el.dataset.recordId})">Ver detalle</x-ui.action>
+                    @elseif ($row['kind'] === 'task')
+                        <x-ui.action variant="outlined" size="sm" :data-record-id="$row['id']" x-on:click="$dispatch('task-editor', {action: 'openForm', id: $el.dataset.recordId})">Ver tarea</x-ui.action>
                     @else
                         <x-ui.action variant="outlined" size="sm" :href="$row['url']" wire:navigate>Ver plan</x-ui.action>
                     @endif

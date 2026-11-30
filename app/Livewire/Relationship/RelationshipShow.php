@@ -25,6 +25,7 @@ class RelationshipShow extends Component
     use ManagesRelationshipEvents;
     use ManagesRelationshipTasks;
     use ResolvesRelationship;
+    use Concerns\RecordsInteractions;
 
     public bool $showFriendLink = false;
     public string $friendChoice = '';
@@ -61,7 +62,7 @@ class RelationshipShow extends Component
 
     public function markContact(): void
     {
-        $this->relationship()->update(['last_contact_at' => now()]);
+        $this->quickContact($this->relationship()->id);
     }
 
     public function toggleArchive(): void

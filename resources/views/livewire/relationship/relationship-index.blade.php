@@ -99,7 +99,8 @@
             </a>
             <div class="md-list-item-trailing">
                 <x-ui.row-actions :label="'Más acciones de '.$rel->full_name">
-                    <x-slot:primary wire:click.stop="markContact('{{ $rel->id }}')">Registrar contacto</x-slot:primary>
+                    <x-slot:primary wire:click.stop="openInteraction('{{ $rel->id }}')">Registrar interacción</x-slot:primary>
+                    <x-ui.menu-item icon="bi-lightning" wire:click="quickContact('{{ $rel->id }}')">Registro rápido de contacto</x-ui.menu-item>
                     <x-ui.menu-item icon="bi-pencil" wire:click="openForm('{{ $rel->id }}')">Editar</x-ui.menu-item>
                     <x-ui.menu-item :icon="$rel->is_archived ? 'bi-archive-fill' : 'bi-archive'" wire:click="toggleArchive('{{ $rel->id }}')">{{ $rel->is_archived ? 'Desarchivar' : 'Archivar' }}</x-ui.menu-item>
                     <x-ui.menu-divider />
@@ -303,4 +304,5 @@
             </div>
         </x-ui.form-dialog-section>
     </x-ui.form-dialog>
+    @include('livewire.relationship.partials.interaction-dialog')
 </x-module-shell>

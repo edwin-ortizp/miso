@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  */
 final class RelationshipHistoryEntries
 {
-    public const TYPES = ['event' => 'Acontecimientos', 'plan' => 'Planes', 'mood' => 'Mood'];
+    public const TYPES = ['interaction' => 'Interacciones', 'event' => 'Acontecimientos', 'plan' => 'Planes', 'mood' => 'Mood', 'task' => 'Tareas'];
 
     /**
      * @param  array{q?: string, type?: string, category?: string, archived?: bool}  $filters
@@ -31,8 +31,34 @@ final class RelationshipHistoryEntries
         $search = mb_strtolower(trim((string) ($filters['q'] ?? '')));
         $rows = collect();
 
+        // CHG-192: las interacciones del día ya cuentan; los acontecimientos de vida solo cuando pasaron.
+        if ($type === '' || $type === 'interaction') {
+            $relationship->relationshipEvents()
+                ->whereNotNull('interaction_type')
+                ->whereDate('starts_on', '<=', $today->toDateString())
+                ->when(! $archived, fn (Builder $query) => $query->where('is_archived', false))
+                ->when($category !== '', fn (Builder $query) => $query->whereIn('category', \App\Support\CategoryCatalog::expand('relationship-events', [$category])))
+                ->get()
+                ->each(fn (RelationshipEvent $event) => $rows->push([
+                    'kind' => 'event',
+                    'id' => $event->id,
+                    'date' => $event->starts_on,
+                    'dateLabel' => $event->dateLabel(),
+                    'title' => $event->title,
+                    'type' => 'Interacción',
+                    'typeTone' => 'info',
+                    'icon' => RelationshipInteractions::ICONS[$event->interaction_type] ?? 'bi-chat-dots',
+                    'category' => '',
+                    'notes' => $event->notes,
+                    'archived' => $event->is_archived,
+                    'sensitive' => $event->is_sensitive,
+                    'url' => null,
+                ]));
+        }
+
         if ($type === '' || $type === 'event') {
             $relationship->relationshipEvents()
+                ->whereNull('interaction_type')
                 ->where(function (Builder $query) use ($today, $archived): void {
                     $query->where(fn (Builder $past) => $past->where('is_archived', false)->whereDate('ends_on', '<', $today->toDateString()));
 
@@ -96,6 +122,25 @@ final class RelationshipHistoryEntries
                     'icon' => 'bi-emoji-smile',
                     'category' => '',
                     'notes' => $entry->situation,
+                    'archived' => false,
+                    'sensitive' => false,
+                    'url' => null,
+                ]));
+        }
+
+        if (($type === '' || $type === 'task') && $category === '') {
+            $relationship->tasks()->where('completed', true)->whereNotNull('completed_at')->get()
+                ->each(fn ($task) => $rows->push([
+                    'kind' => 'task',
+                    'id' => $task->id,
+                    'date' => $task->completed_at->copy()->startOfDay(),
+                    'dateLabel' => EventDate::day($task->completed_at)->label(),
+                    'title' => $task->title,
+                    'type' => 'Tarea',
+                    'typeTone' => 'success',
+                    'icon' => 'bi-check2-square',
+                    'category' => 'Completada',
+                    'notes' => null,
                     'archived' => false,
                     'sensitive' => false,
                     'url' => null,

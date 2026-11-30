@@ -46,6 +46,16 @@ final class RelationshipQuickStats
                 'tone' => $overdue ? 'warning' : 'neutral',
                 'support' => $overdue ? 'Seguimiento vencido' : null,
             ],
+            [
+                'label' => 'Última vez que se vieron',
+                'value' => match (true) {
+                    ! $relationship->last_seen_at => 'Aún sin registrar',
+                    ($seen = (int) $relationship->last_seen_at->copy()->startOfDay()->diffInDays($today)) === 0 => 'Hoy',
+                    default => 'Hace '.$seen.' '.($seen === 1 ? 'día' : 'días'),
+                },
+                'tone' => 'neutral',
+                'support' => null,
+            ],
             ['label' => 'Frecuencia deseada', 'value' => self::frequencyLabel($relationship->effectiveContactFrequencyDays()), 'tone' => 'primary', 'support' => null],
             ['label' => 'Momentos este año', 'value' => (string) ($events + $visits), 'tone' => 'success', 'support' => null],
             ['label' => 'Planes pendientes', 'value' => (string) $pendingPlans, 'tone' => 'accent', 'support' => null],

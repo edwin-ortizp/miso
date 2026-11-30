@@ -95,6 +95,7 @@ class RelationshipEvents extends Component
     private function baseQuery(?bool $includeSensitive = null): Builder
     {
         return RelationshipEvent::query()
+            ->lifeEvents()
             ->visibleGlobally($includeSensitive ?? $this->includeSensitive)
             ->when($this->showArchived, fn (Builder $query) => $query->archived(), fn (Builder $query) => $query->active());
     }

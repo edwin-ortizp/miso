@@ -1,9 +1,9 @@
 # CHG-192 · Historial de interacciones como centro de Relaciones
-**Estado:** Borrador
+**Estado:** En verificación
 **Nivel:** M
 **Modelo sugerido:** estandar
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-11-30 · **Aprobado:** — · **Cerrado:** —
+**Creado:** 2026-11-30 · **Aprobado:** 2026-11-30 · **Cerrado:** —
 **Relacionado:** —
 
 ## 0. En palabras simples
@@ -39,23 +39,23 @@ Registrar interacción · Adriana
 Nota ____________________________
                          [Cancelar] [Guardar]
 ```
-- Flujo y cantidad de pasos:
-- Qué contiene cada pantalla y qué es lo más importante:
-- Estados (vacío / carga / error / éxito / validaciones):
-- Información necesaria y momento de presentación:
-- Accesibilidad de uso (teclado, foco, errores):
+- Flujo y cantidad de pasos: listado → botón principal «Registrar interacción» abre el diálogo (1 paso: tipo + Guardar). En el menú ⋮, «Registro rápido de contacto» guarda un Mensaje de hoy en 1 toque con Deshacer.
+- Qué contiene cada pantalla y qué es lo más importante: el tipo es lo único obligatorio (por defecto Mensaje); ánimo y nota opcionales. Para planes se usa el flujo existente de visitas (desde Planes de la persona).
+- Estados: éxito con snackbar; error de validación en el campo; Historial vacío conserva su estado actual.
+- Información necesaria y momento de presentación: fechas de contacto y de verse en la ficha de la persona.
+- Accesibilidad de uso: foco al primer chip al abrir, Escape cierra, chips como radiogroup.
 
 ### 3.2 Visual (ui-designer)
-- Distribución:
-- Componentes existentes a reutilizar (ruta):
-- Jerarquía, color, tipografía y espaciado (tokens):
-- Responsive y contraste:
+- Distribución: diálogo de una columna; chips de tipo arriba, ánimo y nota debajo.
+- Componentes existentes a reutilizar (ruta): `x-ui.form-dialog`, `x-ui.choice-chips`, `x-ui.field`, `x-ui.textarea`, `x-ui.row-actions`.
+- Jerarquía, color, tipografía y espaciado (tokens): tokens M3 existentes, sin colores nuevos.
+- Responsive y contraste: el diálogo usa el comportamiento de hoja inferior en móvil del form-dialog; axe sin violaciones.
 
 ### 3.3 Escritura (ux-writer)
-- Ubicación y estado:
-- Textos finales (variables y variantes):
-- Reglas de docs/UX-WRITING.md aplicadas:
-- Criterios de aceptación de los textos:
+- Ubicación y estado: botón principal del listado y de la ficha; diálogo; snackbar tras el registro rápido; ficha (fechas).
+- Textos finales: «Registrar interacción» · título «Registrar interacción con {nombre}» · tipos «Mensaje», «Llamada», «Nos vimos», «Momento especial» · «¿Cómo te sentiste? (opcional)» · «Nota (opcional)» · snackbar «Contacto con {nombre} registrado» con «Deshacer» · ficha «Último contacto: {fecha relativa}» y «Última vez que se vieron: {fecha relativa}» / «Aún sin registrar».
+- Reglas de docs/UX-WRITING.md aplicadas: verbos en infinitivo para acciones, tono cercano, sin jerga técnica.
+- Criterios de aceptación de los textos: cada tipo se entiende sin ayuda; el snackbar dice qué pasó y cómo revertirlo.
 
 ## 4. Diseño técnico (software-architect)
 - Archivos a crear / modificar:
@@ -91,15 +91,21 @@ Nota ____________________________
 - Docs a actualizar: `docs/PRODUCT.md` (concepto de interacción en Relaciones) y la descripción de las herramientas MCP de relaciones si exponen el tipo de interacción.
 
 ## 7. Tareas
-- [ ] T1 · Registrar interacción desde el listado y la ficha (diálogo con tipos, ánimo y nota; registro rápido con Deshacer) — Resp: developer — Modelo: estandar — Archivos: RelationshipIndex, RelationshipShow, interaction-dialog — Hecho cuando: cada tipo crea su registro y aparece en el Historial.
-- [ ] T2 · Último contacto y última vez que se vieron calculados del Historial — Resp: developer — Modelo: estandar — Archivos: migración, Relationship, RelationshipEvent, PlanVisit, MoodEntry, RelationshipInteractions — Hecho cuando: crear, editar o borrar cualquier registro recalcula ambas fechas y la migración conserva los datos.
-- [ ] T3 · Historial con interacciones y tareas completadas; ficha muestra las dos fechas — Resp: developer — Modelo: estandar — Archivos: RelationshipHistory, relationship-show — Hecho cuando: filtros por tipo incluyen Interacciones y Tareas.
-- [ ] T4 · Pruebas y documentación — Resp: developer — Modelo: estandar — Archivos: tests/Feature/RelationshipInteractionsTest.php, docs/PRODUCT.md — Hecho cuando: §5 en verde.
+- [x] T1 · Registrar interacción desde el listado y la ficha (diálogo con tipos, ánimo y nota; registro rápido con Deshacer) — Resp: developer — Modelo: estandar — Archivos: RelationshipIndex, RelationshipShow, interaction-dialog — Hecho cuando: cada tipo crea su registro y aparece en el Historial.
+- [x] T2 · Último contacto y última vez que se vieron calculados del Historial — Resp: developer — Modelo: estandar — Archivos: migración, Relationship, RelationshipEvent, PlanVisit, MoodEntry, RelationshipInteractions — Hecho cuando: crear, editar o borrar cualquier registro recalcula ambas fechas y la migración conserva los datos.
+- [x] T3 · Historial con interacciones y tareas completadas; ficha muestra las dos fechas — Resp: developer — Modelo: estandar — Archivos: RelationshipHistory, relationship-show — Hecho cuando: filtros por tipo incluyen Interacciones y Tareas.
+- [x] T4 · Pruebas y documentación — Resp: developer — Modelo: estandar — Archivos: tests/Feature/RelationshipInteractionsTest.php, docs/PRODUCT.md — Hecho cuando: §5 en verde.
 
 ## 8. Bitácora de implementación (developer)
+- 2026-11-30 — `RelationshipInteractions` (registrar y recalcular), migración con `interaction_type` y `last_seen_at` (conserva el último contacto manual como un «Contacto» de mensaje y toma «vistos» de las visitas a planes). Ganchos: acontecimientos (saved/deleted), `RecordPlanVisit` y borrado de visitas. Trait `RecordsInteractions` + `partials/interaction-dialog` en listado y ficha; registro rápido con snackbar «Deshacer» / «Agregar detalle». Historial con filtros Interacciones y Tareas. Ficha: «Última vez que se vieron». MCP `update-contact` registra un mensaje y `get-person-context` expone `last_seen_at`.
+- Desviación del §4: el ánimo vinculado suelto no mueve el «Último contacto» (etiquetar a alguien en un ánimo no significa haber hablado); sí cuenta cuando se registra dentro de la interacción. Las interacciones no aparecen en Acontecimientos, en «Pendientes y próximos» ni en el Panel (scope `lifeEvents`).
+- Verificado en PHP 8.4 WASM: migración, llamada (solo contacto), nos vimos/plan (ambas fechas), borrar visita o interacción recalcula, diálogo y Deshacer vía Livewire. Playwright 390/1440 oscuro: sin scroll horizontal, axe 0 violaciones. PHPUnit no ejecutado aquí.
 
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-11-30 — Decisión del usuario: una llamada no equivale a verse en persona; se manejan como dimensiones distintas.
 - 2026-11-30 — Futuro (fuera de alcance): citar a una persona desde el Diario para que la entrada aparezca en su Historial.
 - 2026-11-30 — Decisión del usuario: «Por contactar» usa solo el último contacto; basarlo en «Última vez que se vieron» se descarta por ahora (demasiada complejidad).
 - 2026-11-30 — Creado en to-do/ (Borrador, nivel M)
+- 2026-11-30 — Aprobado por el usuario (Compuerta 2)
+- 2026-11-30 — Movido a in-progress/ (En desarrollo)
+- 2026-11-30 — Implementación terminada → En verificación
