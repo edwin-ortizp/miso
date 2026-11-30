@@ -66,6 +66,21 @@ class RelationshipModuleTest extends TestCase
         Livewire::test(RelationshipIndex::class)->assertSee('Alison Restrepo');
     }
 
+    /** CHG-191: filas con el patrón de Tareas; registrar contacto es la acción principal. */
+    public function test_each_person_row_groups_its_actions_like_tasks(): void
+    {
+        $person = Relationship::create(['full_name' => 'Adriana Poloche', 'category' => 'family']);
+
+        Livewire::test(RelationshipIndex::class)
+            ->assertSeeHtml('relationship-row')
+            ->assertSeeHtml('md-row-actions')
+            ->assertSee('Más acciones de Adriana Poloche')
+            ->assertSeeInOrder(['Registrar contacto', 'Editar', 'Archivar', 'Eliminar'])
+            ->call('markContact', $person->id);
+
+        $this->assertNotNull($person->fresh()->last_contact_at);
+    }
+
     public function test_a_full_profile_stores_personal_data_tags_and_contact_methods(): void
     {
         $circle = Circle::factory()->create(['user_id' => $this->user->id]);

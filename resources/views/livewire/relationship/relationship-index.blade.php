@@ -78,71 +78,53 @@
                 <x-ui.applied-filters :filters="$appliedChips" />
             </x-slot:strip>
         @endif
+    <div id="relationship-list" role="group" aria-label="Lista de personas">
     @forelse ($relationships as $rel)
         @php
             $birthday = $rel->birthday();
         @endphp
-        <div class="md-card-outlined md-relationship-card mb-2 {{ $rel->is_archived ? 'md-relationship-card--archived' : '' }}">
-            <div class="d-flex align-items-center justify-content-between gap-2">
-                <a href="{{ route('relationships.show', $rel) }}" class="md-relationship-card__link d-flex align-items-center gap-3" wire:navigate>
-                    <div class="md-list-icon-circle" style="background: var(--md-custom-color-info-container); color: var(--md-custom-color-on-info-container);">
-                        <i class="bi bi-person-fill" style="font-size: 1rem;"></i>
-                    </div>
-                    <div>
-                        <div class="md-title-small" style="color: var(--md-sys-color-on-surface);">
-                            {{ $rel->full_name }}
-                            @if ($rel->nickname)
-                                <span class="md-label-small" style="color: var(--md-sys-color-on-surface-variant);">· {{ $rel->nickname }}</span>
-                            @endif
-                        </div>
-                        <div class="d-flex flex-wrap gap-1 mt-1">
-                            @if ($rel->circle)
-                                <span class="md-chip-tonal md-chip-tonal--info">{{ $rel->circle->name }}</span>
-                            @endif
-                            @foreach ($rel->tags as $tag)
-                                <span class="md-chip-tonal">{{ $tag->name }}</span>
-                            @endforeach
-                            @if ($birthday)
-                                <span class="md-chip-tonal md-chip-tonal--warning">
-                                    <i class="bi bi-cake2" style="font-size: 0.5625rem;"></i> {{ $birthday->label() }}
-                                </span>
-                            @endif
-                            @if ($rel->isFollowUpDue())
-                                <span class="md-chip-tonal md-chip-tonal--warning">
-                                    <i class="bi bi-exclamation-circle" style="font-size: 0.5625rem;"></i> Por contactar
-                                </span>
-                            @endif
+        <div class="md-list-item relationship-row {{ $rel->is_archived ? 'relationship-row--archived' : '' }}" wire:key="relationship-row-{{ $rel->id }}">
+            <a href="{{ route('relationships.show', $rel) }}" class="relationship-row__link" wire:navigate>
+                <span class="md-list-icon-circle relationship-row__avatar" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+                <span class="relationship-row__text">
+                    <span class="md-list-item-headline fw-medium">{{ $rel->full_name }}@if ($rel->nickname) <span class="relationship-row__nickname">· {{ $rel->nickname }}</span>@endif</span>
+                    @if ($rel->contactMethods->isNotEmpty())
+                        <span class="md-list-item-supporting relationship-row__contacts">
                             @foreach ($rel->contactMethods->take(2) as $method)
-                                <span class="md-label-small md-relationship-card__contact">
-                                    <i class="bi {{ $method->icon() }}" aria-hidden="true"></i>
-                                    {{ $method->value }}
-                                </span>
+                                <span><i class="bi {{ $method->icon() }}" aria-hidden="true"></i> {{ $method->value }}</span>
                             @endforeach
-                        </div>
-                    </div>
-                </a>
-                <div class="d-flex gap-1">
-                    <button wire:click="markContact('{{ $rel->id }}')" class="md-btn-icon" title="Marcar contacto" style="color: var(--md-custom-color-success);">
-                        <i class="bi bi-chat-dots"></i>
-                    </button>
-                    <button wire:click="openForm('{{ $rel->id }}')" class="md-btn-icon" title="Editar">
-                        <i class="bi bi-pencil"></i>
-                    </button>
-                    <button wire:click="toggleArchive('{{ $rel->id }}')" class="md-btn-icon" title="{{ $rel->is_archived ? 'Desarchivar' : 'Archivar' }}" style="color: var(--md-custom-color-warning);">
-                        <i class="bi {{ $rel->is_archived ? 'bi-archive-fill' : 'bi-archive' }}"></i>
-                    </button>
-                    <button wire:click="delete('{{ $rel->id }}')"
-                            wire:confirm="Se eliminará el perfil de {{ $rel->full_name }} y sus acontecimientos. Las tareas asociadas se conservarán. ¿Continuar?"
-                            class="md-btn-icon" title="Eliminar" style="color: var(--md-sys-color-error);">
-                        <i class="bi bi-trash"></i>
-                    </button>
-                </div>
+                        </span>
+                    @endif
+                </span>
+            </a>
+            <div class="md-list-item-trailing">
+                <x-ui.row-actions :label="'Más acciones de '.$rel->full_name">
+                    <x-slot:primary wire:click.stop="markContact('{{ $rel->id }}')">Registrar contacto</x-slot:primary>
+                    <x-ui.menu-item icon="bi-pencil" wire:click="openForm('{{ $rel->id }}')">Editar</x-ui.menu-item>
+                    <x-ui.menu-item :icon="$rel->is_archived ? 'bi-archive-fill' : 'bi-archive'" wire:click="toggleArchive('{{ $rel->id }}')">{{ $rel->is_archived ? 'Desarchivar' : 'Archivar' }}</x-ui.menu-item>
+                    <x-ui.menu-divider />
+                    <x-ui.menu-item icon="bi-trash" tone="danger" wire:click="delete('{{ $rel->id }}')"
+                        wire:confirm="Se eliminará el perfil de {{ $rel->full_name }} y sus acontecimientos. Las tareas asociadas se conservarán. ¿Continuar?">Eliminar</x-ui.menu-item>
+                </x-ui.row-actions>
             </div>
+            @if ($rel->circle || $rel->tags->isNotEmpty() || $birthday || $rel->isFollowUpDue())
+                <div class="task-card__footer relationship-row__tags">
+                    @if ($rel->circle)<span class="md-chip-tonal md-chip-tonal--info">{{ $rel->circle->name }}</span>@endif
+                    @foreach ($rel->tags as $tag)<span class="md-chip-tonal">{{ $tag->name }}</span>@endforeach
+                    @if ($birthday)
+                        <span class="md-chip-tonal md-chip-tonal--warning"><i class="bi bi-cake2 task-row__chip-icon" aria-hidden="true"></i> {{ $birthday->label() }}</span>
+                    @endif
+                    @if ($rel->isFollowUpDue())
+                        <span class="md-chip-tonal md-chip-tonal--warning"><i class="bi bi-exclamation-circle task-row__chip-icon" aria-hidden="true"></i> Por contactar</span>
+                    @endif
+                </div>
+            @endif
         </div>
     @empty
         <x-empty-state icon="bi-people" title="{{ $showArchived ? 'Sin relaciones archivadas' : 'Sin personas registradas' }}"
                        message="Agrega a las personas que quieres recordar y cuidar." />
     @endforelse
+    </div>
 
     </x-ui.management-card>
 
