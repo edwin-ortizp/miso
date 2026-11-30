@@ -1,9 +1,9 @@
 # CHG-195 · Velocidad percibida en toda la app
-**Estado:** Borrador
+**Estado:** En desarrollo
 **Nivel:** L
 **Modelo sugerido:** razonamiento
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-11-30 · **Aprobado:** — · **Cerrado:** —
+**Creado:** 2026-11-30 · **Aprobado:** 2026-11-30 · **Cerrado:** —
 **Relacionado:** docs/performance.md (diagnóstico de sept. 2026), CHG-192, CHG-193, CHG-194
 
 ## 0. En palabras simples
@@ -34,6 +34,7 @@ Cada clic en Livewire espera un viaje completo al servidor: Laravel arranca, car
 
 ## 3. UX/UI
 ### 3.1 Experiencia (ux-designer)
+- Plantilla: módulos existentes sin cambios (lista y detalle dentro del shell, formulario modal canónico); solo cambia cuándo se ve el resultado.
 - Flujo y cantidad de pasos: no cambia ningún flujo; solo cuándo se ve el resultado.
 
 ```mermaid
@@ -139,3 +140,5 @@ Hábitos · hoy                         Esqueleto de gráfico (carga diferida)
 - 2026-11-30 — Creado en to-do/ (Borrador, nivel L)
 - 2026-11-30 — Decisión del usuario: un solo CHG para toda la app, partiendo de main con CHG-191…194. Commits separados por tarea para poder revertir.
 - 2026-11-30 — Decisión: no migrar a React/Inertia; Octane/VPS queda como recomendación documentada, fuera de alcance.
+- 2026-11-30 — Aprobado por el usuario (Compuerta 2)
+- 2026-11-30 — Movido a in-progress/ (En desarrollo)
