@@ -64,7 +64,7 @@
                     @endif
                 </span>
             @endforeach
-            <a href="{{ route('meals.compare', $item) }}" wire:navigate class="md-link md-label-medium">Comparar</a>
+            <a href="{{ route('meals.compare', $item) }}" wire:navigate.hover class="md-link md-label-medium">Comparar</a>
         </div>
     @endif
 </div>

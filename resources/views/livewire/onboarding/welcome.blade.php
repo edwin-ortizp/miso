@@ -129,7 +129,7 @@
             <footer class="experience-step-footer">
                 @if ($step > 1)<x-ui.action variant="text" icon="bi-arrow-left" wire:click="previous" wire:loading.attr="disabled">Anterior</x-ui.action>@endif
                 @if (! ($state['required'] ?? false) || ! empty($state['completed_at']))
-                    <a class="md-btn-text" href="{{ route('home') }}" wire:navigate>Volver a Mi día</a>
+                    <a class="md-btn-text" href="{{ route('home') }}" wire:navigate.hover>Volver a Mi día</a>
                 @endif
                 <span><i class="bi bi-cloud-check" aria-hidden="true"></i> Cada paso confirmado queda guardado.</span>
             </footer>

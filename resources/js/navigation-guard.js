@@ -7,6 +7,8 @@ export const formSnapshot = (fields) => JSON.stringify([...fields].filter(fieldN
 const visible = el => el.isConnected && el.getClientRects().length > 0;
 export const isTopSurface = el => [...stack].reverse().find(s => visible(s.el))?.el === el;
 export const surfaceFor = target => [...stack].reverse().find(s => visible(s.el) && s.el.contains(target))?.el;
+// `wire:navigate` may carry modifiers such as `.hover` (CHG-195 prefetch).
+export const isLivewireLink = link => [...link.attributes].some(a => a.name.startsWith('wire:navigate'));
 export function guarded() { return stack.some(s => visible(s.el)) || [...forms].some(([el,f]) => visible(el) && f.dirty()); }
 export function publishNavigation() { window.dispatchEvent(new Event('miso-navigation-state')); }
 export function addSurface(el, close) {
@@ -107,7 +109,7 @@ export function registerNavigationGuard(Alpine) {
     });
     document.addEventListener('click', async event => {
         const link = event.target.closest('a[href]');
-        if (!link || link.hasAttribute('wire:navigate') || event.defaultPrevented || event.ctrlKey || event.metaKey || event.button !== 0 || !guarded()) return;
+        if (!link || isLivewireLink(link) || event.defaultPrevented || event.ctrlKey || event.metaKey || event.button !== 0 || !guarded()) return;
         const url = new URL(link.href, location.href);
         if (url.href === location.href || (url.pathname === location.pathname && url.search === location.search && url.hash)) return;
         event.preventDefault(); event.stopImmediatePropagation();

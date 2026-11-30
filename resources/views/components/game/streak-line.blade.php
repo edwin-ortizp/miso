@@ -24,7 +24,7 @@
     <x-game.day-tile-info id="game-day-streak-info" title="Cómo funciona la racha">
         Tu racha sube cuando haces {{ $streak['goal'] }} {{ $streak['goal'] === 1 ? 'acción' : 'acciones' }} en al menos {{ $streak['min_areas'] }} áreas distintas (tareas, hábitos, foco…).
     </x-game.day-tile-info>
-    <a href="{{ route('game.balls') }}" wire:navigate class="game-day-tile__title md-label-large" id="game-day-streak">
+    <a href="{{ route('game.balls') }}" wire:navigate.hover class="game-day-tile__title md-label-large" id="game-day-streak">
         <i class="bi bi-fire" aria-hidden="true"></i> Racha <i class="bi bi-chevron-right game-day-tile__more" aria-hidden="true"></i>
     </a>
     <p class="game-day-tile__value md-headline-small">{{ $headline }}</p>

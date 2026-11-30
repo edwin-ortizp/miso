@@ -48,7 +48,7 @@
 
             <x-slot:actions>
                 @if ($section === 'summary')
-                    <x-ui.action variant="text" :href="route('learning.units.show', [$subject->formation_id, $subject->id, 'section' => 'grades'])" wire:navigate>Ver notas</x-ui.action>
+                    <x-ui.action variant="text" :href="route('learning.units.show', [$subject->formation_id, $subject->id, 'section' => 'grades'])" wire:navigate.hover>Ver notas</x-ui.action>
                 @else
                     @if ($ready && $hasPending)
                         <x-ui.action variant="tonal" icon="bi-calculator" x-on:click="$dispatch('study-academic-edit', {type: 'simulate'})">Simular notas</x-ui.action>
@@ -76,7 +76,7 @@
             @endif
             @if ($section === 'summary')
                 <x-slot:actions>
-                    <x-ui.action variant="text" :href="route('learning.units.show', [$subject->formation_id, $subject->id, 'section' => 'tasks'])" wire:navigate>Ver tareas</x-ui.action>
+                    <x-ui.action variant="text" :href="route('learning.units.show', [$subject->formation_id, $subject->id, 'section' => 'tasks'])" wire:navigate.hover>Ver tareas</x-ui.action>
                 </x-slot:actions>
             @endif
         </x-ui.card>

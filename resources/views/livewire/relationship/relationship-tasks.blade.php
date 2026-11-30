@@ -52,7 +52,7 @@
                         <tr wire:key="relationship-task-{{ $task->id }}" @class(['is-done' => $task->completed])>
                             <td class="md-table__check">@unless ($task->is_recurrent && ! $task->completed)<button type="button" class="md-table__check-button" wire:click="toggleTask('{{ $task->id }}')" aria-label="{{ $task->completed ? 'Reabrir' : 'Completar' }} {{ $task->title }}" title="{{ $task->completed ? 'Reabrir' : 'Completar' }}"><i class="bi {{ $task->completed ? 'bi-check-circle-fill' : 'bi-circle' }}" aria-hidden="true"></i></button>@endunless</td>
                             <td class="md-table__title">
-                                <a href="{{ $editUrl }}" wire:navigate><x-ui.task-code :code="$task->code" /> {{ $task->title }}</a>
+                                <a href="{{ $editUrl }}" wire:navigate.hover><x-ui.task-code :code="$task->code" /> {{ $task->title }}</a>
                                 @if ($task->is_recurrent)
                                     <span class="md-table__meta">Recurrente</span>
                                 @endif
@@ -73,7 +73,7 @@
                                     @unless ($task->is_recurrent && ! $task->completed)
                                         <x-ui.menu-item :icon="$task->completed ? 'bi-arrow-counterclockwise' : 'bi-check2-circle'" wire:click="toggleTask('{{ $task->id }}')">{{ $task->completed ? 'Reabrir' : 'Completar' }}</x-ui.menu-item>
                                     @endunless
-                                    <x-ui.menu-item icon="bi-pencil" :href="$editUrl" wire:navigate>Editar en Tareas</x-ui.menu-item>
+                                    <x-ui.menu-item icon="bi-pencil" :href="$editUrl" wire:navigate.hover>Editar en Tareas</x-ui.menu-item>
                                     <x-ui.menu-divider />
                                     <x-ui.menu-item icon="bi-link-45deg" tone="danger" wire:click="unlinkTask('{{ $task->id }}')"
                                                     wire:confirm="Se quitará el vínculo con esta persona. La tarea se conserva en Tareas. ¿Continuar?">Quitar vínculo</x-ui.menu-item>

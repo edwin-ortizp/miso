@@ -50,7 +50,7 @@
             @elseif (! $hasSubjects)
                 <x-ui.state variant="empty" icon="bi-mortarboard" title="Tu agenda empieza con una materia"
                     message="Organiza tus materias en Formaciones para agregar entregas y parciales.">
-                    <x-slot:actions><x-ui.action variant="text" :href="route('learning')" wire:navigate>Ver formaciones</x-ui.action></x-slot:actions>
+                    <x-slot:actions><x-ui.action variant="text" :href="route('learning')" wire:navigate.hover>Ver formaciones</x-ui.action></x-slot:actions>
                 </x-ui.state>
             @else
                 <x-ui.state :variant="$formationFilter || $semesterFilter || $from || $through ? 'filtered-empty' : 'empty'" icon="bi-calendar2-check"
@@ -72,7 +72,7 @@
                     <ul class="learning-attention-list">
                         @foreach ($attention as $item)
                             <li wire:key="attention-{{ $item['subject']->id }}">
-                                <a class="learning-agenda-link" href="{{ route('learning.units.show', [$item['subject']->formation_id, $item['subject']->id, 'section' => 'grades']) }}" wire:navigate>{{ $item['subject']->title }}</a>
+                                <a class="learning-agenda-link" href="{{ route('learning.units.show', [$item['subject']->formation_id, $item['subject']->id, 'section' => 'grades']) }}" wire:navigate.hover>{{ $item['subject']->title }}</a>
                                 <span class="learning-agenda-meta">{{ $item['subject']->formation->title }}</span>
                                 <p>{{ GradeProjection::headline($item['result']) }}</p>
                             </li>

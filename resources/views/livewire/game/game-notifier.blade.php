@@ -48,7 +48,7 @@
                         <p class="md-body-medium mb-0 game-toast__detail">{{ $toast['detail'] }}</p>
                     @endif
                     @if ($toast['action'] === 'ball')
-                        <a href="{{ route('game.balls') }}" wire:navigate class="md-btn-tonal game-toast__action">Abrir ball</a>
+                        <a href="{{ route('game.balls') }}" wire:navigate.hover class="md-btn-tonal game-toast__action">Abrir ball</a>
                     @endif
                 </div>
                 <button type="button" class="md-btn-icon game-toast__close" wire:click="dismiss({{ $toast['id'] }})" aria-label="Cerrar aviso">

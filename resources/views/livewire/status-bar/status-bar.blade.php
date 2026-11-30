@@ -3,7 +3,7 @@
     storageKey: 'life-tracker:pomodoro:{{ auth()->id() }}',
     saveSession: (start, end, description, token, taskId) => $wire.saveSession(start, end, description, token, taskId)
 })" @status-focus-start.window="if (!isRunning && !pendingCompletion && !startedAt) { setMode('work'); start(); } else if (!isRunning) { toggle(); }">
-    <a href="{{ route('pomodoro') }}" wire:navigate @class(['lt-status__item', 'is-warning' => $goalReached])
+    <a href="{{ route('pomodoro') }}" wire:navigate.hover @class(['lt-status__item', 'is-warning' => $goalReached])
        title="{{ $goalReached ? 'Meta de foco cumplida: considera descansar' : 'Foco registrado hoy frente a la meta' }}">
         <i class="bi {{ $goalReached ? 'bi-cup-hot' : 'bi-hourglass-split' }}" aria-hidden="true"></i>
         <span>Foco hoy: {{ $todayLabel }} / {{ $goalLabel }}</span>

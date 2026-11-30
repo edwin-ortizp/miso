@@ -32,7 +32,7 @@
         @endif
         <div class="purchase-history-list">
             @forelse ($purchases as $purchase)
-                <a class="purchase-history-row" href="{{ route('meals.purchases.show', ['purchase' => $purchase->id, 'history' => $historyState]) }}" wire:navigate wire:key="purchase-{{ $purchase->id }}">
+                <a class="purchase-history-row" href="{{ route('meals.purchases.show', ['purchase' => $purchase->id, 'history' => $historyState]) }}" wire:navigate.hover wire:key="purchase-{{ $purchase->id }}">
                     <span class="purchase-history-row__icon" aria-hidden="true"><i class="bi bi-receipt"></i></span>
                     <span class="purchase-history-row__body"><strong>{{ $purchase->store?->name ?? 'Sin tienda' }}</strong><span>{{ $purchase->purchased_at->translatedFormat('j M Y') }} · {{ $purchase->lines_count }} {{ $purchase->lines_count === 1 ? 'ítem' : 'ítems' }}</span></span>
                     <strong class="purchase-history-row__total">{{ $purchase->total_paid === null ? 'Sin registrar' : '$ '.number_format((float) $purchase->total_paid, 2, ',', '.') }}</strong>

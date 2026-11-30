@@ -24,11 +24,11 @@
                                     <x-ui.action type="submit">Mover</x-ui.action>
                                 </form>
                             @endif
-                            <a href="{{ route('tasks.list') }}?via=return" wire:navigate class="md-body-small d-inline-block mb-3">Revisarlas una por una</a>
+                            <a href="{{ route('tasks.list') }}?via=return" wire:navigate.hover class="md-body-small d-inline-block mb-3">Revisarlas una por una</a>
                         @endif
 
                         <p class="md-body-medium mb-2">
-                            <a href="{{ route('habits', ['date' => $absence['first_missed']]) }}&via=return" wire:navigate>¿Hiciste algún hábito estos días? Márcalo</a>
+                            <a href="{{ route('habits', ['date' => $absence['first_missed']]) }}&via=return" wire:navigate.hover>¿Hiciste algún hábito estos días? Márcalo</a>
                         </p>
 
                         <div class="d-flex flex-wrap gap-2 align-items-center">

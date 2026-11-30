@@ -8,7 +8,7 @@
     </header>
     <div class="plan-card__body">
         @forelse ($people as $row)
-            <a class="plan-mini" href="{{ route('relationships.plans', $row['person']) }}" wire:navigate>
+            <a class="plan-mini" href="{{ route('relationships.plans', $row['person']) }}" wire:navigate.hover>
                 <span class="plan-mini__icon plan-mini__icon--avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($row['person']->full_name, 0, 1)) }}</span>
                 <span class="plan-mini__body">
                     <strong>{{ $row['person']->full_name }}</strong>

@@ -19,9 +19,9 @@
 
                     @if ($window)
                         <p class="md-body-small find-slot__note">Según tu horario de {{ $window['start']->format('H:i') }} a {{ $window['end']->format('H:i') }}.
-                            <a href="{{ route('tasks.settings.planning') }}" wire:navigate>Cambiar</a></p>
+                            <a href="{{ route('tasks.settings.planning') }}" wire:navigate.hover>Cambiar</a></p>
                     @else
-                        <p class="md-body-small find-slot__note">Según tu horario para planificar. <a href="{{ route('tasks.settings.planning') }}" wire:navigate>Cambiar</a></p>
+                        <p class="md-body-small find-slot__note">Según tu horario para planificar. <a href="{{ route('tasks.settings.planning') }}" wire:navigate.hover>Cambiar</a></p>
                     @endif
 
                     <div wire:loading.delay wire:target="minutes,range,part" class="find-slot__loading" role="status">Buscando huecos…</div>

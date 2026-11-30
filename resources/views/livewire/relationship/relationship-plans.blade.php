@@ -74,7 +74,7 @@
             <div class="plan-card__body">
                 @forelse ($upcoming as $next)
                     @php $left = $next->daysUntil(); @endphp
-                    <a class="plan-mini" href="{{ route('plans.show', $next) }}" wire:navigate>
+                    <a class="plan-mini" href="{{ route('plans.show', $next) }}" wire:navigate.hover>
                         <span class="plan-mini__icon"><i class="bi {{ $next->icon() }}" aria-hidden="true"></i></span>
                         <span class="plan-mini__body">
                             <strong>{{ $next->title }}</strong>
@@ -95,7 +95,7 @@
             </header>
             <div class="plan-card__body">
                 @forelse ($recentVisits as $visit)
-                    <a class="plan-mini" href="{{ route('plans.show', $visit->plan_id) }}" wire:navigate>
+                    <a class="plan-mini" href="{{ route('plans.show', $visit->plan_id) }}" wire:navigate.hover>
                         <span class="plan-mini__icon"><i class="bi {{ $visit->plan->icon() }}" aria-hidden="true"></i></span>
                         <span class="plan-mini__body">
                             <strong>{{ $visit->plan->title }}</strong>

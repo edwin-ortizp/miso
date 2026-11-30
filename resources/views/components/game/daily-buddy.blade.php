@@ -31,7 +31,7 @@
                         @if ($checkinAvailable && ! $checkinDone)
                             <button type="button" class="md-btn-text game-buddy-hero__cta" wire:click="$set('checkin', true)">Check-in</button>
                         @endif
-                        <a href="{{ $closeHref }}" wire:navigate class="md-btn-filled game-buddy-hero__cta" data-testid="day-close-entry"><i class="bi bi-moon-stars" aria-hidden="true"></i> Cerrar el día</a>
+                        <a href="{{ $closeHref }}" wire:navigate.hover class="md-btn-filled game-buddy-hero__cta" data-testid="day-close-entry"><i class="bi bi-moon-stars" aria-hidden="true"></i> Cerrar el día</a>
                     @elseif (! $checkinAvailable)
                         <span>Un paso a tu ritmo. Consulta lo que preparaste para hoy.</span>
                     @elseif ($checkinDone)
@@ -44,9 +44,9 @@
                 </div>
             </div>
             @if ($empty)
-                <a href="{{ route('game.balls') }}" wire:navigate class="game-buddy-hero__art" aria-label="Ir a Balls"><x-game.ball class="game-buddy__ball" /></a>
+                <a href="{{ route('game.balls') }}" wire:navigate.hover class="game-buddy-hero__art" aria-label="Ir a Balls"><x-game.ball class="game-buddy__ball" /></a>
             @else
-                <a href="{{ route('game.collection', ['species' => $buddy['species_id']]) }}" wire:navigate class="game-buddy-hero__art game-buddy-stage__art" aria-label="Ver ficha de {{ $buddy['name'] }}">
+                <a href="{{ route('game.collection', ['species' => $buddy['species_id']]) }}" wire:navigate.hover class="game-buddy-hero__art game-buddy-stage__art" aria-label="Ver ficha de {{ $buddy['name'] }}">
                     @if ($buddy['image'])
                         <img src="{{ $buddy['image'] }}" width="120" height="120" loading="lazy" alt="">
                     @else
@@ -78,7 +78,7 @@
                     <strong class="game-buddy-stage__mood">{{ $mood['text'] }}</strong>
                 @endif
             </header>
-            <a href="{{ route('game.collection', ['species' => $buddy['species_id']]) }}" wire:navigate
+            <a href="{{ route('game.collection', ['species' => $buddy['species_id']]) }}" wire:navigate.hover
                class="game-buddy-stage__body" aria-label="Ver ficha de {{ $buddy['name'] }}">
                 <span class="game-buddy-stage__art">
                     @if ($buddy['image'])
@@ -94,7 +94,7 @@
                 <x-ui.action variant="text" size="sm" icon="bi-arrow-repeat" class="game-buddy-stage__btn"
                              wire:click="anotherQuote" wire:loading.attr="disabled" wire:target="anotherQuote">Otra frase</x-ui.action>
                 @if ($balls > 0)
-                    <a href="{{ route('game.balls') }}" wire:navigate class="game-buddy-stage__btn is-balls">
+                    <a href="{{ route('game.balls') }}" wire:navigate.hover class="game-buddy-stage__btn is-balls">
                         <x-game.ball /> Tienes {{ $balls }} {{ $balls === 1 ? 'ball' : 'balls' }}
                     </a>
                 @endif
@@ -106,10 +106,10 @@
         <div {{ $attributes->class(['game-buddy', 'is-empty']) }}>
             <x-game.ball class="game-buddy__ball" />
             <p class="game-buddy__quote mb-0">Abre tu primera ball para conocer a tu compañero.</p>
-            <a href="{{ route('game.balls') }}" wire:navigate class="md-btn-text game-buddy__action">Ir a Balls</a>
+            <a href="{{ route('game.balls') }}" wire:navigate.hover class="md-btn-text game-buddy__action">Ir a Balls</a>
         </div>
     @else
-        <a href="{{ route('game.collection', ['species' => $buddy['species_id']]) }}" wire:navigate
+        <a href="{{ route('game.collection', ['species' => $buddy['species_id']]) }}" wire:navigate.hover
            aria-label="Ver ficha de {{ $buddy['name'] }}"
            {{ $attributes->class(['game-buddy', $buddy['type_class']]) }}>
             <span class="game-buddy__art">

@@ -29,7 +29,7 @@
             <div class="settings-nav__group">
                 @if ($label)<span class="settings-nav__label">{{ $label }}</span>@endif
                 @foreach ($items as [$key, $itemLabel, $icon])
-                    <a href="{{ $key === 'profile' ? route('settings') : route('settings.section', $key) }}" wire:navigate
+                    <a href="{{ $key === 'profile' ? route('settings') : route('settings.section', $key) }}" wire:navigate.hover
                        @class(['settings-nav__link', 'is-active' => $section === $key])
                        @if ($section === $key) aria-current="page" @endif>
                         <i class="bi {{ $icon }}" aria-hidden="true"></i><span>{{ $itemLabel }}</span>

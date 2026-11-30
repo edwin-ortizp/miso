@@ -26,7 +26,7 @@
         @if ($entries->isNotEmpty())
             <div class="md-list journal-summary__list" role="list" aria-label="Resúmenes por día, del más reciente al más antiguo">
                 @foreach ($entries as $entry)
-                    <a href="{{ route('journal', ['date' => $entry->date->toDateString()]) }}" wire:navigate
+                    <a href="{{ route('journal', ['date' => $entry->date->toDateString()]) }}" wire:navigate.hover
                        class="md-list-item journal-summary__row" role="listitem" wire:key="journal-summary-{{ $entry->id }}"
                        aria-label="{{ $entry->date->translatedFormat('l j \d\e F \d\e Y') }}: {{ $entry->summary }}">
                         <div class="md-list-item-leading journal-summary__date" aria-hidden="true">

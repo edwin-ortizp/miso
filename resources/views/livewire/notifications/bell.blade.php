@@ -34,7 +34,7 @@
                             @php($row = $presentation[$notification->id])
                             <li wire:key="notification-{{ $notification->id }}" class="notification-row notification-row--{{ $row['tone'] }} {{ ! $notification->read_at ? 'notification-row--unread' : '' }}">
                                 <i class="bi {{ $row['icon'] }} notification-row__icon" aria-hidden="true"></i>
-                                <a class="notification-row__link" href="{{ $row['destination'] }}" wire:navigate>
+                                <a class="notification-row__link" href="{{ $row['destination'] }}" wire:navigate.hover>
                                     <span class="notification-row__title">{{ $row['title'] }}</span>
                                     <span class="notification-row__context">{{ $row['context'] }}</span>
                                     @if ($row['body'])<span class="notification-row__body">{{ $row['body'] }}</span>@endif
@@ -58,7 +58,7 @@
                 @endif
                 <x-slot:actions>
                     <div class="notification-footer"><x-ui.action variant="text" size="lg" wire:click="markAllRead" wire:loading.attr="disabled" :disabled="! $unread || $loadError">{{ $filterCount ? 'Marcar filtradas leídas' : 'Marcar todas leídas' }}</x-ui.action>
-                    <x-ui.action variant="text" size="lg" :href="route('settings.section', 'notifications')" wire:navigate>Ajustes</x-ui.action></div>
+                    <x-ui.action variant="text" size="lg" :href="route('settings.section', 'notifications')" wire:navigate.hover>Ajustes</x-ui.action></div>
                 </x-slot:actions>
             </x-ui.sheet>
         </div>

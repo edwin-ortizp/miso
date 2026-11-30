@@ -39,9 +39,9 @@
             @if ($selectedVisit)
                 <h3>{{ $selectedVisit->plan->title }}</h3>
                 <p>{{ $selectedVisit->visited_on->translatedFormat('j M Y') }}</p>
-                <div class="md-chip-rail">@foreach ($selectedVisit->relationships as $person)<x-ui.chip :href="route('relationships.show',$person)" wire:navigate>{{ $person->full_name }}</x-ui.chip>@endforeach</div>
+                <div class="md-chip-rail">@foreach ($selectedVisit->relationships as $person)<x-ui.chip :href="route('relationships.show',$person)" wire:navigate.hover>{{ $person->full_name }}</x-ui.chip>@endforeach</div>
                 <p>{{ $selectedVisit->comment ?: 'Sin comentario' }}</p>
-                <x-ui.action :href="route('plans.show',$selectedVisit->plan)" wire:navigate>Ver plan</x-ui.action>
+                <x-ui.action :href="route('plans.show',$selectedVisit->plan)" wire:navigate.hover>Ver plan</x-ui.action>
             @endif
             <x-slot:actions><x-ui.action wire:click="closeVisit">Cerrar</x-ui.action></x-slot:actions>
         </x-ui.dialog>

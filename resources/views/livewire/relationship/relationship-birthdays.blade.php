@@ -41,7 +41,7 @@
                 </div>
                 <div>
                     <div class="md-title-small">
-                        <a href="{{ route('relationships.show', $row['relationship']->id) }}" wire:navigate>{{ $row['relationship']->full_name }}</a>
+                        <a href="{{ route('relationships.show', $row['relationship']->id) }}" wire:navigate.hover>{{ $row['relationship']->full_name }}</a>
                     </div>
                     <div class="d-flex flex-wrap gap-1 mt-1 align-items-center">
                         <span class="md-label-small" style="color: var(--md-sys-color-on-surface-variant);">{{ $row['birthday']->label() }}</span>
@@ -61,7 +61,7 @@
             </div>
             <x-ui.row-actions :label="'Más acciones de '.$row['relationship']->full_name">
                 <x-slot:primary :data-record-id="$row['relationship']->id" x-on:click="$dispatch('task-editor', {action: 'openBirthdayForm', id: $el.dataset.recordId, mode: 'edit'})">Crear tarea</x-slot:primary>
-                <x-ui.menu-item icon="bi-person" :href="route('relationships.show', $row['relationship']->id)" wire:navigate>Ver relación</x-ui.menu-item>
+                <x-ui.menu-item icon="bi-person" :href="route('relationships.show', $row['relationship']->id)" wire:navigate.hover>Ver relación</x-ui.menu-item>
             </x-ui.row-actions>
         </div>
     @empty
@@ -88,8 +88,8 @@
 
         <x-context-widget title="Enlaces" icon="bi-signpost-split">
             <div class="md-context-links">
-                <a href="{{ route('relationships') }}" wire:navigate><i class="bi bi-people"></i> Relaciones</a>
-                <a href="{{ route('relationships.events') }}" wire:navigate><i class="bi bi-calendar-event"></i> Acontecimientos</a>
+                <a href="{{ route('relationships') }}" wire:navigate.hover><i class="bi bi-people"></i> Relaciones</a>
+                <a href="{{ route('relationships.events') }}" wire:navigate.hover><i class="bi bi-calendar-event"></i> Acontecimientos</a>
             </div>
         </x-context-widget>
     </x-slot:rail>

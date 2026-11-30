@@ -5,7 +5,7 @@
     $typeClass = \App\Services\Game\CompanionProgress::typeClass($types[0] ?? null);
 @endphp
 
-<a href="{{ $href }}" wire:navigate
+<a href="{{ $href }}" wire:navigate.hover
    aria-label="{{ $species->name }}, nivel {{ $companion->level }}, poder {{ $power }}, afinidad {{ $ability }}"
    {{ $attributes->class(['md-btn-text game-card', $typeClass, 'game-rarity--'.$species->rarity]) }}>
     <span class="game-card__band">

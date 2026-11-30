@@ -92,9 +92,9 @@
                         <td class="md-table__actions">
                             <x-ui.row-actions :label="'Más acciones de '.$item->name">
                                 <x-slot:primary wire:click="openForm('{{ $item->id }}')">Editar</x-slot:primary>
-                                <x-ui.menu-item icon="bi-journal-text" :href="route('meals.inventory.history', ['item' => $item->id, 'return' => ['screen' => 'ingredients', 'filters' => ['q' => $search, 'ingredient' => $ingredientId, 'categories' => $categoryFilter, 'locations' => $locationFilter, 'store' => $storeFilter, 'price' => $priceFilter, 'cart' => $cartFilter, 'data' => $dataFilter, 'usage' => $usageFilter, 'page' => $this->getPage(), 'per_page' => $perPage]]])" wire:navigate>Ver Kardex</x-ui.menu-item>
+                                <x-ui.menu-item icon="bi-journal-text" :href="route('meals.inventory.history', ['item' => $item->id, 'return' => ['screen' => 'ingredients', 'filters' => ['q' => $search, 'ingredient' => $ingredientId, 'categories' => $categoryFilter, 'locations' => $locationFilter, 'store' => $storeFilter, 'price' => $priceFilter, 'cart' => $cartFilter, 'data' => $dataFilter, 'usage' => $usageFilter, 'page' => $this->getPage(), 'per_page' => $perPage]]])" wire:navigate.hover>Ver Kardex</x-ui.menu-item>
                                 @if ($item->variants->isNotEmpty())
-                                    <x-ui.menu-item icon="bi-bar-chart-steps" :href="route('meals.compare', $item)" wire:navigate>Comparar precios</x-ui.menu-item>
+                                    <x-ui.menu-item icon="bi-bar-chart-steps" :href="route('meals.compare', $item)" wire:navigate.hover>Comparar precios</x-ui.menu-item>
                                 @endif
                                 <x-ui.menu-item :icon="$item->next_purchase ? 'bi-cart-dash' : 'bi-cart-plus'" wire:click="toggleNextPurchase('{{ $item->id }}')">{{ $item->next_purchase ? 'Quitar de compras' : 'Agregar a compras' }}</x-ui.menu-item>
                                 <x-ui.menu-item icon="bi-intersect" wire:click="openMerge('{{ $item->id }}')">Convertir en variante de…</x-ui.menu-item>

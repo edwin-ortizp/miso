@@ -33,7 +33,7 @@
     $open = function (string $key) use ($targets): string {
         $target = $targets[$key];
         if (isset($target['href'])) {
-            return 'href="'.e($target['href']).'"'.(! empty($target['navigate']) ? ' wire:navigate' : '');
+            return 'href="'.e($target['href']).'"'.(! empty($target['navigate']) ? ' wire:navigate.hover' : '');
         }
 
         return 'type="button" @click="'.e($target['click']).'" aria-haspopup="dialog"';

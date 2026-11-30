@@ -16,7 +16,7 @@
                 <ul class="day-close__goals">
                     @foreach ($goals as $goal)
                         <li wire:key="goal-{{ $goal['key'] }}">
-                            <a href="{{ $goal['href'] }}" wire:navigate @class(['day-close__goal', 'is-met' => $goal['met']])>
+                            <a href="{{ $goal['href'] }}" wire:navigate.hover @class(['day-close__goal', 'is-met' => $goal['met']])>
                                 <span class="day-close__avatar" data-module="{{ $goal['key'] }}" aria-hidden="true">
                                     @if ($goal['guardian']['image'] ?? null)
                                         <img src="{{ $goal['guardian']['image'] }}" width="48" height="48" loading="lazy" alt="">

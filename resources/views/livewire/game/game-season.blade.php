@@ -89,7 +89,7 @@
             </div>
             @if ($missions->isEmpty())
                 <x-ui.state variant="empty" icon="bi-compass" title="Tu semana está por comenzar" message="Consulta Semana para preparar tu equipo y conocer tus misiones." />
-                <a href="{{ route('game.week') }}" wire:navigate class="md-btn-filled">Ir a Semana <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                <a href="{{ route('game.week') }}" wire:navigate.hover class="md-btn-filled">Ir a Semana <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             @else
                 @if ($missions->every(fn ($mission) => $mission->full_rewarded_at !== null))
                     <p role="status">¡Todas las misiones completadas! Tus recompensas ya son tuyas. Puedes seguir explorando a tu ritmo.</p>
@@ -105,7 +105,7 @@
                     <div class="game-adventure__bonus">
                         <strong>+{{ $bonus['percent'] }} % de experiencia</strong>
                         <p class="md-body-medium mb-1">Para tu equipo al completar actividades de {{ $bonus['label'] }}.</p>
-                        <a href="{{ $bonus['href'] }}" wire:navigate class="md-btn-text">Explorar {{ $bonus['label'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        <a href="{{ $bonus['href'] }}" wire:navigate.hover class="md-btn-text">Explorar {{ $bonus['label'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                     </div>
                 @empty
                     <p class="md-body-medium">Cada actividad elegible suma a tu colección, con las reglas habituales.</p>
@@ -119,7 +119,7 @@
                     <li><x-game.ball size="sm" /> Gana balls con las reglas y límites de tu juego.</li>
                     <li><i class="bi bi-stars" aria-hidden="true"></i> Ábrelas para descubrir compañeros o darles experiencia.</li>
                 </ol>
-                <a href="{{ route('game.balls') }}" wire:navigate class="md-btn-filled">Ver balls · {{ $pendingBalls }} por abrir <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                <a href="{{ route('game.balls') }}" wire:navigate.hover class="md-btn-filled">Ver balls · {{ $pendingBalls }} por abrir <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             </x-ui.card>
         </div>
     </div>
@@ -153,7 +153,7 @@
         @endif
     </section>
 
-    <p class="md-body-small game-muted mt-2 mb-0">El director y las temporadas se activan o pausan en <a href="{{ route('game.settings') }}" wire:navigate>Ajustes</a>.</p>
+    <p class="md-body-small game-muted mt-2 mb-0">El director y las temporadas se activan o pausan en <a href="{{ route('game.settings') }}" wire:navigate.hover>Ajustes</a>.</p>
 
     <section class="md-card-elevated mt-3">
         <h2 class="md-title-medium mb-2">Historial</h2>

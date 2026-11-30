@@ -148,7 +148,7 @@
         <x-slot:actions>
             @if ($revealed)
                 <div x-show="ready" x-cloak class="game-discovery__actions">
-                    <a href="{{ route('game.collection', ['species' => $revealed['species_id']]) }}" class="md-btn-outlined" wire:navigate>Ver ficha</a>
+                    <a href="{{ route('game.collection', ['species' => $revealed['species_id']]) }}" class="md-btn-outlined" wire:navigate.hover>Ver ficha</a>
                     @if ($pending->isNotEmpty())
                         <button type="button" class="md-btn-filled" wire:click="openNext" wire:loading.attr="disabled" wire:target="open,openNext">Abrir otra</button>
                     @endif

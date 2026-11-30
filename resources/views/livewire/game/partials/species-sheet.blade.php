@@ -163,7 +163,7 @@
                         @if ($sheet['isCurrent'])
                             <h4 class="md-title-medium mb-2">Tu ejemplar</h4>
                             @if ($sheet['inTeam'] ?? false)
-                                <p class="md-body-medium mb-2"><i class="bi bi-people-fill" aria-hidden="true"></i> En tu equipo esta semana · <a href="{{ route('game.week') }}" wire:navigate>Ver semana</a></p>
+                                <p class="md-body-medium mb-2"><i class="bi bi-people-fill" aria-hidden="true"></i> En tu equipo esta semana · <a href="{{ route('game.week') }}" wire:navigate.hover>Ver semana</a></p>
                             @endif
                             <p class="md-body-medium mt-2 mb-1">Lo conociste el {{ $companion->first_met_at->translatedFormat('j M Y') }}</p>
                             @if ($sheet['nextLevel'])

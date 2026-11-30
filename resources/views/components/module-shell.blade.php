@@ -40,7 +40,7 @@
     @endif
     {{-- Detalle sin pestañas: el regreso va en la barra superior, antes del ícono del módulo. --}}
     @if ($back && ! $isDetail)
-        @push('module-back')<a href="{{ $back['href'] }}" @if ($back['navigate'] ?? true) wire:navigate @endif class="md-btn-icon lt-topbar__back" aria-label="{{ $back['label'] }}" title="{{ $back['label'] }}"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>@endpush
+        @push('module-back')<a href="{{ $back['href'] }}" @if ($back['navigate'] ?? true) wire:navigate.hover @endif class="md-btn-icon lt-topbar__back" aria-label="{{ $back['label'] }}" title="{{ $back['label'] }}"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>@endpush
     @endif
     @isset($actions)
         <div class="md-module-actions" data-region="actions">{{ $actions }}</div>

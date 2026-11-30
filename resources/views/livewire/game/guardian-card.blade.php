@@ -56,7 +56,7 @@
                     @include('livewire.game.partials.species-sheet', ['sheet' => $sheet, 'readonly' => true])
                 @endif
                 <x-slot:actions>
-                    <a href="{{ route('game.collection', ['species' => $guardian['species_id']]) }}" wire:navigate class="md-btn-tonal">Ver colección</a>
+                    <a href="{{ route('game.collection', ['species' => $guardian['species_id']]) }}" wire:navigate.hover class="md-btn-tonal">Ver colección</a>
                     <button type="button" class="md-btn-text" @click="sheetOpen = false">Cerrar</button>
                 </x-slot:actions>
             </x-ui.dialog>

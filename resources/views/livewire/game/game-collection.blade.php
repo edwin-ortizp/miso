@@ -6,7 +6,7 @@
                 <p class="md-body-medium mb-0">Hay {{ $generationRecommendation['next']['total'] }} Pokémon más en la {{ mb_strtolower($generationRecommendation['next']['name']) }}. ¿Seguimos explorando?</p>
             </div>
             <div class="d-flex gap-2 flex-wrap">
-                <x-ui.action :href="route('game.settings.generations')" wire:navigate variant="tonal" icon="bi-compass">Elegir generación</x-ui.action>
+                <x-ui.action :href="route('game.settings.generations')" wire:navigate.hover variant="tonal" icon="bi-compass">Elegir generación</x-ui.action>
                 <x-ui.action variant="text" wire:click="dismissGenerationRecommendation">Ahora no</x-ui.action>
             </div>
         </section>

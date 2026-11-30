@@ -13,7 +13,7 @@
                 x-on:click="$dispatch('task-editor', {action: 'openForm', id: '{{ $row->id }}'})">{{ $row->title }}</x-ui.action>
         @else
             <a class="learning-agenda-link"
-                href="{{ route('learning.units.show', [$row->formation_id, $row->unit_id, 'section' => 'grades', 'evaluation' => $row->id]) }}" wire:navigate>{{ $row->title }}</a>
+                href="{{ route('learning.units.show', [$row->formation_id, $row->unit_id, 'section' => 'grades', 'evaluation' => $row->id]) }}" wire:navigate.hover>{{ $row->title }}</a>
         @endif
         <span class="learning-agenda-meta">
             @if ($moment)

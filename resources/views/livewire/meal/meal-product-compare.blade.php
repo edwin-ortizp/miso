@@ -12,7 +12,7 @@
     </x-slot:actions>
 
     <div class="compare-header mb-3">
-        <a href="{{ route('meals.ingredients') }}" wire:navigate class="md-btn-text"><i class="bi bi-arrow-left" aria-hidden="true"></i> Ingredientes</a>
+        <a href="{{ route('meals.ingredients') }}" wire:navigate.hover class="md-btn-text"><i class="bi bi-arrow-left" aria-hidden="true"></i> Ingredientes</a>
         <h2 class="md-headline-small mb-0">{{ $product->name }}</h2>
         <span class="md-body-medium meal-muted">
             @if ($comparisonLabel)

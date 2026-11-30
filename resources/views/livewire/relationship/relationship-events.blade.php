@@ -86,7 +86,7 @@
         <div class="md-card-outlined md-relationship-event mb-2" wire:key="global-event-{{ $event->id }}">
             <div class="md-relationship-event__body">
                 <div class="md-title-small">
-                    <a href="{{ route('relationships.show', $event->relationship_id) }}" wire:navigate>{{ $event->title }}</a>
+                    <a href="{{ route('relationships.show', $event->relationship_id) }}" wire:navigate.hover>{{ $event->title }}</a>
                     @if ($event->is_sensitive)
                         <span class="md-chip-tonal md-chip-tonal--warning"><i class="bi bi-eye-slash" style="font-size: 0.5625rem;"></i> Sensible</span>
                     @endif
@@ -100,7 +100,7 @@
                     <p class="md-body-small mt-1 mb-0" style="color: var(--md-sys-color-on-surface-variant);">{{ $event->notes }}</p>
                 @endif
             </div>
-            <a href="{{ route('relationships.show', $event->relationship_id) }}" class="md-btn-icon" title="Abrir relación" wire:navigate>
+            <a href="{{ route('relationships.show', $event->relationship_id) }}" class="md-btn-icon" title="Abrir relación" wire:navigate.hover>
                 <i class="bi bi-arrow-right"></i>
             </a>
         </div>
@@ -128,8 +128,8 @@
 
         <x-context-widget title="Enlaces" icon="bi-signpost-split">
             <div class="md-context-links">
-                <a href="{{ route('relationships') }}" wire:navigate><i class="bi bi-people"></i> Relaciones</a>
-                <a href="{{ route('relationships.birthdays') }}" wire:navigate><i class="bi bi-cake2"></i> Cumpleaños</a>
+                <a href="{{ route('relationships') }}" wire:navigate.hover><i class="bi bi-people"></i> Relaciones</a>
+                <a href="{{ route('relationships.birthdays') }}" wire:navigate.hover><i class="bi bi-cake2"></i> Cumpleaños</a>
             </div>
         </x-context-widget>
     </x-slot:rail>

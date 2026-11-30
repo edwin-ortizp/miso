@@ -11,7 +11,7 @@
                 <thead><tr><th scope="col">Ingrediente</th><th scope="col">Presentación</th><th scope="col">Cantidad</th><th scope="col">Precio por paquete</th><th scope="col">Subtotal</th></tr></thead>
                 <tbody>@foreach ($purchase->lines as $line)
                     <tr wire:key="invoice-line-{{ $line->id }}"><th scope="row">
-                        @if (in_array($line->shopping_item_id, $ingredientIds, true))<a href="{{ route('meals.ingredients', ['ingredient' => $line->shopping_item_id]) }}" wire:navigate>{{ $line->product_name }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>@else{{ $line->product_name }}@endif
+                        @if (in_array($line->shopping_item_id, $ingredientIds, true))<a href="{{ route('meals.ingredients', ['ingredient' => $line->shopping_item_id]) }}" wire:navigate.hover>{{ $line->product_name }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>@else{{ $line->product_name }}@endif
                         <small>Stock añadido: {{ number_format($line->stock_added, 3, ',', '.') }} {{ $line->base_unit }}</small>
                         @if ($line->ticket_text)<small>{{ $line->ticket_text }}</small>@endif
                     </th><td>{{ $line->variant_label ?: 'Sin presentación' }}</td><td>{{ rtrim(rtrim(number_format($line->packages, 3, ',', '.'), '0'), ',') }} {{ $line->packages == 1 ? 'paquete' : 'paquetes' }}</td><td>{{ $line->unit_price === null ? 'Sin registrar' : '$ '.number_format((float) $line->unit_price, 2, ',', '.') }}</td><td>{{ $line->unit_price === null ? 'Sin registrar' : '$ '.number_format(round((float) $line->unit_price * $line->packages, 2), 2, ',', '.') }}</td></tr>

@@ -19,7 +19,7 @@
                 <td class="md-table__date">{{ $row['dateLabel'] }}</td>
                 <td class="md-table__title">
                     @if ($row['url'])
-                        <a href="{{ $row['url'] }}" wire:navigate>{{ $row['title'] }}</a>
+                        <a href="{{ $row['url'] }}" wire:navigate.hover>{{ $row['title'] }}</a>
                     @else
                         {{ $row['title'] }}
                     @endif
@@ -49,7 +49,7 @@
                     @elseif ($row['kind'] === 'task')
                         <x-ui.action variant="outlined" size="sm" :data-record-id="$row['id']" x-on:click="$dispatch('task-editor', {action: 'openForm', id: $el.dataset.recordId})">Ver tarea</x-ui.action>
                     @else
-                        <x-ui.action variant="outlined" size="sm" :href="$row['url']" wire:navigate>Ver plan</x-ui.action>
+                        <x-ui.action variant="outlined" size="sm" :href="$row['url']" wire:navigate.hover>Ver plan</x-ui.action>
                     @endif
                 </td>
             </tr>

@@ -53,7 +53,7 @@
                             <td data-label="Acciones" class="md-table__actions">
                                 <x-ui.row-actions :label="'Acciones de '.$recipe['name']">
                                     <x-slot:primary wire:click="showDetail('{{ $recipe['id'] }}')">Ver ingredientes</x-slot:primary>
-                                    <x-ui.menu-item icon="bi-journal-text" :href="route('meals.recipes')" wire:navigate>Ir a recetas</x-ui.menu-item>
+                                    <x-ui.menu-item icon="bi-journal-text" :href="route('meals.recipes')" wire:navigate.hover>Ir a recetas</x-ui.menu-item>
                                 </x-ui.row-actions>
                             </td>
                         </tr>

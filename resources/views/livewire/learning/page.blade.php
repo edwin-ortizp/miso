@@ -96,7 +96,7 @@
             @foreach ($academicTabs as $key => $label)
                 <x-ui.action :variant="$academicSection === $key ? 'tonal' : 'text'"
                     :aria-current="$academicSection === $key ? 'page' : null"
-                    :href="route('learning.units.show', [$formation->id, $unit->id, 'section' => $key])" wire:navigate>{{ $label }}</x-ui.action>
+                    :href="route('learning.units.show', [$formation->id, $unit->id, 'section' => $key])" wire:navigate.hover>{{ $label }}</x-ui.action>
             @endforeach
         </nav>
         @if ($academicSection !== 'content')
@@ -141,7 +141,7 @@
                                 @endphp
                                 <tr wire:key="learning-{{ $recordType }}-{{ $record->id }}">
                                     <td>
-                                        <a class="learning-record-link" href="{{ $href }}" wire:navigate>
+                                        <a class="learning-record-link" href="{{ $href }}" wire:navigate.hover>
                                             <span>{{ $record->title }}</span>
                                             @if (!$isUnit && filled($record->institution))
                                                 <span class="md-table__meta">{{ $record->institution }}</span>

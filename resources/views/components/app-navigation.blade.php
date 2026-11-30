@@ -22,7 +22,7 @@
                     <span class="lt-nav-group__label">{{ $section['label'] }}</span>
                     @foreach ($section['items'] as $item)
                         @php($active = request()->routeIs(...$item['active']) && ! request()->routeIs(...($item['inactive'] ?? [])))
-                        <a href="{{ route($item['route']) }}" wire:navigate class="lt-nav-item {{ $active ? 'is-active' : '' }}"
+                        <a href="{{ route($item['route']) }}" wire:navigate.hover class="lt-nav-item {{ $active ? 'is-active' : '' }}"
                            @isset($item['module']) data-module="{{ $item['module'] }}" @endisset
                            @if($active) aria-current="page" @endif
                            @click="sidebarOpen = false" :tabindex="compact && !sidebarOpen ? -1 : 0">
@@ -36,7 +36,7 @@
                     @endforeach
                 </div>
             @endforeach
-            <a href="{{ route('settings.section', 'modules') }}" wire:navigate class="lt-nav-item"><span class="lt-nav-item__icon"><i class="bi bi-sliders" aria-hidden="true"></i></span><span class="lt-nav-item__label">Personalizar módulos</span></a>
+            <a href="{{ route('settings.section', 'modules') }}" wire:navigate.hover class="lt-nav-item"><span class="lt-nav-item__icon"><i class="bi bi-sliders" aria-hidden="true"></i></span><span class="lt-nav-item__label">Personalizar módulos</span></a>
         </nav>
     </aside>
 

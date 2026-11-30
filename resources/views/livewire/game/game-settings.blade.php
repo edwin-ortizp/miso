@@ -15,7 +15,7 @@
         <aside class="settings-aside">
             <nav class="settings-nav" aria-label="Secciones de ajustes de Colección">
                 @foreach ($sections as $key => [$label, $icon])
-                    <a href="{{ route($key === 'general' ? 'game.settings' : 'game.settings.'.$key) }}" wire:navigate
+                    <a href="{{ route($key === 'general' ? 'game.settings' : 'game.settings.'.$key) }}" wire:navigate.hover
                        @class(['settings-nav__link', 'is-active' => $section === $key])
                        @if ($section === $key) aria-current="page" @endif>
                         <i class="bi {{ $icon }}" aria-hidden="true"></i><span>{{ $label }}</span>

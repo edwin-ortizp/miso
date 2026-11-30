@@ -10,7 +10,7 @@
     <x-ui.popover state="accountOpen" title="Tu cuenta" variant="anchored" id="account-popover">
         <p class="experience-account__label md-label-medium">Apariencia</p>
         <x-theme-picker variant="menu" />
-        <a href="{{ route('settings') }}" wire:navigate x-ref="profileLink" class="md-btn-text experience-account__action" @click="accountOpen = false"><i class="bi bi-person" aria-hidden="true"></i> Mi perfil</a>
+        <a href="{{ route('settings') }}" wire:navigate.hover x-ref="profileLink" class="md-btn-text experience-account__action" @click="accountOpen = false"><i class="bi bi-person" aria-hidden="true"></i> Mi perfil</a>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <x-ui.action type="submit" variant="text" class="experience-account__action"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Cerrar sesión</x-ui.action>

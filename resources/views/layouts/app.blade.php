@@ -103,7 +103,7 @@
                 <template x-if="open && search.length">
                     <div class="lt-pop__surface lt-pop__surface--under">
                         <template x-for="result in ({{ \Illuminate\Support\Js::from($searchIndex) }}).filter(m => m.label.toLowerCase().includes(search.toLowerCase()))" :key="result.href">
-                            <a class="lt-pop__item" wire:navigate :href="result.href">
+                            <a class="lt-pop__item" wire:navigate.hover :href="result.href">
                                 <i :class="'bi ' + result.icon" aria-hidden="true"></i>
                                 <span x-text="result.label"></span>
                             </a>
@@ -117,7 +117,7 @@
                     <i class="bi bi-search" aria-hidden="true"></i>
                 </button>
 
-                <a href="{{ route('settings') }}" wire:navigate class="md-btn-icon" aria-label="Ajustes">
+                <a href="{{ route('settings') }}" wire:navigate.hover class="md-btn-icon" aria-label="Ajustes">
                     <i class="bi bi-gear" aria-hidden="true"></i>
                 </a>
                 @auth
@@ -162,7 +162,7 @@
                             $statusEvent = $statusAction === 'focus' ? 'status-focus-start' : (str_starts_with($statusAction, 'dispatch:') ? substr($statusAction, 9) : null);
                         @endphp
                         @if ($statusRoute)
-                            <a href="{{ route($statusRoute) }}" wire:navigate class="lt-status__item" title="{{ $statusItem['title'] ?? $statusItem['label'] }}">
+                            <a href="{{ route($statusRoute) }}" wire:navigate.hover class="lt-status__item" title="{{ $statusItem['title'] ?? $statusItem['label'] }}">
                                 <i class="bi {{ $statusItem['icon'] }}" aria-hidden="true"></i><span>{{ $statusItem['label'] }}</span>
                             </a>
                         @elseif ($statusEvent)
@@ -177,29 +177,29 @@
              oculta el CSS, no una condición de JavaScript, así que no parpadean
              al cargar ni hace falta `x-cloak`. --}}
         <nav class="lt-bottom" aria-label="Destinos principales">
-            <a href="{{ route('home') }}" wire:navigate class="lt-bottom__item {{ request()->routeIs('home') ? 'is-active' : '' }}" @if(request()->routeIs('home')) aria-current="page" @endif>
+            <a href="{{ route('home') }}" wire:navigate.hover class="lt-bottom__item {{ request()->routeIs('home') ? 'is-active' : '' }}" @if(request()->routeIs('home')) aria-current="page" @endif>
                 <span class="lt-bottom__icon"><i class="bi bi-house" aria-hidden="true"></i></span>
                 <span>Inicio</span>
             </a>
             @if (app(\App\Services\Experience\PersonalExperience::class)->visible('habits'))
-            <a href="{{ route('habits') }}" wire:navigate class="lt-bottom__item {{ request()->routeIs('habits*') ? 'is-active' : '' }}" @if(request()->routeIs('habits*')) aria-current="page" @endif>
+            <a href="{{ route('habits') }}" wire:navigate.hover class="lt-bottom__item {{ request()->routeIs('habits*') ? 'is-active' : '' }}" @if(request()->routeIs('habits*')) aria-current="page" @endif>
                 <span class="lt-bottom__icon"><i class="bi bi-check2-square" aria-hidden="true"></i></span>
                 <span>Hábitos</span>
             </a>
             @endif
             @if ($experience->visible('tasks'))
-            <a href="{{ route('tasks.list') }}" wire:navigate class="lt-bottom__item {{ $isTasksDestination ? 'is-active' : '' }}" @if($isTasksDestination) aria-current="page" @endif>
+            <a href="{{ route('tasks.list') }}" wire:navigate.hover class="lt-bottom__item {{ $isTasksDestination ? 'is-active' : '' }}" @if($isTasksDestination) aria-current="page" @endif>
                 <span class="lt-bottom__icon"><i class="bi bi-list-task" aria-hidden="true"></i></span>
                 <span>Tareas</span>
             </a>
             @endif
             @if ($calendarVisible)
-            <a href="{{ route('tasks.calendar') }}" wire:navigate class="lt-bottom__item {{ $isCalendar ? 'is-active' : '' }}" @if($isCalendar) aria-current="page" @endif>
+            <a href="{{ route('tasks.calendar') }}" wire:navigate.hover class="lt-bottom__item {{ $isCalendar ? 'is-active' : '' }}" @if($isCalendar) aria-current="page" @endif>
                 <span class="lt-bottom__icon"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
                 <span>Calendario</span>
             </a>
             @elseif ($experience->visible('statistics'))
-            <a href="{{ route('statistics') }}" wire:navigate class="lt-bottom__item {{ request()->routeIs('statistics*') ? 'is-active' : '' }}" @if(request()->routeIs('statistics*')) aria-current="page" @endif>
+            <a href="{{ route('statistics') }}" wire:navigate.hover class="lt-bottom__item {{ request()->routeIs('statistics*') ? 'is-active' : '' }}" @if(request()->routeIs('statistics*')) aria-current="page" @endif>
                 <span class="lt-bottom__icon"><i class="bi bi-bar-chart" aria-hidden="true"></i></span>
                 <span>Stats</span>
             </a>

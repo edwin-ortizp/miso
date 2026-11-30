@@ -41,5 +41,5 @@
         @endif
         <x-ui.action class=" mt-3" type="submit" wire:loading.attr="disabled">Guardar preferencias</x-ui.action>
     </form>
-    <a class="md-btn-text mt-3" href="{{ route('onboarding') }}" wire:navigate>Recorrer la guía de MiSo</a>
+    <a class="md-btn-text mt-3" href="{{ route('onboarding') }}" wire:navigate.hover>Recorrer la guía de MiSo</a>
 </section>

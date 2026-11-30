@@ -7,7 +7,7 @@
         <x-ui.state variant="empty" icon="bi-hourglass-split" title="Tu calendario todavía no tiene límites"
                     message="Agrega tu fecha de nacimiento y una expectativa de vida personal para dibujar las semanas de tu vida.">
             <x-slot:actions>
-                <x-ui.action variant="filled" icon="bi-gear" :href="route('settings')" wire:navigate>Configurar perfil</x-ui.action>
+                <x-ui.action variant="filled" icon="bi-gear" :href="route('settings')" wire:navigate.hover>Configurar perfil</x-ui.action>
             </x-slot:actions>
         </x-ui.state>
     @else

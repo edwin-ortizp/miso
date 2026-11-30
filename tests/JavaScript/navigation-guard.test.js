@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formSnapshot,addSurface,guarded,handleBack,confirmDiscard,restoreDiscardedForms} from '../../resources/js/navigation-guard.js';
+import {isLivewireLink,formSnapshot,addSurface,guarded,handleBack,confirmDiscard,restoreDiscardedForms} from '../../resources/js/navigation-guard.js';
 const events = new EventTarget();
 globalThis.window = events;
 globalThis.requestAnimationFrame = callback => callback();
@@ -39,4 +39,11 @@ test('failed restoration keeps the form dirty and cancels navigation', async () 
  const el=new EventTarget();let reset=false;
  el.addEventListener('miso-form-discard',event=>event.detail.waitUntil(Promise.reject(new Error('offline'))));
  assert.equal(await restoreDiscardedForms([[el,{reset:()=>{reset=true;}}]]),false);assert.equal(reset,false);
+});
+
+test('links with wire:navigate modifiers stay on Livewire navigation', () => {
+ const link=(...names)=>({attributes:names.map(name=>({name}))});
+ assert.equal(isLivewireLink(link('href','wire:navigate')),true);
+ assert.equal(isLivewireLink(link('href','wire:navigate.hover')),true);
+ assert.equal(isLivewireLink(link('href','class')),false);
 });

@@ -89,7 +89,7 @@
             <div class="plan-card__body">
                 @forelse ($upcoming as $next)
                     @php $left = $next->daysUntil(); @endphp
-                    <a class="plan-mini" href="{{ route('plans.show', $next) }}" wire:navigate>
+                    <a class="plan-mini" href="{{ route('plans.show', $next) }}" wire:navigate.hover>
                         <span class="plan-mini__icon"><i class="bi {{ $next->icon() }}" aria-hidden="true"></i></span>
                         <span class="plan-mini__body">
                             <strong>{{ $next->title }}</strong>
@@ -110,7 +110,7 @@
             </header>
             <div class="plan-card__body">
                 @forelse ($stale as $old)
-                    <a class="plan-mini" href="{{ route('plans.show', $old) }}" wire:navigate>
+                    <a class="plan-mini" href="{{ route('plans.show', $old) }}" wire:navigate.hover>
                         <span class="plan-mini__icon"><i class="bi {{ $old->icon() }}" aria-hidden="true"></i></span>
                         <span class="plan-mini__body">
                             <strong>{{ $old->title }}</strong>

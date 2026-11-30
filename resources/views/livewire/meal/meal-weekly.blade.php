@@ -112,7 +112,7 @@
                                 <x-ui.row-actions :label="'Acciones de '.($mealTypes[$entry->meal_type] ?? $entry->meal_type)">
                                     <x-slot:primary wire:click="openForm('{{ $entry->date->format('Y-m-d') }}', '{{ $entry->meal_type }}')">Ver comida</x-slot:primary>
                                     @if ($firstRecipe)
-                                        <x-ui.menu-item icon="bi-journal-text" :href="route('meals.recipes', ['q' => $firstRecipe->recipe?->name])" wire:navigate>Ver receta</x-ui.menu-item>
+                                        <x-ui.menu-item icon="bi-journal-text" :href="route('meals.recipes', ['q' => $firstRecipe->recipe?->name])" wire:navigate.hover>Ver receta</x-ui.menu-item>
                                     @endif
                                 </x-ui.row-actions>
                             </x-slot:trailing>

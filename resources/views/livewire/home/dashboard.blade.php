@@ -10,7 +10,7 @@
     @if ($glance)<x-home.day-glance :glance="$glance" host="home" />@endif
 
     @if (empty($experienceState['started_at']))
-        <p><a class="md-btn-text" href="{{ route('onboarding') }}" wire:navigate>Conoce MiSo y prepara tu primer hábito</a></p>
+        <p><a class="md-btn-text" href="{{ route('onboarding') }}" wire:navigate.hover>Conoce MiSo y prepara tu primer hábito</a></p>
     @endif
     {{-- CHG-072: bienvenida al volver tras una ausencia. --}}
     <livewire:home.welcome-back />
@@ -26,7 +26,7 @@
             <h1 class="md-headline-medium">Tu día, a tu ritmo</h1>
             <p>Encuentra tu siguiente paso y registra lo que hayas hecho.</p>
             @if ($showModule('mood'))<x-ui.action variant="tonal" wire:click="$set('checkin', true)">¿Cómo vas hoy?</x-ui.action>@endif
-            <a class="md-btn-text" href="{{ route('settings.section', 'modules') }}" wire:navigate>Personalizar módulos</a>
+            <a class="md-btn-text" href="{{ route('settings.section', 'modules') }}" wire:navigate.hover>Personalizar módulos</a>
         </section>
     @endif
     @if ($showModule('mood')) @include('livewire.home.partials.checkin-sheet') @endif
@@ -35,7 +35,7 @@
     @include('livewire.home.partials.day-summary')
 
     @if ($showModule('vehicles') && $vehicleAlerts->isNotEmpty())
-        <a href="{{ route('vehicles') }}" wire:navigate class="home-alert mb-3">
+        <a href="{{ route('vehicles') }}" wire:navigate.hover class="home-alert mb-3">
             <span class="home-card-head__icon home-tone--warning" aria-hidden="true"><i class="bi bi-wrench-adjustable"></i></span>
             <span class="home-alert__text">
                 <strong class="md-title-small">Atención para tus vehículos</strong>
@@ -110,12 +110,12 @@
         $primaryCreate = $createActions->first();
     @endphp
     @if ($showModule('goals'))
-        <p class="home-footer-link"><a class="md-btn-text" href="{{ route('goals') }}" wire:navigate><i class="bi bi-flag" aria-hidden="true"></i> Consultar mis objetivos y registrar avances</a></p>
+        <p class="home-footer-link"><a class="md-btn-text" href="{{ route('goals') }}" wire:navigate.hover><i class="bi bi-flag" aria-hidden="true"></i> Consultar mis objetivos y registrar avances</a></p>
     @endif
     @if ($primaryCreate)
         <x-ui.fab compact :label="$primaryCreate['label']" :event="$primaryCreate['event']" :detail="$primaryCreate['detail'] ?? null" module="home" :actions="$createActions->slice(1)->values()->all()" />
     @else
-        <p>Tu Inicio está despejado. <a href="{{ route('settings.section', 'modules') }}" wire:navigate>Elige los módulos que quieres ver.</a></p>
+        <p>Tu Inicio está despejado. <a href="{{ route('settings.section', 'modules') }}" wire:navigate.hover>Elige los módulos que quieres ver.</a></p>
     @endif
     <livewire:task.task-editor :key="'home-task-editor'" />
     <livewire:home.panel.shopping-editor :key="'home-panel-shopping-editor'" />

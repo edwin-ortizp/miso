@@ -95,7 +95,7 @@
                     <strong x-text="detail?.label"></strong>
                     <span x-text="detail ? (detail.count === 0 ? 'Sin eventos en el periodo seleccionado' : detail.count + (detail.count === 1 ? ' evento' : ' eventos') + ' · Último: ' + detail.last) : ''"></span>
                 </div>
-                <a class="md-btn-tonal" x-show="detail && detail.href" :href="detail?.href" wire:navigate>Ver en Registro <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                <a class="md-btn-tonal" x-show="detail && detail.href" :href="detail?.href" wire:navigate.hover>Ver en Registro <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             </div>
             <p class="health-body-card__hint" x-show="!detail"><i class="bi bi-lightbulb" aria-hidden="true"></i> Selecciona una zona del cuerpo o de la lista para explorar sus eventos en el Registro con esa zona filtrada.</p>
         </article>
@@ -124,7 +124,7 @@
                     <ul class="health-zone-list">
                         @foreach ($zones as $zone)
                             <li class="health-zone-row" data-zone="{{ $zone['key'] }}" wire:key="zone-{{ $zone['key'] }}">
-                                <a class="health-zone-row__main" href="{{ $zone['href'] }}" wire:navigate aria-label="Ver {{ $zone['label'] }} en el Registro: {{ $events($zone['count']) }}">
+                                <a class="health-zone-row__main" href="{{ $zone['href'] }}" wire:navigate.hover aria-label="Ver {{ $zone['label'] }} en el Registro: {{ $events($zone['count']) }}">
                                     <span class="health-zone-row__icon health-heat-{{ $zone['level'] }}"><i class="bi {{ $zone['icon'] }}" aria-hidden="true"></i></span>
                                     <span class="health-zone-row__body"><strong>{{ $zone['label'] }}</strong><span>{{ $zone['last'] }}</span></span>
                                     <span class="health-zone-count health-heat-{{ $zone['level'] }}">{{ $events($zone['count']) }}</span>

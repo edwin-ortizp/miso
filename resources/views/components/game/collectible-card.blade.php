@@ -21,7 +21,7 @@
     $tag = $href ? 'a' : 'div';
 @endphp
 
-<{{ $tag }} @if ($href) href="{{ $href }}" wire:navigate aria-label="{{ $label }}" @endif
+<{{ $tag }} @if ($href) href="{{ $href }}" wire:navigate.hover aria-label="{{ $label }}" @endif
     {{ $attributes->class([
         'game-collectible',
         $href ? 'md-btn-text' : null,

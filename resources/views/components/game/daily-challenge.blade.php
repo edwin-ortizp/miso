@@ -21,7 +21,7 @@
         @if ($challenge['completed'])
             <p class="game-challenge-quest__success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Cumplido. Mañana hay otro.</p>
         @elseif ($challenge['url'])
-            <x-ui.action :href="$challenge['url']" wire:navigate class="game-challenge-quest__go" trailing-icon="bi-arrow-right">Ir a {{ $destination }}</x-ui.action>
+            <x-ui.action :href="$challenge['url']" wire:navigate.hover class="game-challenge-quest__go" trailing-icon="bi-arrow-right">Ir a {{ $destination }}</x-ui.action>
         @endif
     </article>
 @else
@@ -43,7 +43,7 @@
             @if ($challenge['checkin'] && $inHome)
                 <button type="button" class="md-btn-text game-day-tile__go" wire:click="$set('checkin', true)">Ir <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
             @elseif ($challenge['url'])
-                <a href="{{ $challenge['url'] }}" wire:navigate class="md-btn-text game-day-tile__go">Ir <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                <a href="{{ $challenge['url'] }}" wire:navigate.hover class="md-btn-text game-day-tile__go">Ir <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             @endif
         </div>
     @endif

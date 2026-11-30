@@ -43,7 +43,7 @@
                         <td data-label="Canal"><span class="inventory-table__label" aria-hidden="true">Canal</span><div>{{ $document['channel_label'] }}</div></td>
                         <td data-label="Productos"><span class="inventory-table__label" aria-hidden="true">Productos</span><div><span class="inventory-table__quantity">{{ $document['product_count'] }}</span></div></td>
                         <td data-label="Líneas"><span class="inventory-table__label" aria-hidden="true">Líneas</span><div><span class="inventory-table__quantity">{{ $document['line_count'] }}</span></div></td>
-                        <td data-label="Acciones"><span class="inventory-table__label" aria-hidden="true">Acciones</span><div><x-ui.action variant="text" :href="route('meals.inventory.show', ['operation' => $document['id'], 'return' => ['screen' => 'documents', 'filters' => $this->state()]])" wire:navigate :aria-label="'Abrir documento '.$document['id']">Abrir</x-ui.action></div></td></tr>
+                        <td data-label="Acciones"><span class="inventory-table__label" aria-hidden="true">Acciones</span><div><x-ui.action variant="text" :href="route('meals.inventory.show', ['operation' => $document['id'], 'return' => ['screen' => 'documents', 'filters' => $this->state()]])" wire:navigate.hover :aria-label="'Abrir documento '.$document['id']">Abrir</x-ui.action></div></td></tr>
                 @endforeach
                 </tbody>
             </table>

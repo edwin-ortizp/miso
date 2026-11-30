@@ -26,7 +26,7 @@
                         ? $dateLabel.': sin registros'
                         : $dateLabel.': '.$format($day['total']).' de '.$format($day['goal'] ?? $goal).' ('.$day['raw_percentage'].' %)';
                 @endphp
-                <a href="{{ route($route, ['date' => $day['date']->toDateString()]) }}" wire:navigate
+                <a href="{{ route($route, ['date' => $day['date']->toDateString()]) }}" wire:navigate.hover
                    @class([
                        'goal-fill-day',
                        'is-outside' => ! $day['in_month'],

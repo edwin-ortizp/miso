@@ -7,7 +7,7 @@
             </div>
             <x-insights.findings :findings="$insight->findings" />
             <div class="text-end mt-2">
-                <a href="{{ route('statistics') }}#insights" wire:navigate class="md-btn-text">Ver en Estadísticas</a>
+                <a href="{{ route('statistics') }}#insights" wire:navigate.hover class="md-btn-text">Ver en Estadísticas</a>
             </div>
         </section>
     @endif

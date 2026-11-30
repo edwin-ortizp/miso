@@ -19,7 +19,7 @@
     <div class="md-relationship-home">
         <x-ui.management-card id="relationship-agenda" :create-actions="[$createTaskAction, $createAction]" title="Pendientes y próximos" icon="bi-list-check">
             <x-slot:headerAction>
-                <a href="{{ route('relationships.tasks', $relationship) }}" class="md-btn-text" wire:navigate>Ver todas</a>
+                <a href="{{ route('relationships.tasks', $relationship) }}" class="md-btn-text" wire:navigate.hover>Ver todas</a>
             </x-slot:headerAction>
 
             @if ($agenda->isEmpty())
@@ -43,7 +43,7 @@
                                 <td class="md-table__check">@if ($item['kind'] === 'task' && ! $item['recurrent'])<button type="button" class="md-table__check-button" wire:click="toggleTask('{{ $item['id'] }}')" aria-label="Completar {{ $item['title'] }}" title="Completar"><i class="bi bi-circle" aria-hidden="true"></i></button>@endif</td>
                                 <td class="md-table__title">
                                     @if ($item['url'])
-                                        <a href="{{ $item['url'] }}" wire:navigate>{{ $item['title'] }}</a>
+                                        <a href="{{ $item['url'] }}" wire:navigate.hover>{{ $item['title'] }}</a>
                                     @else
                                         {{ $item['title'] }}
                                     @endif
@@ -77,10 +77,10 @@
                                             </x-ui.row-actions>
                                             @break
                                         @case ('plan')
-                                            <x-ui.action variant="outlined" size="sm" :href="$item['url']" wire:navigate>Ver plan</x-ui.action>
+                                            <x-ui.action variant="outlined" size="sm" :href="$item['url']" wire:navigate.hover>Ver plan</x-ui.action>
                                             @break
                                         @default
-                                            <x-ui.action variant="outlined" size="sm" :href="$item['url']" wire:navigate>Ver cumpleaños</x-ui.action>
+                                            <x-ui.action variant="outlined" size="sm" :href="$item['url']" wire:navigate.hover>Ver cumpleaños</x-ui.action>
                                     @endswitch
                                 </td>
                             </tr>
@@ -92,7 +92,7 @@
 
         <x-ui.management-card id="relationship-recent-history" :create-actions="[$createAction]" title="Historial reciente" icon="bi-clock-history">
             <x-slot:headerAction>
-                <a href="{{ route('relationships.history', $relationship) }}" class="md-btn-text" wire:navigate>Ver historial completo</a>
+                <a href="{{ route('relationships.history', $relationship) }}" class="md-btn-text" wire:navigate.hover>Ver historial completo</a>
             </x-slot:headerAction>
 
             @if ($recentHistory->isEmpty())
@@ -107,7 +107,7 @@
     <x-slot:rail>
         <x-context-widget title="Información de contacto" icon="bi-person" menu-label="Acciones del contacto">
             <x-slot:menu>
-                <x-ui.menu-item icon="bi-pencil" :href="route('relationships', ['edit' => $relationship->id])" wire:navigate>Editar contacto</x-ui.menu-item>
+                <x-ui.menu-item icon="bi-pencil" :href="route('relationships', ['edit' => $relationship->id])" wire:navigate.hover>Editar contacto</x-ui.menu-item>
                 <x-ui.menu-item icon="bi-chat-heart" wire:click="openInteraction('{{ $relationship->id }}')">Registrar interacción</x-ui.menu-item>
                 <x-ui.menu-item icon="bi-lightning" wire:click="markContact">Registro rápido de contacto</x-ui.menu-item>
                 <x-ui.menu-item icon="bi-person-hearts" wire:click="openFriendLink">{{ $relationship->friend_user_id ? 'Cambiar amigo vinculado' : 'Vincular con un amigo' }}</x-ui.menu-item>

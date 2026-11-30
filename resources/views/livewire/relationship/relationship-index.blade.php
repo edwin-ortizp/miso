@@ -84,7 +84,7 @@
             $birthday = $rel->birthday();
         @endphp
         <div class="md-list-item relationship-row {{ $rel->is_archived ? 'relationship-row--archived' : '' }}" wire:key="relationship-row-{{ $rel->id }}">
-            <a href="{{ route('relationships.show', $rel) }}" class="relationship-row__link" wire:navigate>
+            <a href="{{ route('relationships.show', $rel) }}" class="relationship-row__link" wire:navigate.hover>
                 <span class="md-list-icon-circle relationship-row__avatar" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
                 <span class="relationship-row__text">
                     <span class="md-list-item-headline fw-medium">{{ $rel->full_name }}@if ($rel->nickname) <span class="relationship-row__nickname">· {{ $rel->nickname }}</span>@endif</span>

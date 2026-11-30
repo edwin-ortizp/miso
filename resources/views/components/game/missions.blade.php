@@ -78,7 +78,7 @@
                             @if (! $exists)
                                 <span class="md-label-small game-muted">Tarea eliminada</span>
                             @elseif (! $isDone)
-                                <a href="{{ route('tasks.list', ['edit' => $task['id']]) }}" wire:navigate class="md-btn-text">abrir <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                                <a href="{{ route('tasks.list', ['edit' => $task['id']]) }}" wire:navigate.hover class="md-btn-text">abrir <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                             @endif
                         </li>
                     @endforeach
@@ -101,14 +101,14 @@
                     </div>
                     <div class="game-quest__action">
                         @if ($link)
-                            <a href="{{ $link['href'] }}" wire:navigate class="md-btn-filled">{{ $link['label'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                            <a href="{{ $link['href'] }}" wire:navigate.hover class="md-btn-filled">{{ $link['label'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
                         @else
                             <span class="md-body-small game-muted">Elige una tarea de esta misión para avanzar.</span>
                         @endif
                     </div>
                 </div>
             @elseif ($link)
-                <div><a href="{{ $link['href'] }}" wire:navigate class="md-btn-text">{{ $link['label'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
+                <div><a href="{{ $link['href'] }}" wire:navigate.hover class="md-btn-text">{{ $link['label'] }} <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div>
             @endif
         </li>
     @endforeach
