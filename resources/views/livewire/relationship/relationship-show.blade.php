@@ -3,7 +3,7 @@
     $alias = $relationship->nickname ?: $relationship->aliases->first()?->alias;
     $identity = collect([$alias ? '“'.$alias.'”' : null, $relationship->circle?->name])->filter()->implode(' · ');
     $toneClass = fn (string $tone) => 'md-chip-tonal'.($tone === 'neutral' ? '' : ' md-chip-tonal--'.($tone === 'danger' ? 'error' : $tone));
-    $createAction = ['label' => 'Registrar acontecimiento', 'icon' => 'bi-calendar-plus', 'action' => 'openEventForm'];
+    $createAction = ['label' => 'Registrar acontecimiento', 'icon' => 'bi-calendar-plus', 'action' => 'openEventForm', 'create' => true];
     $interactionAction = ['label' => 'Registrar interacción', 'icon' => 'bi-chat-heart', 'event' => 'interaction-editor', 'detail' => ['action' => 'openInteraction', 'id' => $relationship->id]];
     $createTaskAction = ['label' => 'Agregar tarea', 'icon' => 'bi-check2-square', 'event' => 'task-editor', 'detail' => ['action' => 'openContactForm', 'id' => $relationship->id, 'mode' => 'edit'], 'create' => true];
 @endphp
