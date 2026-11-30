@@ -57,7 +57,7 @@
             @php
                 $subtaskProgress = $task->subtask_progress;
             @endphp
-            <div class="md-list-item task-row {{ $task->completed ? 'md-list-item--completed' : '' }}" wire:key="task-row-{{ $task->id }}">
+            <div class="md-list-item task-row {{ $task->completed ? 'md-list-item--completed' : '' }}" data-optimistic-row wire:key="task-row-{{ $task->id }}">
                 <button x-on:click.stop="$dispatch('task-editor', {action: 'openForm', id: '{{ $task->id }}'})" class="md-task-open-button w-100" aria-label="Abrir tarea: {{ $task->title }}">
                     <span class="d-flex align-items-center gap-2">
                         <span class="md-list-item-headline {{ $task->completed ? '' : 'fw-medium' }}">
@@ -97,7 +97,7 @@
                     <x-ui.row-actions :label="'Más acciones de '.$task->title">
                         <x-slot:primary wire:click.stop="advanceStatus('{{ $task->id }}')">{{ $this->advanceLabel($task) }}</x-slot:primary>
                         @unless ($task->completed)
-                            <x-ui.menu-item icon="bi-check2-circle" tone="success" wire:click="completeTask('{{ $task->id }}')" wire:loading.attr="disabled">Completar</x-ui.menu-item>
+                            <x-ui.menu-item icon="bi-check2-circle" tone="success" wire:click="completeTask('{{ $task->id }}')" x-optimistic-done="md-list-item--completed" wire:loading.attr="disabled">Completar</x-ui.menu-item>
                             <x-ui.menu-item icon="bi-calendar-event" wire:click="moveToDay('{{ $task->id }}', 0)" wire:loading.attr="disabled">Mover para hoy</x-ui.menu-item>
                             <x-ui.menu-item icon="bi-calendar-plus" wire:click="moveToDay('{{ $task->id }}', 1)" wire:loading.attr="disabled">Mover para mañana</x-ui.menu-item>
                             @unless ($task->schedule_locked)

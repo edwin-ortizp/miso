@@ -1,4 +1,4 @@
-import { optimisticSnackbar, rememberOptimistic } from './optimistic.js';
+import { markOptimisticDone, optimisticSnackbar, rememberOptimistic } from './optimistic.js';
 
 /**
  * Respuesta inmediata al tocar.
@@ -35,6 +35,13 @@ export function registerFeedback(Alpine) {
             el.classList.toggle('is-optimistic-off', pressed);
 
             haptic();
+        }, { capture: true });
+    });
+
+    // «Completar» desde un menú: la fila se ve hecha antes de la respuesta.
+    Alpine.directive('optimistic-done', (el, { expression }) => {
+        el.addEventListener('click', () => {
+            if (markOptimisticDone(el, expression || 'is-done')) haptic();
         }, { capture: true });
     });
 

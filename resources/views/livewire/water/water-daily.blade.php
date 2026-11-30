@@ -137,7 +137,7 @@
                 <x-ui.filter-bar label="Bebidas habituales">
                     <x-slot:chips>
                         @foreach ($quickDrinks as $type)
-                            <x-ui.chip variant="suggestion" wire:click="quickAdd('{{ $type->id }}', 250)" wire:key="quick-{{ $type->id }}">
+                            <x-ui.chip variant="suggestion" wire:click="quickAdd('{{ $type->id }}', 250)" x-haptic wire:loading.attr="aria-busy" wire:target="quickAdd('{{ $type->id }}', 250)" wire:key="quick-{{ $type->id }}">
                                 {{ $type->icon ?? '💧' }} {{ $type->name }} (250 ml)
                             </x-ui.chip>
                         @endforeach

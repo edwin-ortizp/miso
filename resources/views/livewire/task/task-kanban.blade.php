@@ -25,7 +25,7 @@
                         @forelse ($column['tasks'] as $task)
                             <div class="md-card-elevated task-kanban-card mb-2 {{ $task->completed ? 'md-list-item--completed' : '' }}" style="padding: 8px 12px;" wire:key="kanban-{{ $groupBy }}-{{ $key }}-{{ $task->id }}">
                                 <div class="d-flex align-items-start gap-2">
-                                    <button wire:click="toggleComplete('{{ $task->id }}')" wire:loading.attr="disabled" aria-label="{{ $task->completed ? 'Reabrir tarea: ' : 'Completar tarea: ' }}{{ $task->title }}" aria-pressed="{{ $task->completed ? 'true' : 'false' }}" class="md-list-checkbox {{ $task->completed ? 'checked' : '' }}" style="width: 20px; height: 20px; margin-top: 2px;">
+                                    <button wire:click="toggleComplete('{{ $task->id }}')" wire:loading.attr="disabled" x-optimistic-toggle aria-label="{{ $task->completed ? 'Reabrir tarea: ' : 'Completar tarea: ' }}{{ $task->title }}" aria-pressed="{{ $task->completed ? 'true' : 'false' }}" class="md-list-checkbox {{ $task->completed ? 'checked' : '' }}" style="width: 20px; height: 20px; margin-top: 2px;">
                                         @if ($task->completed)
                                             <i class="bi bi-check" style="font-size: 0.7rem;"></i>
                                         @endif

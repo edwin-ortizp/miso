@@ -268,7 +268,7 @@
                                     ? 'Completada '.$pending->completed_at?->translatedFormat('j M')
                                     : ($pendingDate ? ($pendingDate->isToday() ? 'Para hoy' : $pendingDate->translatedFormat('D j M')) : 'Sin fecha');
                             @endphp
-                            <li class="health-pending {{ $pending->completed ? 'is-done' : '' }}" wire:key="health-pending-{{ $pending->id }}">
+                            <li class="health-pending {{ $pending->completed ? 'is-done' : '' }}" data-optimistic-row wire:key="health-pending-{{ $pending->id }}">
                                 <i class="bi {{ $pending->completed ? 'bi-check-circle-fill' : 'bi-circle' }} health-pending__status" aria-hidden="true"></i>
                                 <div class="health-pending__body">
                                     <x-ui.task-code :code="$pending->code" /> <strong>{{ $pending->title }}</strong>
@@ -281,7 +281,7 @@
                                     @if ($pending->completed)
                                         <x-ui.menu-item icon="bi-arrow-counterclockwise" wire:click="reopenTask('{{ $pending->id }}')">Marcar como pendiente</x-ui.menu-item>
                                     @else
-                                        <x-ui.menu-item icon="bi-check2-circle" wire:click="completeTask('{{ $pending->id }}')">Marcar como completado</x-ui.menu-item>
+                                        <x-ui.menu-item icon="bi-check2-circle" wire:click="completeTask('{{ $pending->id }}')" x-optimistic-done>Marcar como completado</x-ui.menu-item>
                                         <x-ui.menu-item icon="bi-calendar-event" x-on:click="$dispatch('health-editor', {action: 'openRescheduleTask', id: '{{ $pending->id }}'})">Reprogramar</x-ui.menu-item>
                                     @endif
                                     <x-ui.menu-divider />

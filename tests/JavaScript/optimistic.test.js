@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     OPTIMISTIC_ERROR,
+    markOptimisticDone,
     optimisticSnackbar,
     registerOptimisticFailures,
     rememberOptimistic,
@@ -128,4 +129,15 @@ test('snackbar retry runs once and closes', () => {
     bar.retry();
     assert.equal(runs, 1);
     assert.equal(bar.open, false);
+});
+
+test('menu completion marks the row and a failure unmarks it', () => {
+    const classes = new Set();
+    const row = { classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) } };
+    const el = { ...control(), closest: (selector) => (selector === '[data-optimistic-row]' ? row : el) };
+    assert.equal(markOptimisticDone(el, 'is-done'), true);
+    assert.equal(classes.has('is-done'), true);
+    assert.equal(markOptimisticDone(el, 'is-done'), false, 'an already done row is left alone');
+    assert.equal(revertOptimistic(el), true);
+    assert.equal(classes.has('is-done'), false);
 });

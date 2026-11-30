@@ -112,6 +112,9 @@
 .wall-habits, .wall-quick { display: flex; gap: 6px; flex-wrap: wrap; margin-block: 10px; }
 .wall-habit { height: auto; text-align: left; min-height: 44px; padding: 6px 10px; }
 .wall-row.is-done, .wall-habit.is-done, .wall-sheet-row.is-done, .wall-pin.is-done { text-decoration: line-through; }
+/* CHG-195: el toque se ve antes de que el servidor responda. */
+.wall-habit.is-optimistic-on { text-decoration: line-through; }
+.wall-habit.is-optimistic-off { text-decoration: none; }
 .wall-muted { color: var(--md-sys-color-on-surface-variant); font-size: .8rem; margin-block: 8px 0; }
 .wall-emoji { font-size: 1.5rem; min-width: 44px; }
 .wall-trend { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }

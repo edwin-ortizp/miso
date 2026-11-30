@@ -8,7 +8,7 @@
  */
 
 export const OPTIMISTIC_ERROR = 'No se guardó. Revisa tu conexión.';
-export const OPTIMISTIC_SELECTOR = '[x-optimistic-toggle]';
+export const OPTIMISTIC_SELECTOR = '[x-optimistic-toggle], [x-optimistic-done]';
 
 /** Guarda el estado real antes de adelantar el cambio. */
 export function rememberOptimistic(el) {
@@ -17,8 +17,25 @@ export function rememberOptimistic(el) {
     }
 }
 
+/**
+ * Marca como hecha la fila del control (`[data-optimistic-row]`) con la clase
+ * indicada; sirve para acciones de menú como «Completar».
+ */
+export function markOptimisticDone(el, className) {
+    const row = el.closest('[data-optimistic-row]');
+    if (!row || row.classList.contains(className)) return false;
+    row.classList.add(className);
+    el.dataset.optimisticDone = className;
+    return true;
+}
+
 /** Devuelve el control al estado que tenía antes del toque. */
 export function revertOptimistic(el) {
+    if ('optimisticDone' in el.dataset) {
+        el.closest('[data-optimistic-row]')?.classList.remove(el.dataset.optimisticDone);
+        delete el.dataset.optimisticDone;
+        return true;
+    }
     if (!('optimisticPrevious' in el.dataset)) return false;
     const previous = el.dataset.optimisticPrevious;
     delete el.dataset.optimisticPrevious;
@@ -31,6 +48,7 @@ export function revertOptimistic(el) {
 /** El servidor confirmó: el siguiente toque parte del estado nuevo. */
 export function settleOptimistic(el) {
     delete el.dataset.optimisticPrevious;
+    delete el.dataset.optimisticDone;
 }
 
 /**
