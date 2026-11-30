@@ -121,6 +121,9 @@ Tarde · 1 de 11 tareas hechas
 
   En escritorio el vistazo queda oculto y el resumen visible. `DayGlance::today()` coincide con `fromPanel()` en todos los totales. Pasan `npm run test:js` (61/61), `npm run build`, `view:cache`, `php -l` y `git diff --check`.
 - Hallazgo previo, no de este cambio: a 320 px `.home-chip` (registro rápido) desborda a lo ancho en las tarjetas de Mi día.
+- 2026-11-30, a pedido del usuario: letra más pequeña para ver más. La tipografía baja un escalón (filas de .7rem a .72rem, mínimo .65rem) y se compactan las alturas: agenda de 22 px, prioridades de 36 px, chips de 34 px y pastillas de 40 px (32/30 px en modo compacto). También se corrige `font: inherit` en enlaces y botones del vistazo, que anulaba los tamaños de cada clase; ahora va con `:where()` y especificidad cero.
+
+  Filas visibles (agenda/prioridades): 390×844 pasa de 5/3 a 7/4; 360×740, de 4/2 a 6/4; 320×640, de 3/1 a 4/3. Sigue cabiendo entre las barras, el FAB no tapa bloques y axe no reporta violaciones en claro, oscuro y noche.
 - NO ejecutado aquí, porque el contenedor no tiene PHP 8.4 nativo: PHPUnit (`DayGlance|HomeDashboard|WallPanel|DashboardQueryBudget|DayTaskPriority`) y `npx playwright test -c tests/Browser/panel.config.js`. Hay que correrlos antes de cerrar este CHG y CHG-189.
 
 ## 9. Preguntas abiertas, decisiones e historial
@@ -128,3 +131,5 @@ Tarde · 1 de 11 tareas hechas
 - 2026-11-29 — Aprobado por el usuario (Compuerta 2)
 - 2026-11-29 — Movido a in-progress/ (En desarrollo)
 - 2026-11-29 — Implementación terminada → En verificación
+- 2026-11-30 — Reabierto: Letra más pequeña para ver más filas en el vistazo
+- 2026-11-30 — Implementación terminada → En verificación
