@@ -124,6 +124,10 @@ class GoalIndex extends Component
         return (string) $goal->id;
     }
 
+    /** El editor guardó: la lista y los contadores se vuelven a leer (CHG-195). */
+    #[\Livewire\Attributes\On(GoalEditor::CHANGED_EVENT)]
+    public function goalRecordsChanged(): void {}
+
     public function updateStatus(string $id, string $status)
     {
         Goal::findOrFail($id)->update(['status' => $status]);

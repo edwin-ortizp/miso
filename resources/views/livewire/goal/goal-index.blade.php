@@ -7,7 +7,7 @@
     );
 
     $statusLabels = ['active' => 'Activos', 'completed' => 'Completados', 'abandoned' => 'Abandonados', 'all' => 'Todos'];
-    $createAction = ['label' => 'Agregar objetivo', 'icon' => 'bi-flag', 'action' => 'openForm'];
+    $createAction = ['label' => 'Agregar objetivo', 'icon' => 'bi-flag', 'event' => 'goal-editor', 'detail' => ['action' => 'openForm']];
 @endphp
 
 <x-module-shell module="goals">
@@ -74,7 +74,7 @@
 
                         <x-slot:trailing>
                             <x-ui.row-actions :label="'Más acciones de '.$goal->title">
-                                <x-slot:primary wire:click="openForm('{{ $goal->id }}')">Editar</x-slot:primary>
+                                <x-slot:primary x-on:click="$dispatch('goal-editor', {action: 'openForm', id: '{{ $goal->id }}'})">Editar</x-slot:primary>
                                 @if ($goal->status === 'active')
                                     <x-ui.menu-item icon="bi-check-circle" wire:click="updateStatus('{{ $goal->id }}', 'completed')">Completar</x-ui.menu-item>
                                     <x-ui.menu-item icon="bi-x-circle" wire:click="updateStatus('{{ $goal->id }}', 'abandoned')">Abandonar</x-ui.menu-item>
@@ -102,7 +102,8 @@
         @endif
     </x-ui.management-card>
 
-    @include('livewire.goal.goal-dialog')
+    {{-- CHG-195: el formulario es un componente aparte; abrir y cerrar no llaman al servidor. --}}
+    <livewire:goal.goal-editor wire:key="goal-editor" />
     {{-- CHG-063: panel lateral con el guardián (solo si hay guardián; si no, el módulo se ve como antes). --}}
     @if (\App\Livewire\Game\GuardianCard::visibleFor((int) auth()->id(), 'goals'))
         <x-slot:rail>

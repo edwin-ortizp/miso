@@ -1,4 +1,7 @@
-    <x-ui.form-dialog :open="$showForm" close="closeForm" submit-action="save" id="goal-dialog"
+    {{-- CHG-195: con $dialogState el diálogo abre y cierra en el navegador (GoalEditor). --}}
+    @php($goalTitleExpression = isset($dialogState) ? "\$wire.editingId ? 'Editar objetivo' : 'Agregar objetivo'" : null)
+    <x-ui.form-dialog :open="$showForm" :state="$dialogState ?? null" close="closeForm" submit-action="save" id="goal-dialog"
+                      :title-expression="$goalTitleExpression"
                       :title="$editingId ? 'Editar objetivo' : 'Agregar objetivo'" icon="bi-flag"
                       :submit="$editingId ? 'Actualizar' : 'Guardar'"
                       :sections="[
