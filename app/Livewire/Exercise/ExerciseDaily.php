@@ -14,6 +14,7 @@ use Livewire\Component;
 use App\Livewire\Concerns\WithDefaultDateFilter;
 use App\Livewire\Concerns\WithManagementCard;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -195,11 +196,15 @@ class ExerciseDaily extends Component
             return ['ok' => false, 'message' => 'No encontré ese ejercicio.'];
         }
 
-        $this->openForm();
-        $this->exerciseTypeId = $type->id;
+        // CHG-195: el formulario vive en ExerciseEditor.
+        $this->dispatch('exercise-editor', action: 'openWithType', id: $type->id, prefill: ['selectedDate' => $this->selectedDate]);
 
         return ['ok' => true, 'pending' => true];
     }
+
+    /** El editor guardó: la lista, los totales y el calendario se vuelven a leer. */
+    #[On(ExerciseEditor::CHANGED_EVENT)]
+    public function exerciseRecordsChanged(): void {}
 
     /** Atajo explícito de minutos en el chat del compañero. */
     public function quickAdd(string $exerciseTypeId, int $minutes = 30): array

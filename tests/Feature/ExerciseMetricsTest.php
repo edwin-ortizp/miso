@@ -20,7 +20,7 @@ class ExerciseMetricsTest extends TestCase
         $this->actingAs(User::factory()->create());
         $type = ExerciseType::create(['name' => 'Flexiones', 'calories_per_hour' => 350]);
 
-        Livewire::test(ExerciseDaily::class)
+        Livewire::test(\App\Livewire\Exercise\ExerciseEditor::class)
             ->call('openQuickExercise', $type->id)
             ->assertSee('Repeticiones totales')
             ->set('total_reps', 30)
@@ -32,7 +32,7 @@ class ExerciseMetricsTest extends TestCase
         $this->assertNull($log->duration);
         $this->assertNull($log->calories);
 
-        Livewire::test(ExerciseDaily::class)
+        Livewire::test(\App\Livewire\Exercise\ExerciseEditor::class)
             ->call('openForm', $log->id)
             ->call('setSeriesMode', true)
             ->set('sets', 3)
@@ -80,7 +80,7 @@ class ExerciseMetricsTest extends TestCase
             'calories' => 60,
         ]);
 
-        Livewire::test(ExerciseDaily::class)
+        Livewire::test(\App\Livewire\Exercise\ExerciseEditor::class)
             ->call('openForm', $log->id)
             ->assertSee('Peso usado (kg)')
             ->set('notes', 'Sesión anterior')

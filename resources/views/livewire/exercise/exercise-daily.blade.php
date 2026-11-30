@@ -4,7 +4,7 @@
     $logsState = $logs->count() > 0
         ? DataState::CONTENT
         : ($totalLogs > 0 && (count($activeFilters) > 0 || trim($search) !== '') ? DataState::FILTERED_EMPTY : DataState::EMPTY);
-    $createAction = ['label' => 'Registrar ejercicio', 'icon' => 'bi-plus-lg', 'action' => 'openForm'];
+    $createAction = ['label' => 'Registrar ejercicio', 'icon' => 'bi-plus-lg', 'event' => 'exercise-editor', 'detail' => ['action' => 'openForm', 'prefill' => ['selectedDate' => $selectedDate]]];
 @endphp
 
 <x-module-shell module="exercise">
@@ -92,7 +92,7 @@
                             <td class="md-table__nowrap">{{ $log->calories !== null ? number_format($log->calories, 0, ',', '.').' kcal'.(in_array($log->calories_source, ['catalog_rate', 'speed_met'], true) ? ' estimadas' : '') : '—' }}</td>
                             <td class="md-table__actions">
                                 <x-ui.row-actions :label="'Más acciones del registro de '.$typeName">
-                                    <x-slot:primary wire:click="openForm('{{ $log->id }}')">Editar</x-slot:primary>
+                                    <x-slot:primary x-on:click="$dispatch('exercise-editor', {action: 'openForm', id: '{{ $log->id }}', prefill: {selectedDate: '{{ $selectedDate }}'}})">Editar</x-slot:primary>
                                     <x-ui.menu-divider />
                                     <x-ui.menu-item icon="bi-trash" tone="danger" wire:click="delete('{{ $log->id }}')"
                                                     wire:confirm="El registro de actividad se elimina de forma permanente.">Eliminar</x-ui.menu-item>
@@ -153,28 +153,6 @@
         </x-context-widget>
     </x-slot:rail>
 
-    <x-ui.form-dialog :open="$showForm" close="closeForm" submit-action="save" id="exercise-dialog"
-                      :title="$editingId ? 'Editar ejercicio' : 'Registrar ejercicio'" icon="bi-activity"
-                      :submit="$editingId ? 'Actualizar' : 'Registrar'">
-        @if ($showForm)
-            <div class="d-flex flex-column gap-3">
-                <x-ui.combobox name="exerciseTypeId" label="Tipo de ejercicio" placeholder="Buscar ejercicio"
-                               :options="$exerciseTypes->mapWithKeys(fn ($type) => [$type->id => ($type->icon ?? '🏃').' '.$type->name])->all()"
-                               wire:model.live="exerciseTypeId" />
-                @if ($exerciseProfile)
-                    @include('livewire.exercise.partials.metrics-fields', [
-                        'profile' => $exerciseProfile,
-                        'prefix' => '',
-                        'values' => ['duration' => $duration, 'distance' => $distance, 'sets' => $sets, 'reps' => $reps],
-                        'seriesMode' => $seriesMode,
-                        'seriesAction' => 'setSeriesMode',
-                        'preservedFields' => $editingId ? array_keys(array_filter([
-                            'distance' => $distance, 'duration' => $duration, 'weight' => $weight, 'steps' => $steps,
-                            'total_reps' => $total_reps, 'calories' => $calories, 'notes' => $notes,
-                        ], fn ($value) => $value !== null && $value !== '')) : [],
-                    ])
-                @endif
-            </div>
-        @endif
-    </x-ui.form-dialog>
+    {{-- CHG-195: el formulario es un componente aparte; abrir y cerrar no llaman al servidor. --}}
+    <livewire:exercise.exercise-editor :selected-date="$selectedDate" wire:key="exercise-editor" />
 </x-module-shell>
