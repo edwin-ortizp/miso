@@ -195,6 +195,7 @@ _Última actualización: 2026-11-30_
 | CHG-189 | M | Panel de pared de un vistazo en el celular | in-progress | En verificación | 4/4 |
 | CHG-190 | M | El vistazo como Inicio en el celular | in-progress | En verificación | 4/4 |
 | CHG-191 | S | Filas de Relaciones con el patrón de Tareas | in-progress | En verificación | 1/1 |
+| CHG-192 | M | Historial de interacciones como centro de Relaciones | to-do | Borrador | 0/0 |
 <!-- team:table:end -->
 
 ## Prioridades y dependencias
