@@ -205,6 +205,10 @@
                     @if ($method->is_primary)
                         <span class="md-chip-tonal md-chip-tonal--success">Principal</span>
                     @endif
+                    @foreach ($method->quickActions() as $quick)
+                        <x-ui.icon-action :icon="$quick['icon']" :label="$quick['label'].' a '.$relationship->full_name" :href="$quick['href']"
+                                          :target="$quick['external'] ? '_blank' : null" :rel="$quick['external'] ? 'noopener noreferrer' : null" />
+                    @endforeach
                 </div>
             @empty
                 <p class="md-body-small mb-0">Sin medios de contacto registrados.</p>

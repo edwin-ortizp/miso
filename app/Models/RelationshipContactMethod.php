@@ -87,6 +87,59 @@ class RelationshipContactMethod extends Model
         return self::TYPES[$this->type] ?? self::TYPES['other'];
     }
 
+    /**
+     * Acciones rápidas de un medio de contacto (CHG-201): un teléfono se puede llamar
+     * o abrir en WhatsApp; un correo, escribir.
+     *
+     * @return array<int, array{label: string, icon: string, href: string, external: bool}>
+     */
+    public function quickActions(): array
+    {
+        return match ($this->type) {
+            'phone', 'whatsapp' => array_values(array_filter([
+                ($tel = $this->telValue()) ? ['label' => 'Llamar', 'icon' => 'bi-telephone', 'href' => 'tel:'.$tel, 'external' => false] : null,
+                ($wa = $this->whatsAppNumber()) ? ['label' => 'Abrir en WhatsApp', 'icon' => 'bi-whatsapp', 'href' => 'https://wa.me/'.$wa, 'external' => true] : null,
+            ])),
+            'email' => filter_var($this->value, FILTER_VALIDATE_EMAIL)
+                ? [['label' => 'Escribir correo', 'icon' => 'bi-envelope', 'href' => 'mailto:'.$this->value, 'external' => false]]
+                : [],
+            default => [],
+        };
+    }
+
+    /** Número para tel: conserva el «+» internacional y descarta el formato. */
+    private function telValue(): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $this->value);
+        if (strlen($digits) < 7) {
+            return null;
+        }
+
+        return (str_starts_with(trim((string) $this->value), '+') ? '+' : '').$digits;
+    }
+
+    /**
+     * Número en formato internacional para wa.me. Un celular colombiano de 10 dígitos
+     * (empieza por 3) recibe el indicativo 57; un número con «+» o «00» se usa tal cual.
+     */
+    private function whatsAppNumber(): ?string
+    {
+        $raw = trim((string) $this->value);
+        $digits = preg_replace('/\D+/', '', $raw);
+
+        if (str_starts_with($raw, '+')) {
+            return strlen($digits) >= 8 ? $digits : null;
+        }
+        if (str_starts_with($digits, '00')) {
+            return strlen($digits) >= 10 ? substr($digits, 2) : null;
+        }
+        if (strlen($digits) === 10 && str_starts_with($digits, '3')) {
+            return '57'.$digits;
+        }
+
+        return strlen($digits) >= 11 ? $digits : null;
+    }
+
     public function icon(): string
     {
         return self::ICONS[$this->type] ?? self::ICONS['other'];
