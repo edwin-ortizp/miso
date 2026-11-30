@@ -66,4 +66,36 @@ class RelationshipTrendsTest extends TestCase
         $this->assertNull($trends['intimacy']);
         $this->get(route('relationships.trends', $friend))->assertOk()->assertSee('Tendencias')->assertDontSee('Intimidad');
     }
+
+    /** CHG-194 */
+    public function test_tracker_cards_show_since_every_and_last_30_days(): void
+    {
+        $person = Relationship::create(['full_name' => 'Alison Pino', 'category' => 'pareja']);
+        foreach (['2026-11-02', '2026-11-06', '2026-11-10', '2026-11-14'] as $day) {
+            RelationshipInteractions::record($person, 'met', date: $day);
+        }
+        RelationshipInteractions::record($person, 'call', date: '2026-11-29');
+
+        $cards = collect(RelationshipTrends::for($person, 12)['cards'])->keyBy('key');
+
+        $this->assertSame(['lastDays' => 16, 'avgGap' => 4.0, 'last30' => 4, 'stretched' => true],
+            collect($cards['met'])->only(['lastDays', 'avgGap', 'last30', 'stretched'])->all());
+        $this->assertSame(1, $cards['call']['lastDays']);
+        $this->assertFalse($cards['call']['stretched']);
+        $this->assertNull($cards['intimacy']['lastDays']);
+        $this->assertSame(['met'], array_column(RelationshipTrends::for($person, 12)['gapSeries'], 'key'));
+    }
+
+    public function test_tapping_a_card_opens_the_dialog_with_that_type(): void
+    {
+        $person = Relationship::create(['full_name' => 'Angie Ortiz', 'category' => 'amigo']);
+
+        \Livewire\Livewire::test(\App\Livewire\Relationship\RelationshipTrends::class, ['relationship' => $person->id])
+            ->assertSee('Aún sin registrar')
+            ->assertDontSee('Intimidad')
+            ->call('openInteraction', $person->id, 'call')
+            ->assertSet('interactionType', 'call')
+            ->call('openInteraction', $person->id, 'intimacy')
+            ->assertSet('interactionType', 'message');
+    }
 }

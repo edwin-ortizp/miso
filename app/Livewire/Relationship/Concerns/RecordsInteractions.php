@@ -28,14 +28,14 @@ trait RecordsInteractions
     /** @var array{id: string, name: string}|null */
     public ?array $lastInteraction = null;
 
-    public function openInteraction(string $id): void
+    public function openInteraction(string $id, string $type = 'message'): void
     {
         $person = Relationship::findOrFail($id);
         $this->resetValidation();
         $this->interactionPersonId = $person->id;
         $this->editingInteractionId = null;
         $this->interactionDate = today()->toDateString();
-        $this->interactionType = 'message';
+        $this->interactionType = isset(RelationshipInteractions::typesFor($person)[$type]) ? $type : 'message';
         $this->interactionMood = '';
         $this->interactionNote = '';
         $this->showInteractionForm = true;

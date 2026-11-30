@@ -91,6 +91,56 @@ final class RelationshipTrends
             }
         }
 
+        // CHG-194: tarjetas al estilo de un rastreador: hace cuánto, cada cuánto y cuántas en 30 días.
+        $allDays = $person->relationshipEvents()->whereNotNull('interaction_type')->where('is_archived', false)
+            ->whereDate('starts_on', '<=', $today->toDateString())
+            ->get(['interaction_type', 'starts_on'])
+            ->groupBy('interaction_type')
+            ->map(fn ($rows) => $rows->map(fn ($e) => $e->starts_on->toDateString())->unique()->sort()->values());
+        $cards = [];
+        $gapLines = [];
+        foreach ($types as $type => $label) {
+            $days = $allDays[$type] ?? collect();
+            $inRange = $days->filter(fn ($d) => $d >= $start->toDateString())->values();
+            $gaps = [];
+            $gapByWeek = [];
+            foreach ($inRange as $i => $day) {
+                $previous = $i > 0 ? $inRange[$i - 1] : $days->filter(fn ($d) => $d < $day)->last();
+                if ($previous) {
+                    $gap = (int) Carbon::parse($previous)->diffInDays(Carbon::parse($day));
+                    $gaps[] = $gap;
+                    $gapByWeek[$weekOf($day)][] = $gap;
+                }
+            }
+            $avgGap = $gaps ? round(array_sum($gaps) / count($gaps), 1) : null;
+            $lastDays = $days->isNotEmpty() ? (int) Carbon::parse($days->last())->diffInDays($today) : null;
+            $cards[] = [
+                'key' => $type,
+                'label' => $label,
+                'icon' => RelationshipInteractions::ICONS[$type],
+                'lastDays' => $lastDays,
+                'avgGap' => $avgGap,
+                'last30' => $days->filter(fn ($d) => $d > $today->copy()->subDays(30)->toDateString())->count(),
+                'stretched' => $avgGap !== null && $lastDays !== null && $avgGap >= 1 && $lastDays > max(2, $avgGap * 1.5),
+            ];
+            $gapLines[$type] = array_map(fn (string $k) => isset($gapByWeek[$k]) ? round(array_sum($gapByWeek[$k]) / count($gapByWeek[$k]), 1) : null, $keys);
+        }
+        $gapKeys = array_values(array_intersect(isset($types['intimacy']) ? ['met', 'intimacy'] : ['met', 'call'], array_keys($types)));
+        $gapSeries = [];
+        foreach ($gapKeys as $type) {
+            $line = $gapLines[$type];
+            if ($weeks >= 26) {
+                $line = array_map(function (int $i) use ($line) {
+                    $window = array_values(array_filter(array_slice($line, max(0, $i - 3), min(4, $i + 1)), fn ($v) => $v !== null));
+
+                    return $window ? round(array_sum($window) / count($window), 1) : null;
+                }, array_keys($line));
+            }
+            if (array_filter($line, fn ($v) => $v !== null)) {
+                $gapSeries[] = ['key' => $type, 'name' => $types[$type], 'data' => $line];
+            }
+        }
+
         $total = $events->count() + $visits->count();
         $seen = $events->whereIn('interaction_type', RelationshipInteractions::IN_PERSON)->count() + $visits->count();
 
@@ -101,6 +151,8 @@ final class RelationshipTrends
             'moodLine' => $moodLine,
             'smoothed' => $smoothed,
             'moodByType' => $byType,
+            'cards' => $cards,
+            'gapSeries' => $gapSeries,
             'total' => $total,
             'seen' => $seen,
             'moodAverage' => $moods->isNotEmpty() ? round($moods->avg('value'), 1) : null,

@@ -11,14 +11,32 @@
     </x-slot:actions>
 
     <div class="relationship-trends">
-        {{-- Registro en un toque: lo más frecuente no debería pedir un formulario. --}}
-        <section class="md-card-outlined relationship-trends__quick" aria-labelledby="trends-quick-title">
-            <h2 id="trends-quick-title" class="md-title-small mb-2">Registrar en un toque</h2>
-            <div class="md-chip-rail" role="group" aria-label="Tipos de interacción">
-                @foreach ($types as $key => $label)
-                    <x-ui.chip variant="assist" :icon="$typeIcons[$key]" wire:click="quickContact('{{ $relationship->id }}', '{{ $key }}')" wire:key="quick-{{ $key }}">{{ $label }}</x-ui.chip>
+        {{-- CHG-194: una tarjeta por tipo, como los rastreadores de Track & Graph: hace cuánto, cada cuánto y + en un toque. --}}
+        <section aria-labelledby="trends-cards-title">
+            <h2 id="trends-cards-title" class="md-visually-hidden">Seguimiento por tipo de interacción</h2>
+            <ul class="relationship-trends__cards">
+                @foreach ($trends['cards'] as $card)
+                    @php
+                        $since = match (true) {
+                            $card['lastDays'] === null => 'Aún sin registrar',
+                            $card['lastDays'] === 0 => 'Hoy',
+                            $card['lastDays'] === 1 => 'Ayer',
+                            default => 'Hace '.$card['lastDays'].' días',
+                        };
+                        $every = $card['avgGap'] !== null ? 'Cada '.($card['avgGap'] < 1.5 ? 'día' : number_format($card['avgGap'], $card['avgGap'] < 10 && fmod($card['avgGap'], 1) !== 0.0 ? 1 : 0, ',', '').' días') : null;
+                    @endphp
+                    <li @class(['relationship-tracker', 'relationship-tracker--stretched' => $card['stretched']]) wire:key="tracker-{{ $card['key'] }}">
+                        <button type="button" class="relationship-tracker__open" wire:click="openInteraction('{{ $relationship->id }}', '{{ $card['key'] }}')"
+                                aria-label="Registrar {{ mb_strtolower($card['label']) }} con detalle. {{ $since }}{{ $every ? '. '.$every : '' }}. {{ $card['last30'] }} en los últimos 30 días{{ $card['stretched'] ? '. Más tiempo de lo habitual' : '' }}">
+                            <span class="relationship-tracker__name"><i class="bi {{ $card['icon'] }}" aria-hidden="true"></i> {{ $card['label'] }}</span>
+                            <span class="relationship-tracker__since">{{ $since }}</span>
+                            <span class="relationship-tracker__stats">@if ($every){{ $every }}<br>@endif{{ $card['last30'] }} en los últimos 30 días</span>
+                        </button>
+                        <x-ui.icon-action icon="bi-plus-lg" class="relationship-tracker__add" :label="'Registrar '.mb_strtolower($card['label']).' ahora'"
+                                          wire:click="quickContact('{{ $relationship->id }}', '{{ $card['key'] }}')" />
+                    </li>
                 @endforeach
-            </div>
+            </ul>
         </section>
 
         <div class="md-chip-rail" role="group" aria-label="Periodo">
@@ -63,6 +81,16 @@
                     <p class="md-visually-hidden">Ánimo de 1 a 5{{ $trends['smoothed'] ? ', promedio de 4 semanas' : '' }}: {{ collect($trends['labels'])->zip($trends['moodLine'])->filter(fn ($p) => $p[1] !== null)->map(fn ($p) => $p[0].' '.number_format($p[1], 1, ',', ''))->implode('; ') }}.</p>
                 @endif
             </section>
+
+            @if ($trends['gapSeries'])
+                <section class="md-card-outlined relationship-trends__chart" aria-labelledby="trends-gaps">
+                    <h2 id="trends-gaps" class="md-title-small">Días entre veces{{ $trends['smoothed'] ? ' (promedio de 4 semanas)' : '' }}</h2>
+                    <div wire:ignore wire:key="chart-gaps-{{ $weeks }}-{{ md5(json_encode($trends['gapSeries'])) }}" class="relationship-trends__canvas"
+                         aria-hidden="true" inert
+                         data-relationship-chart='{{ $chart(['type' => 'line', 'categories' => $trends['labels'], 'series' => $trends['gapSeries']]) }}'></div>
+                    <p class="md-visually-hidden">Promedio de días entre veces en el periodo: {{ collect($trends['cards'])->whereIn('key', collect($trends['gapSeries'])->pluck('key'))->map(fn ($c) => $c['label'].' '.($c['avgGap'] !== null ? number_format($c['avgGap'], 1, ',', '') : 'sin datos'))->implode('; ') }}.</p>
+                </section>
+            @endif
 
             @if ($trends['moodByType'])
                 <section class="md-card-outlined relationship-trends__chart" aria-labelledby="trends-by-type">
