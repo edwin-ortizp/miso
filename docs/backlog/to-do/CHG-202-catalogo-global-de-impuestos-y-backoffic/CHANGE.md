@@ -19,12 +19,24 @@ Hoy no existen impuestos ni backoffice. Se crea un catálogo global, que no pert
   - campos nombre, código, descripción, país, tipo (porcentual|fijo), tarifa (%) o valor, moneda (solo fijos) y activo/inactivo;
   - listar, filtrar por país, crear, editar y activar/desactivar;
   - gate `admin` (`user.id === 1`).
+- Catálogo inicial de Colombia (viene cargado; el developer verifica los valores vigentes en la DIAN antes de implementar y anota la fuente en §8):
+  | Código | Nombre | Tipo | Valor | Activo |
+  |---|---|---|---|---|
+  | IVA19 | IVA general | Porcentual | 19 % | Sí |
+  | IVA5 | IVA reducido | Porcentual | 5 % | Sí |
+  | IVA0 | IVA exento / excluido | Porcentual | 0 % | Sí |
+  | INC8 | Impuesto nacional al consumo | Porcentual | 8 % | Sí |
+  | INCBOL | Impuesto a la bolsa plástica | Fijo por unidad | valor vigente del año, en COP | Sí |
+  | UPA | Impuesto a ultraprocesados comestibles | Porcentual | tarifa vigente (20 % desde 2025) | Sí |
+  | IBUA | Impuesto a bebidas ultraprocesadas azucaradas | Fijo por unidad | valor según contenido; se registra manualmente por línea | Sí |
+  Nota: el IBUA se cobra por cada 100 ml según el azúcar. En el modelo de fijo por unidad se carga con un valor de referencia, y en la línea se ajusta el valor real. Si se necesita cálculo por volumen, va en otro CHG.
 - No incluye: eliminar impuestos con uso (solo desactivar), impuestos compuestos ni impuestos sobre impuestos.
 - Criterios de aceptación:
   - Dado el usuario id 1, cuando entra a /admin/taxes, entonces ve el catálogo y puede crear un impuesto.
   - Dado otro usuario, cuando entra a /admin/taxes, entonces recibe 403 y no ve la entrada en el menú.
   - Dado un impuesto porcentual, cuando se guarda sin tarifa o con una tarifa fuera de 0–100, entonces se muestra un error en el campo.
   - Dado un impuesto fijo, cuando se guarda, entonces exige valor > 0 y moneda.
+  - Dado un despliegue nuevo o existente, cuando corren las migraciones, entonces el catálogo de Colombia queda cargado sin duplicados, y al ejecutarlas de nuevo no se pisan las ediciones del administrador.
   - Dado un impuesto inactivo, entonces no aparece en los selectores de producto ni de factura, pero sí en las facturas históricas.
 
 ## 3. UX/UI
@@ -74,7 +86,7 @@ D -->|Guardar| L
   - rutas `/admin/taxes` con middleware `can:admin` en `routes/web.php`;
   - `app/Livewire/Admin/TaxCatalog.php` y su vista;
   - entrada de menú condicionada a `@can('admin')`;
-  - factory y seeder con IVA 19 % y 5 % de CO e impuesto a la bolsa.
+  - factory y **migración de datos idempotente** (upsert por country_code+code, que corre en todos los entornos y no solo en el seed de desarrollo) con el catálogo inicial de Colombia (ver §2, "Catálogo inicial de Colombia").
 - Enfoque y patrones a seguir: los del CRUD de catálogos en Settings; validación en el servidor.
 - Riesgos y mitigación: hardcodear id 1 es frágil, por eso queda aislado en un solo gate para poder cambiarlo luego.
 - Qué NO tocar: compras y productos (otros CHG).
@@ -85,6 +97,7 @@ D -->|Guardar| L
 | Admin id 1 accede; otro usuario recibe 403 | Feature | PHP | tests/Feature/Admin/TaxCatalogTest.php |
 | Validación porcentual/fijo | Feature | PHP | TaxCatalogTest |
 | Scopes active/forCountry | Unit | PHP | tests/Unit/TaxTest.php |
+| Catálogo CO cargado, idempotente y sin pisar ediciones | Feature | PHP | tests/Feature/Admin/ColombiaTaxSeedTest.php |
 | Diálogo, foco y responsive | Browser | Playwright | tests/Browser/admin-taxes.spec.js |
 - Comando para verificar: `php artisan test --filter=Tax && npm run build && php artisan ui:conformance`
 - Regresión a vigilar: gates de log-viewer.
@@ -102,3 +115,4 @@ D -->|Guardar| L
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-01 — Creado en to-do/ (Borrador, nivel L)
 - 2026-12-01 — Decisión del usuario: administra el usuario con id 1.
+- 2026-12-01 — Decisión del usuario: el CHG trae precargados los impuestos de Colombia.
