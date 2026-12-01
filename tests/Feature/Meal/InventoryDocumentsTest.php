@@ -121,9 +121,7 @@ class InventoryDocumentsTest extends TestCase
         $this->assertSame('2.000', $detail['lines'][0]['balance_after']);
         $this->assertSame(route('meals.purchases.show', $purchase->id), $detail['document']['origin_url']);
         $original = $detail;
-        $input['operation_key'] = (string) Str::uuid();
-        $input['lines'] = $purchase->lines->take(31)->map(fn ($line) => ['id' => $line->id, 'shopping_item_id' => $line->shopping_item_id, 'packages' => 3])->all();
-        app(PurchaseRecorder::class)->save($input, $purchase->id);
+        app(PurchaseRecorder::class)->void($purchase->id);
         $current = $history->document($user->id, $header['id']);
         $this->assertSame($original['lines'], $current['lines']);
         $this->assertCount(1, $current['corrections']);

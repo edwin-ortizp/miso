@@ -50,3 +50,8 @@ Para sumar un catálogo con favoritos basta registrarlo en `config/catalog_picke
 - **Categorías con campos propios (`TaskCategory`, `MealCategory`, `PlanCategory`):** tienen color, prefijo, ícono o reasignación; solo comparten `x-ui.category-parent`.
 - **Ajustes con otro patrón:** `GameSettingsPage` y `SettingsPage` (grupos y un solo formulario), y las páginas de una sola sección (`HabitSettings`, `PomodoroSettings`, `NotificationSettings`).
 
+
+
+## Compras con impuestos (CHG-202 a CHG-205)
+
+Catálogo global `taxes` por país (gate `admin`), snapshot por línea en `purchase_line_taxes` y ciclo borrador → confirmada → anulada en `PurchaseRecorder`. El cálculo vive solo en `PurchaseTaxCalculator` (servidor); la pantalla recalcula vía Livewire para no duplicar reglas en JavaScript. Detalle en `docs/purchases.md`.

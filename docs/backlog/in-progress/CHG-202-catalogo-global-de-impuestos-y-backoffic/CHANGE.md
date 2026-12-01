@@ -1,5 +1,5 @@
 # CHG-202 · Catálogo global de impuestos y backoffice
-**Estado:** En desarrollo
+**Estado:** En verificación
 **Nivel:** L
 **Modelo sugerido:** razonamiento
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
@@ -107,11 +107,12 @@ D -->|Guardar| L
 - Docs a actualizar: docs/ARCHITECTURE.md (catálogos globales y gate admin), docs/PRODUCT.md (impuestos).
 
 ## 7. Tareas
-- [ ] T1 · El administrador gestiona impuestos por país — Resp: developer — Modelo: razonamiento — Archivos: migración, app/Models/Tax.php, AppServiceProvider, routes/web.php, app/Livewire/Admin/TaxCatalog.php — Hecho cuando: se cumplen los criterios de §2.
+- [x] T1 · El administrador gestiona impuestos por país — Resp: developer — Modelo: razonamiento — Archivos: migración, app/Models/Tax.php, AppServiceProvider, routes/web.php, app/Livewire/Admin/TaxCatalog.php — Hecho cuando: se cumplen los criterios de §2.
 - [ ] T2 · Verificar catálogo y acceso — Resp: qa-tester — Hecho cuando: pasan las pruebas de §5.
 - [ ] T3 · Documentar catálogo y gate admin — Resp: tech-writer — Hecho cuando: §6 actualizado.
 
 ## 8. Bitácora de implementación (developer)
+- 2026-12-01 — Catálogo `taxes`, gate `admin` (id 1), `/admin/taxes` (Livewire `Admin\TaxCatalog`), carga idempotente de Colombia (`ColombiaTaxCatalog`). Fuentes de valores 2026: Circular DIAN 000005/2025 (bolsa $73) y Resolución DIAN 0247/2025 (IBUA $40/$68 por 100 ml). Pruebas: `tests/Feature/Admin/TaxCatalogTest.php` (5).
 
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-01 — Creado en to-do/ (Borrador, nivel L)
@@ -119,3 +120,4 @@ D -->|Guardar| L
 - 2026-12-01 — Decisión del usuario: el CHG trae precargados los impuestos de Colombia.
 - 2026-12-01 — Aprobado por el usuario (Compuerta 2)
 - 2026-12-01 — Movido a in-progress/ (En desarrollo)
+- 2026-12-01 — Implementación terminada → En verificación

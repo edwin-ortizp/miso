@@ -29,7 +29,7 @@ class LifeTrackerPlanMcpTest extends TestCase
     {
         parent::setUp();
 
-        Country::create(['code' => 'CO', 'name' => 'Colombia']);
+        Country::updateOrCreate(['code' => 'CO'], ['name' => 'Colombia']);
         City::create(['id' => 3671916, 'country_code' => 'CO', 'name' => 'Popayán', 'normalized_name' => 'popayan']);
         City::create(['id' => 3688689, 'country_code' => 'CO', 'name' => 'Bogotá', 'normalized_name' => 'bogota']);
     }

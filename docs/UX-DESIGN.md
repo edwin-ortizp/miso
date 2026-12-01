@@ -23,4 +23,5 @@ Escenario | Título y ayuda
 FAB → Diálogo de nombre y momento
 ```
 
+- 2026-12-01 — Excepción a «crear = FAB + form-dialog»: la factura de compra se crea y edita en una pantalla dedicada con estructura de ticket (documento de N líneas), igual al detalle que se consulta después — CHG-205.
 - 2026-11-15 — Bienvenida guiada con contexto combinable, necesidad única y primer hábito diario; adaptar sugerencias sin restringirlas por ocupación — Propuesta y bocetos aprobados por Alex (CHG-116).

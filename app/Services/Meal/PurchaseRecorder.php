@@ -6,7 +6,9 @@ use App\Models\MealInventoryOperation;
 use App\Models\Purchase;
 use App\Models\ShoppingItem;
 use App\Models\ShoppingItemVariant;
+use App\Models\ShoppingItemPrice;
 use App\Models\Store;
+use App\Models\Tax;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -27,7 +29,17 @@ class PurchaseRecorder
         return ['stock_added' => $line->stock_added, 'price' => $line->price, 'purchase' => $purchase];
     }
 
-    public function save(array $input, ?string $purchaseId = null, bool $quick = false): Purchase
+    /** CHG-204: guarda (crea o edita) un borrador; no mueve inventario ni precios. */
+    public function saveDraft(array $input, ?string $purchaseId = null): Purchase
+    {
+        return $this->save($input, $purchaseId, false, true);
+    }
+
+    /**
+     * Crea o edita una compra. Con $draft queda en borrador (sin inventario ni precios);
+     * sin él se confirma de inmediato (compra rápida e historial). Una compra confirmada no se edita.
+     */
+    public function save(array $input, ?string $purchaseId = null, bool $quick = false, bool $draft = false): Purchase
     {
         $userId = auth()->id();
         abort_unless($userId, 401);
@@ -45,10 +57,14 @@ class PurchaseRecorder
             'lines.*.shopping_item_variant_id' => ['nullable', 'uuid'],
             'lines.*.packages' => ['required', 'numeric', 'decimal:0,6', 'gt:0', 'max:999999999'],
             'lines.*.unit_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'lines.*.unit_price_net' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
+            'lines.*.price_input' => ['nullable', 'in:net,gross'],
+            'lines.*.tax_ids' => ['nullable', 'array', 'max:20'],
+            'lines.*.tax_ids.*' => ['uuid'],
             'lines.*.ticket_text' => ['nullable', 'string', 'max:255'],
         ])->validate();
 
-        return DB::transaction(function () use ($data, $userId, $purchaseId, $quick) {
+        $result = DB::transaction(function () use ($data, $userId, $purchaseId, $quick, $draft) {
             User::whereKey($userId)->lockForUpdate()->firstOrFail();
             $fingerprintData = $data;
             if ($quick) {
@@ -65,6 +81,10 @@ class PurchaseRecorder
                 return $existing->load('lines.price', 'store');
             }
             $purchase = $purchaseId ? Purchase::where('user_id', $userId)->lockForUpdate()->findOrFail($purchaseId) : new Purchase;
+            if ($purchase->exists && ! $purchase->isDraft()) {
+                $this->invalid('purchase', 'Solo se pueden editar compras en borrador. Esta compra está '.mb_strtolower(Purchase::STATUS_LABELS[$purchase->status] ?? $purchase->status).'.');
+            }
+            $draft = $draft || $purchase->exists; // Editar un borrador lo deja en borrador; confirmar es otro paso.
             $old = $purchase->exists ? $purchase->lines()->get()->keyBy('id') : collect();
             $requestKey = ! $purchaseId ? 'purchase:create:'.$data['operation_key']
                 : (! empty($data['operation_key']) && $data['operation_key'] !== $purchase->operation_key
@@ -111,10 +131,16 @@ class PurchaseRecorder
                 if (! empty($row['shopping_item_variant_id']) && ! $variant) {
                     $this->invalid("lines.$index.shopping_item_variant_id", 'La variante no pertenece al producto.');
                 }
-                $price = isset($row['unit_price']) && $row['unit_price'] !== '' ? round((float) $row['unit_price'], 2) : null;
-                if ($price !== null && (! $store || ! $variant)) {
-                    $this->invalid("lines.$index.unit_price", 'El precio requiere tienda y variante.');
+                $byNet = ($row['price_input'] ?? null) === 'net';
+                $rawPrice = $byNet ? ($row['unit_price_net'] ?? null) : ($row['unit_price'] ?? null);
+                $price = isset($rawPrice) && $rawPrice !== '' ? round((float) $rawPrice, 2) : null;
+                if ($price !== null && ! $store) {
+                    $this->invalid("lines.$index.unit_price", 'El precio requiere tienda.');
                 }
+                $taxes = $this->lineTaxes($row['tax_ids'] ?? [], $store, $previous, "lines.$index.tax_ids");
+                $calc = $price === null ? null : ($byNet
+                    ? PurchaseTaxCalculator::fromNet($price, $taxes, (float) $row['packages'], $this->precision($store))
+                    : PurchaseTaxCalculator::fromGross($price, $taxes, (float) $row['packages'], $this->precision($store)));
                 $same = $previous && $previous->shopping_item_id === $item->id && $previous->shopping_item_variant_id === $variant?->id && (float) $previous->packages === (float) $row['packages'];
                 $snapshot = $same ? $previous->only(['product_name', 'variant_label', 'base_unit', 'content', 'stock_added']) : [
                     'product_name' => $item->name, 'variant_label' => $variant?->label($item->base_unit),
@@ -122,31 +148,36 @@ class PurchaseRecorder
                     'stock_added' => $variant?->isComparable() ? $variant->content * $row['packages'] : ($item->base_unit === 'unit' ? (float) $row['packages'] : 0),
                 ];
                 $snapshot['stock_added'] = round((float) $snapshot['stock_added'], 3);
-                $prepared->push(['previous' => $previous, 'attributes' => $snapshot + [
+                $prepared->push(['previous' => $previous, 'taxes' => $calc['taxes'] ?? array_map(fn ($tax) => $tax + ['unit_value' => 0, 'line_value' => 0], $taxes), 'attributes' => $snapshot + [
                     'user_id' => $userId, 'shopping_item_id' => $item->id, 'shopping_item_variant_id' => $variant?->id,
-                    'packages' => $row['packages'], 'unit_price' => $price, 'ticket_text' => $row['ticket_text'] ?? null,
+                    'packages' => $row['packages'], 'unit_price' => $calc['unit_gross'] ?? null, 'ticket_text' => $row['ticket_text'] ?? null,
+                    'unit_price_net' => $calc['unit_net'] ?? null, 'unit_price_gross' => $calc['unit_gross'] ?? null,
+                    'line_net' => $calc['line_net'] ?? null, 'line_tax' => $calc['line_tax'] ?? 0, 'line_total' => $calc['line_total'] ?? null,
                 ]]);
             }
             foreach ($items as $item) {
                 $before = $old->where('shopping_item_id', $item->id)->sum('stock_added');
                 $after = $prepared->sum(fn ($row) => $row['attributes']['shopping_item_id'] === $item->id ? $row['attributes']['stock_added'] : 0);
                 $stock = round((float) $item->stock - $before + $after, 3);
-                if ($stock < 0) {
+                if (! $draft && $stock < 0) {
                     $this->invalid('lines', "La edición dejaría stock negativo para {$item->name}.");
                 }
-                if ($stock > 999999999.999) {
+                if (! $draft && $stock > 999999999.999) {
                     $this->invalid('lines', "La cantidad supera el stock máximo admitido para {$item->name}.");
                 }
                 $updates = [];
-                if ($prepared->contains(fn ($row) => $row['attributes']['shopping_item_id'] === $item->id) && ! $old->contains('shopping_item_id', $item->id)) {
+                if (! $draft && $prepared->contains(fn ($row) => $row['attributes']['shopping_item_id'] === $item->id) && ! $old->contains('shopping_item_id', $item->id)) {
                     $updates += ['next_purchase' => false, 'to_buy' => 0];
                 }
                 if ($updates) {
                     $item->update($updates);
                 }
             }
+            $totals = PurchaseTaxCalculator::totals($prepared->map(fn ($row) => ['line_net' => (float) ($row['attributes']['line_net'] ?? 0), 'line_tax' => (float) $row['attributes']['line_tax'], 'taxes' => $row['taxes']])->all());
             $purchase->fill([
                 'user_id' => $userId, 'purchased_at' => $data['purchased_at'],
+                'status' => $draft ? Purchase::DRAFT : Purchase::CONFIRMED, 'confirmed_at' => $draft ? null : now(),
+                'subtotal' => $totals['subtotal'], 'tax_total' => $totals['tax_total'], 'total' => $totals['total'],
                 'total_paid' => $data['total_paid'] ?? null, 'payment_method' => $data['payment_method'] ?? null,
                 'notes' => $data['notes'] ?? null,
             ]);
@@ -162,6 +193,15 @@ class PurchaseRecorder
                 $line = $row['previous'] ?? $purchase->lines()->make();
                 $line->fill($row['attributes'])->save();
                 $retained[] = $line->id;
+                $line->taxes()->delete();
+                foreach (array_values($row['taxes']) as $position => $tax) {
+                    $line->taxes()->create(['tax_id' => $tax['id'] ?? null, 'code' => $tax['code'] ?? null, 'name' => $tax['name'] ?? '',
+                        'type' => $tax['type'], 'rate' => $tax['rate'] ?? null, 'amount' => $tax['amount'] ?? null, 'currency' => $tax['currency'] ?? null,
+                        'unit_value' => $tax['unit_value'], 'line_value' => $tax['line_value'], 'position' => $position]);
+                }
+                if ($draft) {
+                    continue;
+                }
                 $previous = $row['previous'];
                 $sameProduct = $previous && $oldSnapshots[$previous->id]->shopping_item_id === $line->shopping_item_id;
                 $oldQuantity = $sameProduct ? (float) $oldSnapshots[$previous->id]->stock_added : 0;
@@ -184,7 +224,7 @@ class PurchaseRecorder
                     $line->price()->delete();
                 }
             }
-            foreach ($oldSnapshots as $oldLine) {
+            foreach ($draft ? [] : $oldSnapshots as $oldLine) {
                 $replacement = $prepared->first(fn ($row) => $row['previous']?->id === $oldLine->id);
                 if (! $replacement || $replacement['attributes']['shopping_item_id'] !== $oldLine->shopping_item_id) {
                     if ($oldLine->stock_added != 0) {
@@ -209,8 +249,159 @@ class PurchaseRecorder
             $writeOperation->refresh()->update(['result' => ['purchase_id' => $purchase->id]]);
             $purchase->lines()->whereNotIn('id', $retained)->delete();
 
-            return $purchase->fresh(['lines.price', 'store']);
+            return $purchase->fresh(['lines.price', 'lines.taxes', 'store']);
         });
+
+        return $result;
+    }
+
+    /** CHG-204: confirma un borrador: suma inventario y alimenta el histórico de precios por proveedor. */
+    public function confirm(string $purchaseId): Purchase
+    {
+        $userId = auth()->id();
+        abort_unless($userId, 401);
+
+        return DB::transaction(function () use ($userId, $purchaseId) {
+            User::whereKey($userId)->lockForUpdate()->firstOrFail();
+            $purchase = Purchase::where('user_id', $userId)->lockForUpdate()->with('lines', 'store')->findOrFail($purchaseId);
+            if ($purchase->isConfirmed()) {
+                return $purchase->fresh(['lines.price', 'lines.taxes', 'store']);
+            }
+            if (! $purchase->isDraft()) {
+                $this->invalid('purchase', 'Una compra anulada no se puede confirmar.');
+            }
+            if (! $purchase->store) {
+                $this->invalid('store_id', 'Elige el proveedor antes de confirmar.');
+            }
+            if ($purchase->lines->isEmpty()) {
+                $this->invalid('lines', 'Agrega al menos un producto antes de confirmar.');
+            }
+            if ($purchase->lines->contains(fn ($line) => $line->unit_price_gross === null)) {
+                $this->invalid('lines', 'Todas las líneas necesitan precio antes de confirmar.');
+            }
+            $items = ShoppingItem::where('user_id', $userId)->whereIn('id', $purchase->lines->pluck('shopping_item_id')->unique()->sort()->values())
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $inventoryLines = [];
+            foreach ($purchase->lines as $line) {
+                $item = $items->get($line->shopping_item_id) ?? $this->invalid('lines', 'Un producto de la compra ya no existe.');
+                if ($line->base_unit !== $item->base_unit) {
+                    $this->invalid('lines', "La unidad base de {$item->name} cambió; corrige la línea antes de confirmar.");
+                }
+                if (round((float) $item->stock + (float) $line->stock_added, 3) > 999999999.999) {
+                    $this->invalid('lines', "La cantidad supera el stock máximo admitido para {$item->name}.");
+                }
+                if ((float) $line->stock_added != 0) {
+                    $inventoryLines[] = ['shopping_item_id' => $item->id, 'unit' => $item->base_unit, 'quantity' => (float) $line->stock_added,
+                        'line_id' => $line->id, 'variant_label' => $line->variant_label];
+                }
+                if ($line->shopping_item_variant_id) {
+                    $line->price()->updateOrCreate([], [
+                        'user_id' => $userId, 'shopping_item_variant_id' => $line->shopping_item_variant_id,
+                        'store_id' => $purchase->store_id, 'amount' => $line->unit_price_gross,
+                        'observed_on' => $purchase->purchased_at->toDateString(), 'source' => 'ticket',
+                        'paid' => true, 'verified_at' => now(), 'verified_by' => $userId,
+                    ]);
+                }
+            }
+            foreach ($items as $item) {
+                $item->update(['next_purchase' => false, 'to_buy' => 0]);
+            }
+            if ($inventoryLines) {
+                $operation = MealInventoryOperation::create(['user_id' => $userId, 'operation_key' => 'purchase:confirm:'.$purchase->id,
+                    'action' => 'purchase:write', 'fingerprint' => $this->fingerprint([$purchase->id, $inventoryLines])]);
+                app(InventoryLedger::class)->apply($operation, 'purchase', $inventoryLines, [
+                    'channel' => $this->channel(), 'reason' => 'Compra',
+                    'origin' => ['type' => 'purchase', 'id' => $purchase->id, 'reference' => $purchase->ticket_reference, 'revision' => 1],
+                    'effective_at' => $purchase->purchased_at->toDateTimeString(),
+                ]);
+                $operation->refresh()->update(['result' => ['purchase_id' => $purchase->id]]);
+            }
+            $purchase->update(['status' => Purchase::CONFIRMED, 'confirmed_at' => now()]);
+
+            return $purchase->fresh(['lines.price', 'lines.taxes', 'store']);
+        });
+    }
+
+    /** CHG-204: anula una compra confirmada revirtiendo su inventario; sus precios dejan de contar. */
+    public function void(string $purchaseId): Purchase
+    {
+        $userId = auth()->id();
+        abort_unless($userId, 401);
+
+        return DB::transaction(function () use ($userId, $purchaseId) {
+            $purchase = Purchase::where('user_id', $userId)->lockForUpdate()->with('lines')->findOrFail($purchaseId);
+            if ($purchase->status === Purchase::VOIDED) {
+                return $purchase;
+            }
+            if (! $purchase->isConfirmed()) {
+                $this->invalid('purchase', 'Solo se anulan compras confirmadas; un borrador se puede eliminar o editar.');
+            }
+            $operations = MealInventoryOperation::where('user_id', $userId)->where('origin->type', 'purchase')->where('origin->id', $purchase->id)
+                ->whereNotNull('document_lines')->where('reversed', false)->orderByDesc('created_at')->orderByDesc('id')->get();
+            foreach ($operations as $operation) {
+                if (\App\Models\MealInventoryMovement::where('operation_id', $operation->id)->exists()) {
+                    app(InventoryLedger::class)->compensate($userId, $operation->id, ['channel' => $this->channel(), 'reason' => 'Anulación de compra',
+                        'origin' => ['type' => 'purchase', 'id' => $purchase->id, 'reference' => $purchase->ticket_reference]], 'purchase:void:'.$operation->id);
+                }
+            }
+            ShoppingItemPrice::whereIn('purchase_line_id', $purchase->lines->pluck('id'))->delete();
+            $purchase->update(['status' => Purchase::VOIDED, 'voided_at' => now()]);
+
+            return $purchase->fresh(['lines.price', 'lines.taxes', 'store']);
+        });
+    }
+
+    /** Elimina un borrador (no tiene efectos en inventario ni precios). */
+    public function deleteDraft(string $purchaseId): void
+    {
+        $purchase = Purchase::where('user_id', auth()->id())->findOrFail($purchaseId);
+        if (! $purchase->isDraft()) {
+            $this->invalid('purchase', 'Solo se eliminan borradores; una compra confirmada se anula.');
+        }
+        $purchase->lines()->delete();
+        $purchase->delete();
+    }
+
+    /**
+     * Impuestos de una línea: deben ser del país del proveedor y estar activos
+     * (o venir ya en el snapshot de la línea editada).
+     */
+    private function lineTaxes(array $ids, ?Store $store, $previous, string $field): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        if (! $store) {
+            $this->invalid($field, 'Los impuestos requieren proveedor.');
+        }
+        $ids = array_values(array_unique($ids));
+        $kept = $previous ? $previous->taxes()->pluck('tax_id')->filter()->all() : [];
+        $taxes = Tax::whereIn('id', $ids)->get()->keyBy('id');
+        $result = [];
+        foreach ($ids as $id) {
+            $tax = $taxes->get($id);
+            if (! $tax || $tax->country_code !== $store->country_code) {
+                $this->invalid($field, 'Ese impuesto no aplica en el país del proveedor.');
+            }
+            if (! $tax->active && ! in_array($id, $kept, true)) {
+                $this->invalid($field, "El impuesto {$tax->code} está inactivo.");
+            }
+            $result[] = ['id' => $tax->id, 'code' => $tax->code, 'name' => $tax->name, 'type' => $tax->type,
+                'rate' => $tax->rate, 'amount' => $tax->amount, 'currency' => $tax->currency];
+        }
+
+        return $result;
+    }
+
+    /** Decimales de los impuestos por unidad: pesos colombianos sin centavos. */
+    private function precision(?Store $store): int
+    {
+        return ($store?->country_code ?? 'CO') === 'CO' ? 0 : 2;
+    }
+
+    private function channel(): string
+    {
+        return request()->is('mcp*', 'miso', 'life-tracker') ? 'mcp' : (app()->runningInConsole() ? 'system' : 'web');
     }
 
     private function fingerprint(array $values): string

@@ -210,7 +210,7 @@ class PlanModuleTest extends TestCase
 
         $this->actingAs($user);
 
-        Country::create(['code' => 'CO', 'name' => 'Colombia']);
+        Country::updateOrCreate(['code' => 'CO'], ['name' => 'Colombia']);
         City::create(['id' => 3671916, 'country_code' => 'CO', 'name' => 'Popayán', 'normalized_name' => 'popayan']);
 
         Livewire::test(PlanIndex::class)

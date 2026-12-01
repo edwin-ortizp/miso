@@ -18,7 +18,7 @@ class ListPurchasesTool extends Tool
 
     public function handle(Request $request): ResponseFactory
     {
-        $data = $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from'], 'store_id' => ['nullable', 'uuid'], 'item_id' => ['nullable', 'uuid'], 'page' => ['nullable', 'integer', 'min:1']]);
+        $data = $request->validate(['from' => ['nullable', 'date'], 'to' => ['nullable', 'date', 'after_or_equal:from'], 'store_id' => ['nullable', 'uuid'], 'item_id' => ['nullable', 'uuid'], 'status' => ['nullable', 'in:draft,confirmed,voided'], 'page' => ['nullable', 'integer', 'min:1']]);
         abort_unless(auth()->id(), 401);
         $query = Purchase::where('user_id', auth()->id())->with('lines', 'store');
         if (! empty($data['from'])) {
@@ -30,6 +30,9 @@ class ListPurchasesTool extends Tool
         if (! empty($data['store_id'])) {
             $query->where('store_id', $data['store_id']);
         }
+        if (! empty($data['status'])) {
+            $query->where('status', $data['status']);
+        }
         if (! empty($data['item_id'])) {
             $query->whereHas('lines', fn ($q) => $q->where('shopping_item_id', $data['item_id']));
         }
@@ -40,6 +43,6 @@ class ListPurchasesTool extends Tool
 
     public function schema(JsonSchema $schema): array
     {
-        return ['from' => $schema->string(), 'to' => $schema->string(), 'store_id' => $schema->string(), 'item_id' => $schema->string(), 'page' => $schema->integer()];
+        return ['from' => $schema->string(), 'to' => $schema->string(), 'store_id' => $schema->string(), 'item_id' => $schema->string(), 'status' => $schema->string()->enum(['draft', 'confirmed', 'voided'])->description('Borrador, confirmada o anulada.'), 'page' => $schema->integer()];
     }
 }

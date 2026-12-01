@@ -30,7 +30,7 @@ class ListShoppingItemsTool extends Tool
             'not_purchased_days' => ['nullable', 'integer', 'min:1', 'max:36500'],
         ]);
 
-        $query = Auth::user()->shoppingItems()->withOffers()->with(['purchaseLines.purchase.store', 'storageLocation.parent']);
+        $query = Auth::user()->shoppingItems()->withOffers()->with(['purchaseLines.purchase.store', 'storageLocation.parent', 'taxes']);
         if (! empty($data['not_purchased_days'])) {
             $query->whereDoesntHave('purchaseLines.purchase', fn ($q) => $q->whereBetween('purchased_at', [now()->subDays($data['not_purchased_days']), now()]));
         }
@@ -66,6 +66,7 @@ class ListShoppingItemsTool extends Tool
                 'category_id' => $item->category_id,
                 'purchase_history' => $item->purchaseHistorySummary(),
                 'estimated_price' => $item->estimatedPrice(),
+                'taxes' => $item->taxes->map(fn ($tax) => ['tax_id' => $tax->id, 'code' => $tax->code, 'country_code' => $tax->country_code, 'value' => $tax->valueLabel(), 'active' => $tax->active])->all(),
                 'variants' => $item->variants->map(fn ($variant) => [
                     'variant_id' => $variant->id,
                     'label' => $variant->label($item->base_unit),

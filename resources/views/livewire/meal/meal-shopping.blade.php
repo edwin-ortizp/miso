@@ -2,7 +2,7 @@
     $createAction = ['label' => 'Agregar a compras', 'icon' => 'bi-cart-plus', 'action' => 'openForm'];
     $generateShoppingAction = ['label' => 'Generar compras del plan', 'icon' => 'bi-cart-plus', 'event' => 'meal-shopping-preview', 'create' => true];
     $otherCreateActions = [
-        ['label' => 'Registrar compra', 'icon' => 'bi-receipt', 'event' => 'open-purchase-editor', 'create' => true],
+        ['label' => 'Registrar compra', 'icon' => 'bi-receipt', 'href' => route('meals.purchases.create'), 'create' => true],
         $generateShoppingAction,
         ['label' => 'Tiendas', 'icon' => 'bi-shop', 'event' => 'open-store-catalog'],
     ];
@@ -14,7 +14,6 @@
         <x-module-actions :primary="$createAction"
                           :split="true" :secondary="$otherCreateActions" />
         <livewire:meal.store-catalog />
-        <livewire:meal.purchase-editor :key="'purchase-editor-shopping'" />
         <livewire:meal.meal-plan-shopping-editor :key="'meal-plan-shopping-editor'" />
     </x-slot:actions>
 

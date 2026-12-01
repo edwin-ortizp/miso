@@ -1,5 +1,5 @@
 @php
-    $createAction = ['label' => 'Registrar compra', 'icon' => 'bi-receipt', 'event' => 'open-purchase-editor'];
+    $createAction = ['label' => 'Registrar compra', 'icon' => 'bi-receipt', 'href' => route('meals.purchases.create')];
 @endphp
 
 <x-module-shell module="meals">
@@ -34,8 +34,9 @@
             @forelse ($purchases as $purchase)
                 <a class="purchase-history-row" href="{{ route('meals.purchases.show', ['purchase' => $purchase->id, 'history' => $historyState]) }}" wire:navigate.hover wire:key="purchase-{{ $purchase->id }}">
                     <span class="purchase-history-row__icon" aria-hidden="true"><i class="bi bi-receipt"></i></span>
-                    <span class="purchase-history-row__body"><strong>{{ $purchase->store?->name ?? 'Sin tienda' }}</strong><span>{{ $purchase->purchased_at->translatedFormat('j M Y') }} · {{ $purchase->lines_count }} {{ $purchase->lines_count === 1 ? 'ítem' : 'ítems' }}</span></span>
-                    <strong class="purchase-history-row__total">{{ $purchase->total_paid === null ? 'Sin registrar' : '$ '.number_format((float) $purchase->total_paid, 2, ',', '.') }}</strong>
+                    <span class="purchase-history-row__body"><strong>{{ $purchase->store?->name ?? 'Sin tienda' }}</strong><span>{{ $purchase->purchased_at->translatedFormat('j M Y') }} · {{ $purchase->lines_count }} {{ $purchase->lines_count === 1 ? 'ítem' : 'ítems' }}@if (! $purchase->isConfirmed()) · {{ \App\Models\Purchase::STATUS_LABELS[$purchase->status] }}@endif</span></span>
+                    @php($rowTotal = $purchase->total_paid ?? $purchase->total)
+                    <strong class="purchase-history-row__total">{{ $rowTotal === null ? 'Sin registrar' : '$ '.number_format((float) $rowTotal, 2, ',', '.') }}</strong>
                     <i class="bi bi-chevron-right" aria-hidden="true"></i>
                 </a>
             @empty
@@ -43,5 +44,4 @@
             @endforelse
         </div>
     </x-ui.management-card>
-    <livewire:meal.purchase-editor :key="'purchase-editor-history'" />
 </x-module-shell>

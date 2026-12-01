@@ -6,7 +6,7 @@ use App\Livewire\Meal\MealIngredients;
 use App\Livewire\Meal\MealPurchases;
 use App\Livewire\Meal\MealPurchaseShow;
 use App\Livewire\Meal\MealShopping;
-use App\Livewire\Meal\PurchaseEditor;
+use App\Livewire\Meal\PurchaseInvoice;
 use App\Models\MealInventoryMovement;
 use App\Models\MealInventoryOperation;
 use App\Models\Purchase;
@@ -43,7 +43,7 @@ class PurchaseHistoryTest extends TestCase
         $this->assertSame(-25.0, $operation->movements()->sole()->delta);
     }
 
-    public function test_inventory_document_retains_32_lines_and_correction_history(): void
+    public function test_inventory_document_retains_32_lines_and_void_history(): void
     {
         $input = $this->input;
         $input['lines'] = [];
@@ -53,22 +53,18 @@ class PurchaseHistoryTest extends TestCase
         }
         $purchase = $this->save($input);
         $document = MealInventoryOperation::where('document_type', 'purchase')->where('origin->id', $purchase->id)->sole();
-        $snapshot = $document->getAttributes();
-        $this->assertCount(32, $document->document_lines);
+        $lines = $document->document_lines;
+        $this->assertCount(32, $lines);
         $this->assertSame(32, $document->movements()->count());
-        $input['operation_key'] = (string) Str::uuid();
-        $input['lines'] = $purchase->lines->take(31)->map(fn ($line) => ['id' => $line->id, 'shopping_item_id' => $line->shopping_item_id, 'packages' => 3])->all();
-        $this->save($input, $purchase->id);
-        $correction = MealInventoryOperation::where('document_type', 'purchase_correction')->sole();
-        $this->assertSame($document->id, $correction->corrects_operation_id);
-        $this->assertCount(32, $correction->document_lines);
-        $this->assertSame($snapshot, $document->fresh()->getAttributes());
-        $this->save($input, $purchase->id);
-        $this->assertSame(1, MealInventoryOperation::where('document_type', 'purchase_correction')->count());
-        $changed = $input;
-        $changed['lines'][0]['packages'] = 4;
-        $this->expectException(ValidationException::class);
-        $this->save($changed, $purchase->id);
+        // CHG-204: una compra confirmada no se corrige; se anula y su documento original se conserva.
+        app(PurchaseRecorder::class)->void($purchase->id);
+        $reversal = MealInventoryOperation::where('document_type', 'reversal')->sole();
+        $this->assertSame($document->id, $reversal->corrects_operation_id);
+        $this->assertSame(32, $reversal->movements()->count());
+        $this->assertSame($lines, $document->fresh()->document_lines);
+        app(PurchaseRecorder::class)->void($purchase->id);
+        $this->assertSame(1, MealInventoryOperation::where('document_type', 'reversal')->count());
+        $this->assertSame(0.0, ShoppingItem::where('name', 'Producto 0')->first()->stock);
     }
 
     public function test_reusing_a_purchase_creation_key_with_different_content_is_rejected(): void
@@ -136,60 +132,66 @@ class PurchaseHistoryTest extends TestCase
         $this->assertSame(0, ShoppingItemPrice::count());
     }
 
-    public function test_edit_preserves_snapshot_and_stock_when_catalog_content_changes(): void
+    public function test_draft_edit_preserves_snapshot_when_catalog_content_changes(): void
     {
-        $purchase = $this->save();
+        $purchase = $this->draft();
         $line = $purchase->lines->first();
         $this->item->variants()->first()->update(['content' => 500]);
-        $this->item->refresh()->update(['name' => 'Leche nueva', 'next_purchase' => true, 'to_buy' => 3]);
+        $this->item->refresh()->update(['name' => 'Leche nueva']);
         $this->input['lines'][0]['id'] = $line->id;
         $this->input['lines'][0]['unit_price'] = 12;
         $this->input['purchased_at'] = '2026-09-02 11:00:00';
         $edited = $this->save($this->input, $purchase->id);
-        $this->assertSame(2100.0, $this->item->fresh()->stock);
         $this->assertSame('Leche', $edited->lines->first()->product_name);
         $this->assertSame(1000.0, $edited->lines->first()->content);
-        $this->assertTrue($this->item->fresh()->next_purchase);
-        $this->assertSame(3.0, $this->item->fresh()->to_buy);
-        $this->assertSame('12.00', $edited->lines->first()->price->amount);
-        $this->assertSame('2026-09-02', $edited->lines->first()->price->observed_on->toDateString());
+        $this->assertSame(100.0, $this->item->fresh()->stock);
+        $confirmed = app(PurchaseRecorder::class)->confirm($purchase->id);
+        $this->assertSame(2100.0, $this->item->fresh()->stock);
+        $this->assertSame('12.00', $confirmed->lines->first()->price->amount);
+        $this->assertSame('2026-09-02', $confirmed->lines->first()->price->observed_on->toDateString());
     }
 
-    public function test_edit_changes_quantity_using_current_content_and_keeps_independent_prices(): void
+    private function draft(?array $input = null): Purchase
     {
-        $purchase = $this->save();
+        return app(PurchaseRecorder::class)->saveDraft($input ?? $this->input);
+    }
+
+    public function test_draft_edit_changes_quantity_using_current_content_and_keeps_independent_prices(): void
+    {
+        $purchase = $this->draft();
         $variant = $this->item->variants()->first();
         $variant->update(['content' => 500]);
         $manual = $variant->prices()->create(['store_id' => $this->store->id, 'amount' => 50, 'observed_on' => now(), 'source' => 'manual']);
         $this->input['lines'][0]['id'] = $purchase->lines->first()->id;
         $this->input['lines'][0]['packages'] = 3;
-        $this->input['lines'][0]['unit_price'] = null;
+        $this->input['lines'][0]['unit_price'] = 9;
         $edited = $this->save($this->input, $purchase->id);
-        $this->assertSame(1600.0, $this->item->fresh()->stock);
         $this->assertSame(1500.0, $edited->lines->first()->stock_added);
-        $this->assertNull($edited->lines->first()->price);
+        app(PurchaseRecorder::class)->confirm($purchase->id);
+        $this->assertSame(1600.0, $this->item->fresh()->stock);
         $this->assertNotNull($manual->fresh());
     }
 
-    public function test_edit_replaces_product_and_deletes_old_linked_price(): void
+    public function test_draft_edit_replaces_product_without_touching_inventory(): void
     {
-        $purchase = $this->save();
+        $purchase = $this->draft();
         $other = ShoppingItem::create(['name' => 'Pan', 'base_unit' => 'unit', 'stock' => 0, 'next_purchase' => true, 'status' => 'available']);
-        $this->input['lines'] = [['shopping_item_id' => $other->id, 'packages' => 2]];
+        $this->input['lines'] = [['shopping_item_id' => $other->id, 'packages' => 2, 'unit_price' => 3]];
         $edited = $this->save($this->input, $purchase->id);
-        $this->assertSame(100.0, $this->item->fresh()->stock);
-        $this->assertSame(2.0, $other->fresh()->stock);
-        $this->assertFalse($other->fresh()->next_purchase);
-        $this->assertSame(0, ShoppingItemPrice::count());
         $this->assertSame(1, $edited->lines->count());
+        $this->assertSame([100.0, 0.0], [$this->item->fresh()->stock, $other->fresh()->stock]);
+        $this->assertTrue($other->fresh()->next_purchase);
+        $this->assertSame(0, ShoppingItemPrice::count());
+        app(PurchaseRecorder::class)->confirm($purchase->id);
+        $this->assertSame([100.0, 2.0], [$this->item->fresh()->stock, $other->fresh()->stock]);
+        $this->assertFalse($other->fresh()->next_purchase);
     }
 
-    public function test_negative_stock_edit_rolls_back_header_lines_and_prices(): void
+    public function test_confirmed_purchase_cannot_be_edited_and_void_is_blocked_if_stock_was_consumed(): void
     {
         $purchase = $this->save();
         $this->item->update(['stock' => 0]);
         $this->input['lines'][0]['id'] = $purchase->lines->first()->id;
-        $this->input['lines'][0]['packages'] = 1;
         $this->input['total_paid'] = 123;
         try {
             $this->save($this->input, $purchase->id);
@@ -197,15 +199,20 @@ class PurchaseHistoryTest extends TestCase
         } catch (ValidationException) {
         }
         $this->assertSame('999.00', $purchase->fresh()->total_paid);
-        $this->assertSame(2.0, $purchase->lines()->first()->packages);
         $this->assertSame('10.00', $purchase->lines()->first()->price->amount);
+        try {
+            app(PurchaseRecorder::class)->void($purchase->id);
+            $this->fail('Expected validation');
+        } catch (ValidationException) {
+        }
+        $this->assertSame(Purchase::CONFIRMED, $purchase->fresh()->status);
         $this->assertSame(0.0, $this->item->fresh()->stock);
     }
 
-    public function test_duplicate_ticket_is_rejected_but_same_purchase_can_be_edited(): void
+    public function test_duplicate_ticket_is_rejected_but_same_draft_can_be_edited(): void
     {
         $this->input['ticket_reference'] = ' T-1 ';
-        $purchase = $this->save();
+        $purchase = $this->draft();
         $this->input['lines'][0]['id'] = $purchase->lines->first()->id;
         $this->save($this->input, $purchase->id);
         unset($this->input['lines'][0]['id']);
@@ -266,34 +273,42 @@ class PurchaseHistoryTest extends TestCase
         $this->assertTrue($never->purchaseHistorySummary()['never_purchased']);
     }
 
-    public function test_livewire_editor_and_history_render_create_edit_and_filter(): void
+    public function test_invoice_screen_and_history_render_create_edit_and_filter(): void
     {
-        Livewire::test(PurchaseEditor::class)->call('open')->set('form', collect($this->input)->except('operation_key')->all())->call('save')->assertHasNoErrors()->assertDispatched('purchase-saved');
+        Livewire::test(PurchaseInvoice::class)
+            ->set('storeId', $this->store->id)->call('addLine')
+            ->set('lines.0.product', $this->item->id.':'.$this->item->variants()->first()->id)
+            ->set('lines.0.packages', 2)->set('lines.0.gross', 10)
+            ->call('saveDraft')->assertHasNoErrors()->assertRedirect();
         $purchase = Purchase::firstOrFail();
-        Livewire::test(MealPurchases::class)->assertSee('Historial de compras')->assertSee('D1')->set('storeId', (string) Str::uuid())->assertSee('No hay compras registradas');
-        Livewire::test(MealPurchaseShow::class, ['purchase' => $purchase->id])->assertSee('LECHE TET')->assertSee('Total pagado');
-        Livewire::test(PurchaseEditor::class)->call('open', $purchase->id)->assertSet('form.lines.0.packages', 2.0)->set('form.notes', 'Corregida')->call('save')->assertHasNoErrors();
-        $this->assertSame('Corregida', $purchase->fresh()->notes);
-        Livewire::test(MealShopping::class)->assertSee('Registrar compra');
+        $this->assertSame(Purchase::DRAFT, $purchase->status);
+        Livewire::test(MealPurchases::class)->assertSee('Historial de compras')->assertSee('D1')->assertSee('Borrador')->set('storeId', (string) Str::uuid())->assertSee('No hay compras registradas');
+        Livewire::test(MealPurchaseShow::class, ['purchase' => $purchase->id])->assertSee('Editar borrador')->assertSee('Borrador');
+        Livewire::test(PurchaseInvoice::class, ['purchase' => $purchase->id])->assertSet('lines.0.packages', '2')->set('lines.0.packages', 3)->call('confirm')->assertHasNoErrors();
+        $this->assertSame(Purchase::CONFIRMED, $purchase->fresh()->status);
+        $this->assertSame(3100.0, $this->item->fresh()->stock);
+        $this->get(route('meals.purchases.edit', $purchase->id))->assertForbidden();
+        Livewire::test(MealShopping::class)->assertSee('Registrar compra')->assertSee(route('meals.purchases.create'), false);
     }
 
-    public function test_variant_change_recalculates_stock_and_rejects_unrelated_line_ids(): void
+    public function test_draft_variant_change_recalculates_stock_and_rejects_unrelated_line_ids(): void
     {
-        $purchase = $this->save();
+        $purchase = $this->draft();
         $variant = $this->item->variants()->create(['content' => 250]);
         $input = $this->input;
         $input['lines'][0]['id'] = $purchase->lines->first()->id;
         $input['lines'][0]['shopping_item_variant_id'] = $variant->id;
         $edited = $this->save($input, $purchase->id);
-        $this->assertSame(600.0, $this->item->fresh()->stock);
-        $this->assertSame($variant->id, $edited->lines->first()->price->shopping_item_variant_id);
+        $this->assertSame(500.0, $edited->lines->first()->stock_added);
         $input['lines'][0]['id'] = (string) Str::uuid();
         try {
             $this->save($input, $purchase->id);
             $this->fail('Expected validation');
         } catch (ValidationException) {
         }
+        $confirmed = app(PurchaseRecorder::class)->confirm($purchase->id);
         $this->assertSame(600.0, $this->item->fresh()->stock);
+        $this->assertSame($variant->id, $confirmed->lines->first()->price->shopping_item_variant_id);
     }
 
     public function test_store_merge_rejects_conflicting_ticket_references(): void
@@ -337,11 +352,8 @@ class PurchaseHistoryTest extends TestCase
         $purchase = $this->save();
         $this->assertSame(100.333, $this->item->fresh()->stock);
         $this->assertSame(0.333, $purchase->lines->first()->stock_added);
-        $input = $this->input;
-        $input['lines'][0]['id'] = $purchase->lines->first()->id;
-        $input['lines'][0]['packages'] = 0.1;
-        $this->save($input, $purchase->id);
-        $this->assertSame(100.1, $this->item->fresh()->stock);
+        app(PurchaseRecorder::class)->void($purchase->id);
+        $this->assertSame(100.0, $this->item->fresh()->stock);
     }
 
     public function test_invoice_route_is_owned_and_requires_authentication(): void
@@ -383,22 +395,23 @@ class PurchaseHistoryTest extends TestCase
             ->assertSee('Leche')->assertDontSee('Nombre nuevo')->assertSee('1,5 paquetes')
             ->assertSee('$ 15,00')->assertSee('$ 999,00')
             ->assertSee(route('meals.ingredients', ['ingredient' => $this->item->id]), false);
-        $purchase->lines()->first()->update(['unit_price' => null]);
+        $purchase->lines()->first()->update(['unit_price' => null, 'unit_price_net' => null, 'unit_price_gross' => null, 'line_net' => null, 'line_total' => null]);
         $purchase->update(['total_paid' => null]);
         Livewire::test(MealPurchaseShow::class, ['purchase' => $purchase->id])
             ->assertSee('Suma de ítems (incompleta)')->assertSee('Sin registrar');
     }
 
-    public function test_invoice_refreshes_after_edit_and_restores_history_state(): void
+    public function test_invoice_voids_and_restores_history_state(): void
     {
         $purchase = $this->save();
         $component = Livewire::test(MealPurchaseShow::class, ['purchase' => $purchase->id])
             ->set('history', ['q' => 'Leche', 'page' => 2, 'per_page' => 10, 'from' => '2026-09-01', 'redirect' => 'https://example.com'])
-            ->assertViewHas('backUrl', route('meals.purchases', ['q' => 'Leche', 'page' => 2, 'per_page' => 10, 'from' => '2026-09-01']));
-        Livewire::test(PurchaseEditor::class)->call('open', $purchase->id)
-            ->set('form.notes', 'Nueva nota de factura')->call('save')->assertHasNoErrors();
-        $component->dispatch('purchase-saved')->assertSee('Nueva nota de factura');
+            ->assertViewHas('backUrl', route('meals.purchases', ['q' => 'Leche', 'page' => 2, 'per_page' => 10, 'from' => '2026-09-01']))
+            ->assertSee('Anular compra');
         $this->assertSame(2100.0, $this->item->fresh()->stock);
+        $component->call('void')->assertHasNoErrors()->assertSee('Anulada')->assertDontSee('Anular compra');
+        $this->assertSame(100.0, $this->item->fresh()->stock);
+        $this->assertSame(0, ShoppingItemPrice::count());
     }
 
     public function test_ingredient_destination_filters_by_owned_id_and_can_be_cleared(): void

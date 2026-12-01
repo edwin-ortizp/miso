@@ -173,6 +173,8 @@ Route::middleware(['auth', \App\Http\Middleware\RequireOnboarding::class])->grou
     Route::get('/meals/settings/locations', MealSettings::class)->defaults('section', 'locations')->name('meals.settings.locations');
     Route::get('/meals/shopping', MealShopping::class)->name('meals.shopping');
     Route::get('/meals/purchases', MealPurchases::class)->name('meals.purchases');
+    Route::get('/meals/purchases/new', \App\Livewire\Meal\PurchaseInvoice::class)->name('meals.purchases.create');
+    Route::get('/meals/purchases/{purchase}/edit', \App\Livewire\Meal\PurchaseInvoice::class)->name('meals.purchases.edit');
     Route::get('/meals/purchases/{purchase}', MealPurchaseShow::class)->name('meals.purchases.show');
     Route::get('/meals/ingredients/{item}/compare', MealProductCompare::class)->name('meals.compare');
     Route::redirect('/tasks', '/tasks/list')->name('tasks');

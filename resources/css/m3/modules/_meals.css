@@ -206,6 +206,52 @@
 .purchase-invoice tfoot { font-weight: 700; font-size: 1rem; }
 .purchase-invoice__footer { padding: 20px 28px; color: var(--md-sys-color-on-surface-variant); }
 .purchase-invoice__notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* CHG-205: factura editable con la misma estructura de ticket que el detalle. */
+.purchase-invoice__logo { width: 56px; height: 56px; object-fit: contain; border-radius: var(--md-sys-shape-corner-medium); background: var(--md-sys-color-surface-container-low); }
+.purchase-invoice__meta--edit { grid-template-columns: repeat(2, minmax(160px, 1fr)); flex: 1 1 340px; }
+.purchase-invoice__notice { margin: 0; padding: 12px 28px; color: var(--md-sys-color-on-surface-variant); border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.purchase-invoice__notice--error { color: var(--md-sys-color-error); }
+.purchase-invoice__summary { display: grid; justify-items: end; gap: 16px; padding: 20px 28px 28px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.purchase-invoice__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
+.purchase-totals { display: grid; gap: 6px; margin: 0; min-width: min(100%, 320px); font-variant-numeric: tabular-nums; }
+.purchase-totals > div { display: flex; justify-content: space-between; gap: 24px; }
+.purchase-totals dt { font-weight: 400; color: var(--md-sys-color-on-surface-variant); }
+.purchase-totals dd { margin: 0; text-align: right; }
+.purchase-totals__tax dt { padding-left: 12px; font-size: .875rem; }
+.purchase-totals__total { padding-top: 8px; border-top: 1px solid var(--md-sys-color-outline-variant); font-size: 1.125rem; font-weight: 700; }
+.purchase-totals__total dt { color: var(--md-sys-color-on-surface); font-weight: 700; }
+.purchase-lines { display: grid; }
+.purchase-lines__head, .purchase-line { display: grid; grid-template-columns: minmax(200px, 2.2fr) minmax(80px, .7fr) minmax(120px, 1fr) minmax(120px, 1fr) minmax(120px, 1fr) minmax(100px, .9fr) 48px; gap: 12px; align-items: start; padding: 12px 28px; }
+.purchase-lines__head { background: var(--md-sys-color-surface-container-low); font-size: .8rem; font-weight: 600; color: var(--md-sys-color-on-surface-variant); }
+.purchase-line { border-bottom: 1px solid var(--md-sys-color-outline-variant); font-variant-numeric: tabular-nums; }
+.purchase-line__hint { margin: 4px 0 0; }
+.purchase-line__taxes-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 48px; padding: 0 8px; border: 0; background: none; font: inherit; cursor: pointer; border-radius: var(--md-sys-shape-corner-small); color: var(--md-sys-color-on-surface-variant); }
+.purchase-line__taxes-toggle:hover { background: var(--md-sys-color-surface-container-low); }
+.purchase-line__taxes-toggle:focus-visible { outline: 2px solid var(--md-sys-color-primary); }
+.purchase-line__taxes-panel { padding: 8px 0; }
+.purchase-line__tax-detail { margin: 8px 0 0; padding-left: 20px; font-size: .8rem; color: var(--md-sys-color-on-surface-variant); }
+.purchase-line__total { margin: 0; min-height: 48px; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.purchase-line__total-label { display: none; color: var(--md-sys-color-on-surface-variant); font-size: .8rem; }
+.purchase-line__add { grid-column: 1 / -1; order: 11; }
+.purchase-lines__empty { display: grid; justify-items: center; gap: 12px; padding: 24px; }
+@media (max-width: 839.98px) {
+  .purchase-lines__head { display: none; }
+  .purchase-line { grid-template-columns: repeat(2, minmax(0, 1fr)) 48px; padding: 16px 20px; }
+  .purchase-line__product { grid-column: 1 / 3; }
+  .purchase-line__remove { grid-column: 3; grid-row: 1; }
+  .purchase-line__qty { grid-column: 1; }
+  .purchase-line__total { grid-column: 2 / -1; justify-content: flex-start; }
+  .purchase-line__total-label { display: inline; }
+  .purchase-line__net { grid-column: 1; }
+  .purchase-line__gross { grid-column: 2 / -1; }
+  .purchase-line__taxes { grid-column: 1 / -1; order: 5; }
+  .purchase-line__add { order: 12; }
+  .purchase-invoice__meta--edit { grid-template-columns: 1fr; }
+  .purchase-invoice__summary { justify-items: stretch; padding: 16px 20px 20px; position: sticky; bottom: 0; background: var(--md-sys-color-surface-container-lowest); }
+  .purchase-invoice__notice { padding: 12px 20px; }
+}
+.purchase-invoice__status { margin-left: 8px; vertical-align: middle; }
+.purchase-invoice--voided .purchase-invoice__table, .purchase-invoice--voided .purchase-totals { opacity: .6; }
 @media (max-width: 767.98px) {
   .purchase-history-row { gap: 10px; padding: 10px 8px; flex-wrap: wrap; }
   .purchase-history-row__body { flex-basis: calc(100% - 60px); }

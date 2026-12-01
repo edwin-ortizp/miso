@@ -193,7 +193,7 @@ return [
             ['label' => 'Ingredientes', 'route' => 'meals.ingredients', 'icon' => 'bi-basket', 'active' => ['meals.ingredients', 'meals.compare', 'meals.inventory.history']],
             ['label' => 'Compras', 'feature' => 'shopping', 'route' => 'meals.shopping', 'icon' => 'bi-cart3', 'active' => ['meals.shopping']],
             ['label' => 'Movimientos de inventario', 'feature' => 'inventory', 'route' => 'meals.inventory', 'icon' => 'bi-journal-text', 'active' => ['meals.inventory', 'meals.inventory.show']],
-            ['label' => 'Historial de compras', 'feature' => 'purchases', 'route' => 'meals.purchases', 'icon' => 'bi-receipt', 'active' => ['meals.purchases', 'meals.purchases.show']],
+            ['label' => 'Historial de compras', 'feature' => 'purchases', 'route' => 'meals.purchases', 'icon' => 'bi-receipt', 'active' => ['meals.purchases', 'meals.purchases.show', 'meals.purchases.create', 'meals.purchases.edit']],
             ['label' => 'Ajustes', 'route' => 'meals.settings', 'archetype' => 'settings', 'icon' => 'bi-gear', 'active' => ['meals.settings', 'meals.settings.categories', 'meals.settings.locations', 'meals.settings.schedules']],
         ],
     ],

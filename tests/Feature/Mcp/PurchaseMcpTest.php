@@ -40,10 +40,32 @@ class PurchaseMcpTest extends TestCase
         $input['purchase_id'] = $purchase->id;
         $input['lines'][0]['id'] = $purchase->lines->first()->id;
         $input['lines'][0]['packages'] = 3;
-        LifeTrackerServer::actingAs($user)->tool(UpdatePurchaseTool::class, $input)->assertOk();
+        LifeTrackerServer::actingAs($user)->tool(UpdatePurchaseTool::class, $input)->assertOk()->assertSee('draft');
+        // CHG-205: lo que registra la IA queda en borrador hasta que el usuario lo confirme.
+        $this->assertSame(Purchase::DRAFT, $purchase->fresh()->status);
+        $this->assertSame(0.0, $item->fresh()->stock);
+        $this->assertSame(0, \App\Models\ShoppingItemPrice::count());
+        app(\App\Services\Meal\PurchaseRecorder::class)->confirm($purchase->id);
         $this->assertSame(15.0, $item->fresh()->stock);
+        LifeTrackerServer::actingAs($user)->tool(UpdatePurchaseTool::class, $input)->assertHasErrors();
         LifeTrackerServer::actingAs($user)->tool(ListShoppingItemsTool::class, ['only_pending' => false])->assertOk()->assertSee('last_purchase')->assertSee($purchase->id);
         LifeTrackerServer::actingAs($user)->tool(ListShoppingItemsTool::class, ['only_pending' => false, 'not_purchased_days' => 60])->assertOk()->assertDontSee($item->id);
+    }
+
+    public function test_mcp_cannot_create_products_and_applies_line_taxes_from_supplier_country(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $item = ShoppingItem::create(['name' => 'Gaseosa', 'base_unit' => 'unit', 'status' => 'available', 'stock' => 0]);
+        $store = Store::create(['name' => 'Éxito']);
+        $iva = \App\Models\Tax::where('code', 'IVA19')->first();
+        $base = ['store_id' => $store->id, 'purchased_at' => now()->toDateTimeString(), 'operation_key' => (string) Str::uuid()];
+        LifeTrackerServer::actingAs($user)->tool(CreatePurchaseTool::class, $base + ['lines' => [['shopping_item_id' => (string) Str::uuid(), 'packages' => 1, 'unit_price' => 100]]])->assertHasErrors();
+        $this->assertSame(1, ShoppingItem::count());
+        LifeTrackerServer::actingAs($user)->tool(CreatePurchaseTool::class, $base + ['lines' => [['shopping_item_id' => $item->id, 'packages' => 2, 'unit_price' => 11900, 'tax_ids' => [$iva->id]]]])->assertOk()->assertSee('IVA19');
+        $line = Purchase::with('lines.taxes')->sole()->lines->sole();
+        $this->assertSame(['10000.00', '11900.00', '3800.00', '23800.00'], [$line->unit_price_net, $line->unit_price_gross, $line->line_tax, $line->line_total]);
+        $this->assertSame(Purchase::DRAFT, $line->purchase->status);
     }
 
     public function test_quick_purchase_keeps_contract_and_returns_history_id(): void

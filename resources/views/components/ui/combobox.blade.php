@@ -13,6 +13,9 @@
     'empty' => 'Sin resultados',
     'help' => null,
     'error' => null,
+    // CHG-205: expresión Alpine para crear un elemento con el texto escrito (variable `term`), solo en modo simple.
+    'create' => null,
+    'createLabel' => 'Crear',
 ])
 
 {{-- El modo simple filtra las opciones en el cliente. El modo múltiple muestra las coincidencias remotas y conserva la selección en wire:model. --}}
@@ -130,6 +133,13 @@
             <li class="md-combobox__empty" role="presentation" x-show="!searching && searchText.length >= minimum && filtered.length === 0">{{ $empty }}</li>
             <li class="md-combobox__empty" role="presentation" x-show="!searching && filtered.length && more">Escribe un nombre más preciso para ver otras coincidencias.</li>
         @else
+            @if ($create)
+                <li role="option" aria-selected="false" class="md-combobox__option md-combobox__option--create"
+                    x-show="searchText !== '' && ! options.some(option => normalize(option.label) === normalize(searchText))"
+                    x-on:click="const term = searchText; close(); {{ $create }}">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i> {{ $createLabel }} «<span x-text="searchText"></span>»
+                </li>
+            @endif
             <li class="md-combobox__empty" x-show="filtered.length === 0">{{ $empty }}</li>
         @endif
     </ul>

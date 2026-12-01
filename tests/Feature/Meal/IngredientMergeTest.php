@@ -34,7 +34,7 @@ class IngredientMergeTest extends TestCase
         $this->assertModelMissing($source);
     }
 
-    public function test_merge_preserves_original_identity_and_allows_meal_reversal_and_purchase_edit_afterwards(): void
+    public function test_merge_preserves_original_identity_and_allows_meal_reversal_and_purchase_void_afterwards(): void
     {
         $user = User::factory()->create();
         $this->actingAs($user);
@@ -52,10 +52,9 @@ class IngredientMergeTest extends TestCase
         $this->assertSame($snapshot, $original->fresh()->only(array_keys($snapshot)));
         $meal->revert($user->id, $mealId);
         $this->assertSame(12.0, $target->fresh()->stock);
-        $line = $purchase->fresh('lines')->lines->sole();
-        app(PurchaseRecorder::class)->save(['purchased_at' => $purchase->purchased_at->toDateTimeString(), 'operation_key' => (string) Str::uuid(),
-            'lines' => [['id' => $line->id, 'shopping_item_id' => $target->id, 'packages' => 5]]], $purchase->id);
-        $this->assertSame(11.0, $target->fresh()->stock);
+        // CHG-204: la compra confirmada ya no se edita; se anula y revierte su stock en el producto sucesor.
+        app(PurchaseRecorder::class)->void($purchase->id);
+        $this->assertSame(6.0, $target->fresh()->stock);
         $this->assertSame($snapshot, $original->fresh()->only(array_keys($snapshot)));
     }
 

@@ -1,5 +1,5 @@
 # CHG-203 · Proveedor con país y logo e impuestos por producto
-**Estado:** En desarrollo
+**Estado:** En verificación
 **Nivel:** M
 **Modelo sugerido:** estandar
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
@@ -78,15 +78,17 @@ Tienda: [Éxito] País: [Colombia ▾] Logo: [Subir imagen]
 - Docs a actualizar: referencia de Compras/Tiendas y descripción de la herramienta MCP.
 
 ## 7. Tareas
-- [ ] T1 · Tiendas con país y logo — Resp: developer — Modelo: estandar — Archivos: migración, Store.php, editor de tienda, herramienta MCP — Hecho cuando: criterio 1.
-- [ ] T2 · Impuestos habituales por producto — Resp: developer — Modelo: estandar — Archivos: pivote, ShoppingItem.php, editor de producto — Hecho cuando: criterios 2 y 3.
+- [x] T1 · Tiendas con país y logo — Resp: developer — Modelo: estandar — Archivos: migración, Store.php, editor de tienda, herramienta MCP — Hecho cuando: criterio 1.
+- [x] T2 · Impuestos habituales por producto — Resp: developer — Modelo: estandar — Archivos: pivote, ShoppingItem.php, editor de producto — Hecho cuando: criterios 2 y 3.
 - [ ] T3 · Verificar — Resp: qa-tester — Hecho cuando: pasa §5.
 - [ ] T4 · Documentar — Resp: tech-writer — Hecho cuando: §6.
 
 ## 8. Bitácora de implementación (developer)
+- 2026-12-01 — `stores.country_code` (CO) y `logo_path`; pivote `shopping_item_tax`; editor de tienda con país y logo; «Impuestos habituales» en el producto; `manage-store-tool` acción `set_country`. Pruebas: `StoreCountryAndProductTaxesTest` (4).
 
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-01 — Creado en to-do/ (Borrador, nivel M)
 - 2026-12-01 — Decisión del usuario: se extiende Store en lugar de crear un modelo Supplier.
 - 2026-12-01 — Aprobado por el usuario (Compuerta 2)
 - 2026-12-01 — Movido a in-progress/ (En desarrollo)
+- 2026-12-01 — Implementación terminada → En verificación

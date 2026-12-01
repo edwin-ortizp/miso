@@ -1,5 +1,5 @@
 # CHG-205 · Pantalla de factura de compra y MCP en borrador
-**Estado:** En desarrollo
+**Estado:** En verificación
 **Nivel:** L
 **Modelo sugerido:** razonamiento
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
@@ -169,18 +169,20 @@ N -->|Crear producto| Q[Diálogo rápido] --> N
 - Docs a actualizar: referencia de Compras (pantalla de factura), docs/UX-DESIGN.md (excepción), descripciones de las herramientas MCP (borrador y sin creación de productos).
 
 ## 7. Tareas
-- [ ] T1 · Nueva compra abre la pantalla de factura con cabecera y totales — Resp: developer — Modelo: razonamiento — Archivos: PurchaseInvoice, rutas, parciales del ticket, FAB — Hecho cuando: criterio de navegación y de cabecera.
-- [ ] T2 · Líneas editables con buscador, creación rápida y último precio — Resp: developer — Modelo: razonamiento — Archivos: vista PurchaseInvoice, combobox — Hecho cuando: criterios de líneas.
-- [ ] T3 · Precio con y sin impuestos en vivo — Resp: developer — Modelo: razonamiento — Archivos: resources/js/purchase-tax.js — Hecho cuando: paridad JS/PHP.
-- [ ] T4 · MCP solo borradores — Resp: developer — Modelo: estandar — Archivos: app/Mcp/Tools/Shopping/* — Hecho cuando: criterio de MCP.
-- [ ] T5 · Retirar el modal anterior — Resp: developer — Modelo: estandar — Archivos: PurchaseEditor — Hecho cuando: sin referencias.
+- [x] T1 · Nueva compra abre la pantalla de factura con cabecera y totales — Resp: developer — Modelo: razonamiento — Archivos: PurchaseInvoice, rutas, parciales del ticket, FAB — Hecho cuando: criterio de navegación y de cabecera.
+- [x] T2 · Líneas editables con buscador, creación rápida y último precio — Resp: developer — Modelo: razonamiento — Archivos: vista PurchaseInvoice, combobox — Hecho cuando: criterios de líneas.
+- [x] T3 · Precio con y sin impuestos en vivo — Resp: developer — Modelo: razonamiento — Archivos: resources/js/purchase-tax.js — Hecho cuando: paridad JS/PHP.
+- [x] T4 · MCP solo borradores — Resp: developer — Modelo: estandar — Archivos: app/Mcp/Tools/Shopping/* — Hecho cuando: criterio de MCP.
+- [x] T5 · Retirar el modal anterior — Resp: developer — Modelo: estandar — Archivos: PurchaseEditor — Hecho cuando: sin referencias.
 - [ ] T6 · Verificar — Resp: qa-tester — Hecho cuando: pasa §5 en móvil y PC.
 - [ ] T7 · Documentar — Resp: tech-writer — Hecho cuando: §6.
 
 ## 8. Bitácora de implementación (developer)
+- 2026-12-01 — Pantalla `PurchaseInvoice` (create/edit), parcial de totales común con el detalle, combobox con «Crear «…»», creación rápida con impuestos, MCP solo borradores sin creación de productos, modal `PurchaseEditor` retirado. Decisión: el recálculo en vivo se hace en el servidor (Livewire + `PurchaseTaxCalculator`) en vez de un espejo JS, para no duplicar reglas de redondeo; T3 se cumple sin `purchase-tax.js`. Navegador: `purchases.interaction.spec.js` (390 y 1440 px) pasa con la ruta local de Chromium. Fallos preexistentes de la suite (Planes, conformidad UI, login del spec de navegador) verificados contra el commit base.
 
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-01 — Creado en to-do/ (Borrador, nivel L)
 - 2026-12-01 — Decisiones del usuario: pantalla dedicada en lugar de modal; líneas por producto con variante opcional; la IA no crea productos.
 - 2026-12-01 — Aprobado por el usuario (Compuerta 2)
 - 2026-12-01 — Movido a in-progress/ (En desarrollo)
+- 2026-12-01 — Implementación terminada → En verificación

@@ -11,7 +11,7 @@ use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Edita una compra enviando cabecera y TODAS sus líneas; identifica las existentes por id. Recalcula diferencias de stock y precios; rechaza stock negativo.')]
+#[Description('Edita una compra en BORRADOR enviando cabecera y TODAS sus líneas; identifica las existentes por id. Las compras confirmadas no se editan (el usuario puede anularlas en MiSo). Solo usa productos existentes.')]
 class UpdatePurchaseTool extends Tool
 {
     use InteractsWithPurchases;
@@ -20,7 +20,7 @@ class UpdatePurchaseTool extends Tool
     {
         $data = $request->validate(['purchase_id' => ['required', 'uuid']]);
 
-        return Response::structured($this->presentPurchase(app(PurchaseRecorder::class)->save($request->all(), $data['purchase_id'])));
+        return Response::structured($this->presentPurchase(app(PurchaseRecorder::class)->saveDraft($request->all(), $data['purchase_id'])));
     }
 
     public function schema(JsonSchema $schema): array

@@ -271,7 +271,7 @@ class LifeTrackerShoppingMcpTest extends TestCase
         LifeTrackerServer::actingAs($user)->tool(ManageStoreTool::class, ['action' => 'merge', 'store' => 'Tiendas D1', 'into' => 'D1'])->assertOk()->assertSee('1 precios movidos');
         LifeTrackerServer::actingAs($user)->tool(ManageStoreTool::class, ['action' => 'list'])
             ->assertOk()
-            ->assertStructuredContent(['stores' => [['id' => Store::where('name', 'D1')->firstOrFail()->id, 'name' => 'D1', 'prices' => 1]]]);
+            ->assertStructuredContent(['stores' => [['id' => Store::where('name', 'D1')->firstOrFail()->id, 'name' => 'D1', 'country_code' => 'CO', 'prices' => 1]]]);
 
         $this->assertSame(['D1'], Store::pluck('name')->all());
     }

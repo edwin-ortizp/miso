@@ -22,7 +22,10 @@ trait InteractsWithPurchases
                 'shopping_item_id' => $schema->string()->required(),
                 'shopping_item_variant_id' => $schema->string(),
                 'packages' => $schema->number()->required(),
-                'unit_price' => $schema->number()->description('Precio final por paquete; requiere variante y tienda.'),
+                'unit_price' => $schema->number()->description('Precio final por paquete con impuestos incluidos; requiere tienda.'),
+                'unit_price_net' => $schema->number()->description('Precio por paquete antes de impuestos; úsalo con price_input "net".'),
+                'price_input' => $schema->string()->enum(['gross', 'net'])->description('Qué precio enviaste: gross (con impuestos, por defecto) o net (sin impuestos).'),
+                'tax_ids' => $schema->array()->items($schema->string())->description('UUID de impuestos del catálogo del país del proveedor (list-shopping-items muestra los habituales del producto). Omitir si no aplica.'),
                 'ticket_text' => $schema->string(),
             ]))->required()->description('Todas las líneas. Al editar se eliminan las líneas existentes omitidas.'),
         ];
@@ -30,10 +33,16 @@ trait InteractsWithPurchases
 
     private function presentPurchase(Purchase $purchase): array
     {
-        return $purchase->only(['id', 'operation_key', 'store_id', 'total_paid', 'payment_method', 'ticket_reference', 'notes']) + [
+        $purchase->loadMissing('lines.taxes');
+
+        return $purchase->only(['id', 'operation_key', 'store_id', 'status', 'total_paid', 'payment_method', 'ticket_reference', 'notes', 'subtotal', 'tax_total', 'total']) + [
+            'status_label' => Purchase::STATUS_LABELS[$purchase->status] ?? $purchase->status,
+            'review_url' => $purchase->isDraft() ? route('meals.purchases.edit', $purchase->id) : route('meals.purchases.show', $purchase->id),
             'purchased_at' => $purchase->purchased_at->toIso8601String(),
             'store' => $purchase->store?->name,
-            'lines' => $purchase->lines->map(fn ($line) => $line->only(['id', 'shopping_item_id', 'shopping_item_variant_id', 'product_name', 'variant_label', 'base_unit', 'content', 'packages', 'unit_price', 'stock_added', 'ticket_text']))->all(),
+            'lines' => $purchase->lines->map(fn ($line) => $line->only(['id', 'shopping_item_id', 'shopping_item_variant_id', 'product_name', 'variant_label', 'base_unit', 'content', 'packages', 'unit_price', 'unit_price_net', 'unit_price_gross', 'line_net', 'line_tax', 'line_total', 'stock_added', 'ticket_text']) + [
+                'taxes' => $line->taxes->map(fn ($tax) => $tax->only(['tax_id', 'code', 'name', 'type', 'rate', 'amount', 'unit_value', 'line_value']))->all(),
+            ])->all(),
         ] + $purchase->summary();
     }
 }

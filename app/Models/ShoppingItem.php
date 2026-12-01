@@ -112,10 +112,40 @@ class ShoppingItem extends Model
         return $this->hasMany(PurchaseLine::class);
     }
 
+    /**
+     * CHG-204: último precio de compra de este producto con un proveedor, tomado solo de facturas confirmadas.
+     * Prefiere la misma variante; si no hay, cualquier compra del producto en ese proveedor. null sin histórico.
+     *
+     * @return array{unit_price_net: float, unit_price_gross: float, tax_ids: list<string>, purchased_at: string, variant_id: ?string}|null
+     */
+    public function lastPurchasePrice(string $storeId, ?string $variantId = null): ?array
+    {
+        $base = PurchaseLine::query()->select('purchase_lines.*')
+            ->join('purchases', 'purchases.id', '=', 'purchase_lines.purchase_id')
+            ->where('purchase_lines.shopping_item_id', $this->id)
+            ->where('purchases.user_id', $this->user_id)
+            ->where('purchases.store_id', $storeId)
+            ->where('purchases.status', Purchase::CONFIRMED)
+            ->whereNotNull('purchase_lines.unit_price_gross')
+            ->orderByDesc('purchases.purchased_at')->orderByDesc('purchases.created_at');
+        $line = ($variantId ? (clone $base)->where('purchase_lines.shopping_item_variant_id', $variantId)->first() : null) ?? $base->first();
+        if (! $line) {
+            return null;
+        }
+
+        return [
+            'unit_price_net' => (float) $line->unit_price_net,
+            'unit_price_gross' => (float) $line->unit_price_gross,
+            'tax_ids' => $line->taxes()->pluck('tax_id')->filter()->values()->all(),
+            'purchased_at' => $line->purchase->purchased_at->toDateString(),
+            'variant_id' => $line->shopping_item_variant_id,
+        ];
+    }
+
     public function purchaseHistorySummary(): array
     {
         $lines = $this->purchaseLines;
-        $purchases = $lines->map->purchase->filter()->unique('id')->filter(fn ($purchase) => $purchase->purchased_at->lte(now()));
+        $purchases = $lines->map->purchase->filter()->unique('id')->filter(fn ($purchase) => $purchase->isConfirmed() && $purchase->purchased_at->lte(now()));
         $latest = $purchases->sortByDesc('purchased_at')->first();
         $line = $latest ? $lines->firstWhere('purchase_id', $latest->id) : null;
 

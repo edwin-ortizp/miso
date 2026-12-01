@@ -44,7 +44,7 @@ for ($index = 1; $index <= 10; $index++) {
     PlanCategory::create(['name' => 'Categoría de prueba '.$index, 'normalized_name' => 'categoría de prueba '.$index]);
 }
 
-\App\Models\Country::create(['code' => 'CO', 'name' => 'Colombia']);
+\App\Models\Country::updateOrCreate(['code' => 'CO'], ['name' => 'Colombia']);
 for ($index = 1; $index <= 25; $index++) {
     \App\Models\City::create(['id' => $index, 'country_code' => 'CO', 'name' => 'Ciudad '.$index, 'normalized_name' => 'ciudad '.$index, 'population' => 1000]);
 }

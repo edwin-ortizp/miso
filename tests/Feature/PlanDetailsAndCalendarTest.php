@@ -25,7 +25,7 @@ class PlanDetailsAndCalendarTest extends TestCase
     public function test_legacy_city_requires_a_choice_and_address_links_use_available_context(): void
     {
         $this->actingAs($user = User::factory()->create());
-        Country::create(['code' => 'CO', 'name' => 'Colombia']);
+        Country::updateOrCreate(['code' => 'CO'], ['name' => 'Colombia']);
         Country::create(['code' => 'MX', 'name' => 'México']);
         City::create(['id' => 1, 'country_code' => 'CO', 'name' => 'Popayán', 'normalized_name' => 'popayan', 'region' => 'Cauca']);
         City::create(['id' => 2, 'country_code' => 'MX', 'name' => 'Puebla', 'normalized_name' => 'puebla']);
@@ -70,7 +70,7 @@ class PlanDetailsAndCalendarTest extends TestCase
 
     public function test_location_resolution_accepts_empty_values_and_rejects_ambiguous_names(): void
     {
-        Country::create(['code' => 'CO', 'name' => 'Colombia']);
+        Country::updateOrCreate(['code' => 'CO'], ['name' => 'Colombia']);
         Country::create(['code' => 'MX', 'name' => 'México']);
         foreach (['CO', 'MX'] as $index => $country) {
             City::create(['id' => $index + 1, 'country_code' => $country, 'name' => 'La Unión', 'normalized_name' => 'la union']);

@@ -1,5 +1,5 @@
 # CHG-204 · Factura de compra con estados, impuestos y precio por proveedor
-**Estado:** En desarrollo
+**Estado:** En verificación
 **Nivel:** L
 **Modelo sugerido:** razonamiento
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
@@ -114,17 +114,19 @@ Compra · Éxito · 01/12/2026      [Confirmada]
 - Docs a actualizar: docs/ARCHITECTURE.md (ciclo de vida de la compra y snapshot de impuestos) y la referencia de Compras.
 
 ## 7. Tareas
-- [ ] T1 · Cálculo de impuestos exacto en ambos sentidos — Resp: developer — Modelo: razonamiento — Archivos: PurchaseTaxCalculator.php — Hecho cuando: pasan los casos unitarios.
-- [ ] T2 · Borrador, confirmación y anulación con inventario — Resp: developer — Modelo: razonamiento — Archivos: migración, PurchaseRecorder.php, modelos — Hecho cuando: criterios de ciclo de vida.
-- [ ] T3 · Último precio por proveedor desde las confirmadas — Resp: developer — Modelo: estandar — Archivos: ShoppingItem.php, ShoppingItemPrice.php — Hecho cuando: criterio de último precio.
-- [ ] T4 · Estado y Anular en el detalle — Resp: developer — Modelo: estandar — Archivos: MealPurchaseShow — Hecho cuando: se ve el chip y se puede anular.
+- [x] T1 · Cálculo de impuestos exacto en ambos sentidos — Resp: developer — Modelo: razonamiento — Archivos: PurchaseTaxCalculator.php — Hecho cuando: pasan los casos unitarios.
+- [x] T2 · Borrador, confirmación y anulación con inventario — Resp: developer — Modelo: razonamiento — Archivos: migración, PurchaseRecorder.php, modelos — Hecho cuando: criterios de ciclo de vida.
+- [x] T3 · Último precio por proveedor desde las confirmadas — Resp: developer — Modelo: estandar — Archivos: ShoppingItem.php, ShoppingItemPrice.php — Hecho cuando: criterio de último precio.
+- [x] T4 · Estado y Anular en el detalle — Resp: developer — Modelo: estandar — Archivos: MealPurchaseShow — Hecho cuando: se ve el chip y se puede anular.
 - [ ] T5 · Verificar — Resp: qa-tester — Hecho cuando: pasa §5.
 - [ ] T6 · Documentar — Resp: tech-writer — Hecho cuando: §6.
 
 ## 8. Bitácora de implementación (developer)
+- 2026-12-01 — `PurchaseTaxCalculator` (directo/inverso, residuo en el neto), estados y totales, `purchase_line_taxes`, `PurchaseRecorder::saveDraft/confirm/void/deleteDraft`, `ShoppingItem::lastPurchasePrice`. Las pruebas que editaban compras confirmadas (correcciones) se reescribieron: ahora se edita el borrador o se anula. Pruebas: `PurchaseTaxCalculatorTest` (12), `PurchaseInvoiceTest`, `PurchaseHistoryTest`.
 
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-01 — Creado en to-do/ (Borrador, nivel L)
 - 2026-12-01 — Decisión del usuario: las compras existentes se migran como confirmadas sin impuestos; líneas por producto con variante opcional.
 - 2026-12-01 — Aprobado por el usuario (Compuerta 2)
 - 2026-12-01 — Movido a in-progress/ (En desarrollo)
+- 2026-12-01 — Implementación terminada → En verificación
