@@ -13,7 +13,7 @@ use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Administra el catálogo cerrado de tiendas donde se registran precios: list (todas, con su número de precios), create, rename, merge (une una tienda duplicada en otra conservando sus precios) y delete (solo si no tiene precios). Crea una tienda solo cuando el usuario confirme que es nueva; antes revisa la lista.')]
+#[Description('Administra el catálogo cerrado de tiendas donde se registran precios: list (todas, con su número de precios), create, rename, set_country (país del proveedor; define los impuestos de sus facturas), merge (une una tienda duplicada en otra conservando sus precios) y delete (solo si no tiene precios). Crea una tienda solo cuando el usuario confirme que es nueva; antes revisa la lista.')]
 class ManageStoreTool extends Tool
 {
     use ResolvesStore;
@@ -21,7 +21,8 @@ class ManageStoreTool extends Tool
     public function handle(Request $request): Response|ResponseFactory
     {
         $data = $request->validate([
-            'action' => ['required', Rule::in(['list', 'create', 'rename', 'merge', 'delete'])],
+            'action' => ['required', Rule::in(['list', 'create', 'rename', 'set_country', 'merge', 'delete'])],
+            'country_code' => ['nullable', 'string', 'size:2', 'exists:countries,code'],
             'store' => ['nullable', 'string', 'max:255'],
             'new_name' => ['nullable', 'string', 'max:255'],
             'into' => ['nullable', 'string', 'max:255'],
@@ -31,7 +32,7 @@ class ManageStoreTool extends Tool
         if ($data['action'] === 'list') {
             return Response::structured([
                 'stores' => Store::withCount('prices')->orderBy('name')->get()
-                    ->map(fn (Store $store) => ['id' => $store->id, 'name' => $store->name, 'prices' => $store->prices_count])->all(),
+                    ->map(fn (Store $store) => ['id' => $store->id, 'name' => $store->name, 'country_code' => $store->country_code, 'prices' => $store->prices_count])->all(),
             ]);
         }
 
@@ -40,6 +41,10 @@ class ManageStoreTool extends Tool
                 $store = CatalogNames::createStore($data['new_name'] ?? $data['store'] ?? '', (bool) ($data['confirm_similar'] ?? false));
             } catch (\InvalidArgumentException $e) {
                 return Response::error($e->getMessage().(str_starts_with($e->getMessage(), 'Ya hay tiendas parecidas') ? ' Si el usuario confirma que es otra, repite con confirm_similar: true.' : ''));
+            }
+
+            if (filled($data['country_code'] ?? null)) {
+                $store->update(['country_code' => strtoupper($data['country_code'])]);
             }
 
             return Response::text("Tienda \"{$store->name}\" agregada al catálogo.");
@@ -64,6 +69,15 @@ class ManageStoreTool extends Tool
             $store->update(['name' => $name]);
 
             return Response::text("Tienda \"{$old}\" renombrada a \"{$store->name}\".");
+        }
+
+        if ($data['action'] === 'set_country') {
+            if (blank($data['country_code'] ?? null)) {
+                return Response::error('Indica el país en "country_code" (ISO de dos letras, p. ej. CO).');
+            }
+            $store->update(['country_code' => strtoupper($data['country_code'])]);
+
+            return Response::text("Tienda \"{$store->name}\" ahora es de {$store->country_code}.");
         }
 
         if ($data['action'] === 'merge') {
@@ -98,10 +112,11 @@ class ManageStoreTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'action' => $schema->string()->enum(['list', 'create', 'rename', 'merge', 'delete'])->description('Operación sobre el catálogo de tiendas.')->required(),
+            'action' => $schema->string()->enum(['list', 'create', 'rename', 'set_country', 'merge', 'delete'])->description('Operación sobre el catálogo de tiendas.')->required(),
             'store' => $schema->string()->description('Tienda existente sobre la que se actúa (rename, merge, delete). En create puede usarse en lugar de new_name.'),
             'new_name' => $schema->string()->description('Nombre de la tienda nueva (create) o nuevo nombre (rename).'),
             'into' => $schema->string()->description('Tienda que se conserva al unir (merge).'),
+            'country_code' => $schema->string()->description('País ISO de dos letras del proveedor (create, set_country). Por defecto CO.'),
             'confirm_similar' => $schema->boolean()->description('Crear aunque exista una tienda de nombre parecido, solo si el usuario confirmó que es otra.'),
         ];
     }

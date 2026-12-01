@@ -222,6 +222,7 @@ Route::middleware(['auth', \App\Http\Middleware\RequireOnboarding::class])->grou
     Route::get('/negative-habits', NegativeHabitWeekly::class)->name('negative-habits');
     Route::get('/negative-habits/settings', NegativeHabitSettings::class)->name('negative-habits.settings');
     Route::get('/categories/{domain}', \App\Livewire\Category\CategorySettings::class)->name('categories.settings');
+    Route::get('/admin/taxes', \App\Livewire\Admin\TaxCatalog::class)->middleware('can:admin')->name('admin.taxes');
     Route::get('/settings', SettingsPage::class)->name('settings');
     Route::get('/settings/{section}', SettingsPage::class)
         ->whereIn('section', ['modules', 'body', 'security', 'oauth', 'integrations', 'notifications', 'mcp', 'logs', 'about'])

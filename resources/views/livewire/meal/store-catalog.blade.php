@@ -12,11 +12,11 @@
                 @if ($stores->isNotEmpty())
                     <x-ui.list label="Tiendas del catálogo">
                         @foreach ($stores as $store)
-                            <x-ui.list-item :headline="$store->name"
+                            <x-ui.list-item :headline="$store->name.($store->country_code !== 'CO' ? ' · '.$store->country_code : '')"
                                             :supporting="$store->prices_count.' '.($store->prices_count === 1 ? 'precio' : 'precios')"
                                             wire:key="store-{{ $store->id }}">
                                 <x-slot:trailing>
-                                    <x-ui.icon-action icon="bi-pencil" label="Renombrar {{ $store->name }}" wire:click="startRename('{{ $store->id }}')" />
+                                    <x-ui.icon-action icon="bi-pencil" label="Editar {{ $store->name }}" wire:click="startRename('{{ $store->id }}')" />
                                     @if ($stores->count() > 1)
                                         <x-ui.icon-action icon="bi-intersect" label="Unir {{ $store->name }} con otra tienda" wire:click="startMerge('{{ $store->id }}')" />
                                     @endif
@@ -30,7 +30,9 @@
 
                             @if ($editingId === $store->id)
                                 <div class="store-catalog__inline" wire:key="store-rename-{{ $store->id }}">
-                                    <x-ui.field name="editingName" label="Nuevo nombre" wire:model="editingName" wire:keydown.enter="rename" />
+                                    <x-ui.field name="editingName" label="Nombre" wire:model="editingName" wire:keydown.enter="rename" />
+                                    <x-ui.select name="editingCountry" label="País" :options="$countries" :selected="$editingCountry" wire:model="editingCountry" help="Define los impuestos disponibles en sus facturas." />
+                                    <x-ui.field name="editingLogo" label="Logo" type="file" accept="image/*" wire:model="editingLogo" help="Opcional. Imagen de hasta 1 MB." />
                                     <x-ui.action variant="filled" wire:click="rename">Guardar</x-ui.action>
                                     <x-ui.action variant="text" wire:click="$set('editingId', null)">Cancelar</x-ui.action>
                                 </div>

@@ -1,9 +1,9 @@
 # CHG-204 · Factura de compra con estados, impuestos y precio por proveedor
-**Estado:** Borrador
+**Estado:** En desarrollo
 **Nivel:** L
 **Modelo sugerido:** razonamiento
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-12-01 · **Aprobado:** — · **Cerrado:** —
+**Creado:** 2026-12-01 · **Aprobado:** 2026-12-01 · **Cerrado:** —
 **Relacionado:** depende de CHG-202 y CHG-203; habilita CHG-205
 
 ## 0. En palabras simples
@@ -52,6 +52,7 @@ Las compras existentes quedan confirmadas, sin impuestos.
 
 ## 3. UX/UI
 ### 3.1 Experiencia (ux-designer)
+- Plantilla: detalle de compra existente (ticket).
 - Flujo y cantidad de pasos: no aplica. Este CHG cubre solo el dominio; la UI está en CHG-205, salvo una etiqueta de estado y el botón Anular en el detalle existente.
 - Qué contiene cada pantalla y qué es lo más importante: en el detalle de compra, un chip de estado y la acción "Anular compra" con confirmación.
 - Estados: "Borrador", "Confirmada" y "Anulada" (una compra anulada se muestra atenuada).
@@ -125,3 +126,5 @@ Compra · Éxito · 01/12/2026      [Confirmada]
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-01 — Creado en to-do/ (Borrador, nivel L)
 - 2026-12-01 — Decisión del usuario: las compras existentes se migran como confirmadas sin impuestos; líneas por producto con variante opcional.
+- 2026-12-01 — Aprobado por el usuario (Compuerta 2)
+- 2026-12-01 — Movido a in-progress/ (En desarrollo)

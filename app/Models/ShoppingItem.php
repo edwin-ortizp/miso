@@ -96,6 +96,12 @@ class ShoppingItem extends Model
         return $this->belongsTo(MealCategory::class);
     }
 
+    /** CHG-203: impuestos habituales (catálogo global), precargados en la factura. */
+    public function taxes()
+    {
+        return $this->belongsToMany(Tax::class, 'shopping_item_tax');
+    }
+
     public function variants()
     {
         return $this->hasMany(ShoppingItemVariant::class);

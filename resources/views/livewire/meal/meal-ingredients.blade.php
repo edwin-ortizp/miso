@@ -202,6 +202,9 @@
                                  wire:model.live="baseUnit" />
                 </div>
                 <x-ui.category-select name="storageLocationId" label="Ubicación habitual" placeholder="Sin ubicación" icon="bi-geo-alt" :options="$this->storageLocationOptions()" :selected="$storageLocationId" wire:model="storageLocationId" />
+                <x-ui.multi-select name="taxIds" label="Impuestos habituales (opcional)" :live="false" allLabel="Sin impuestos"
+                                   :options="\App\Services\Meal\ProductTaxes::options($taxIds)" icon="bi-percent" />
+                <p class="md-supporting-text">Se precargan en tus facturas; puedes cambiarlos en cada compra.</p>
                 @if ($baseUnit === 'g')
                     <x-ui.field name="gramsPerPiece" label="Gramos por pieza (opcional)" type="number" step="0.001" min="0"
                                 help="Para productos que se compran por peso pero se cuentan por pieza, como el aguacate." wire:model="gramsPerPiece" />

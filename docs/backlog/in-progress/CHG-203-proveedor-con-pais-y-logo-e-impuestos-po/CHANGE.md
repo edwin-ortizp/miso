@@ -1,9 +1,9 @@
 # CHG-203 · Proveedor con país y logo e impuestos por producto
-**Estado:** Borrador
+**Estado:** En desarrollo
 **Nivel:** M
 **Modelo sugerido:** estandar
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-12-01 · **Aprobado:** — · **Cerrado:** —
+**Creado:** 2026-12-01 · **Aprobado:** 2026-12-01 · **Cerrado:** —
 **Relacionado:** depende de CHG-202; habilita CHG-204, CHG-205
 
 ## 0. En palabras simples
@@ -27,6 +27,7 @@ Se extiende `Store` (el proveedor de la factura) con `country_code` y `logo_path
 
 ## 3. UX/UI
 ### 3.1 Experiencia (ux-designer)
+- Plantilla: diálogos canónicos existentes de tienda y producto (sin pantalla nueva).
 - Flujo y cantidad de pasos: editor de tienda existente con dos campos más; editor de producto existente con un campo "Impuestos habituales".
 - Qué contiene cada pantalla y qué es lo más importante: el campo de impuestos es opcional y va al final, para que un producto sin impuestos siga siendo simple.
 - Estados: logo inválido (error en el campo); sin impuestos en el país ("No hay impuestos activos para este país").
@@ -87,3 +88,5 @@ Tienda: [Éxito] País: [Colombia ▾] Logo: [Subir imagen]
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-01 — Creado en to-do/ (Borrador, nivel M)
 - 2026-12-01 — Decisión del usuario: se extiende Store en lugar de crear un modelo Supplier.
+- 2026-12-01 — Aprobado por el usuario (Compuerta 2)
+- 2026-12-01 — Movido a in-progress/ (En desarrollo)

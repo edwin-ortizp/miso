@@ -1,9 +1,9 @@
 # CHG-205 · Pantalla de factura de compra y MCP en borrador
-**Estado:** Borrador
+**Estado:** En desarrollo
 **Nivel:** L
 **Modelo sugerido:** razonamiento
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-12-01 · **Aprobado:** — · **Cerrado:** —
+**Creado:** 2026-12-01 · **Aprobado:** 2026-12-01 · **Cerrado:** —
 **Relacionado:** depende de CHG-202, CHG-203, CHG-204
 
 ## 0. En palabras simples
@@ -53,6 +53,7 @@ El modal `PurchaseEditor` se reemplaza por la pantalla `PurchaseInvoice` (crear 
 
 ## 3. UX/UI
 ### 3.1 Experiencia (ux-designer)
+- Plantilla: documento tipo ticket del detalle de compra, en modo editable (pantalla dedicada).
 - Flujo y cantidad de pasos: Compras → FAB → pantalla de factura → (proveedor, líneas) → Guardar borrador o Confirmar → detalle. Es una excepción documentada a "crear = form-dialog" (AGENTS.md): un documento con N líneas no cabe en un diálogo. Se registra en docs/UX-DESIGN.md.
 - Qué contiene cada pantalla y qué es lo más importante: el total y las líneas. El desglose de impuestos de cada línea está plegado por defecto y muestra solo un resumen ("IVA 19 % +1") o "Sin impuestos".
 - Estados:
@@ -181,3 +182,5 @@ N -->|Crear producto| Q[Diálogo rápido] --> N
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-01 — Creado en to-do/ (Borrador, nivel L)
 - 2026-12-01 — Decisiones del usuario: pantalla dedicada en lugar de modal; líneas por producto con variante opcional; la IA no crea productos.
+- 2026-12-01 — Aprobado por el usuario (Compuerta 2)
+- 2026-12-01 — Movido a in-progress/ (En desarrollo)

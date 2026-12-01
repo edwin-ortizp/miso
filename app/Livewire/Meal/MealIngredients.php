@@ -144,6 +144,9 @@ class MealIngredients extends Component
     // Alternative names used by the bulk import assistant
     public array $aliases = [];
 
+    /** CHG-203: impuestos habituales del producto (catálogo global). */
+    public array $taxIds = [];
+
     public function updatedIngredientId(): void
     {
         $this->resetPage();
@@ -200,7 +203,7 @@ class MealIngredients extends Component
         $this->originalStock = null;
 
         if ($id) {
-            $item = ShoppingItem::with(['variants.brand', 'variants.prices.store', 'aliases'])->find($id);
+            $item = ShoppingItem::with(['variants.brand', 'variants.prices.store', 'aliases', 'taxes'])->find($id);
             if (! $item) {
                 return;
             }
@@ -247,12 +250,13 @@ class MealIngredients extends Component
                 'is_preferred' => $v->is_preferred,
                 'kcal' => $v->kcal,
             ])->toArray();
+            $this->taxIds = $item->taxes->pluck('id')->all();
             $this->aliases = $item->aliases->map(fn ($alias) => [
                 'id' => $alias->id,
                 'alias' => $alias->alias,
             ])->toArray();
         } else {
-            $this->reset(['editingId', 'name', 'baseUnit', 'baseUnitLocked', 'gramsPerPiece', 'stock', 'minStock', 'toBuy', 'categoryId', 'storageLocationId', 'consumeBy', 'status', 'nextPurchase', 'kcal', 'protein', 'carbs', 'fat', 'variants', 'prices', 'aliases']);
+            $this->reset(['editingId', 'name', 'baseUnit', 'baseUnitLocked', 'gramsPerPiece', 'stock', 'minStock', 'toBuy', 'categoryId', 'storageLocationId', 'consumeBy', 'status', 'nextPurchase', 'kcal', 'protein', 'carbs', 'fat', 'variants', 'prices', 'aliases', 'taxIds']);
         }
 
         $this->showForm = true;
@@ -336,6 +340,8 @@ class MealIngredients extends Component
             'protein' => 'nullable|numeric|min:0',
             'carbs' => 'nullable|numeric|min:0',
             'fat' => 'nullable|numeric|min:0',
+            'taxIds' => 'array',
+            'taxIds.*' => ['string', \Illuminate\Validation\Rule::exists('taxes', 'id')],
             'variants.*.brand' => 'nullable|string|max:255',
             'variants.*.flavor' => 'nullable|string|max:60',
             'variants.*.packaging' => ['nullable', Rule::in(array_keys(ShoppingItemVariant::PACKAGINGS))],
@@ -394,6 +400,7 @@ class MealIngredients extends Component
             if ($replay) {
                 return $item;
             }
+            \App\Services\Meal\ProductTaxes::sync($item, $this->taxIds);
 
             $keptIds = [];
             $preferredSeen = false;

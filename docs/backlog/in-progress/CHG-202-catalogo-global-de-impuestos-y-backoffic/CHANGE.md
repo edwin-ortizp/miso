@@ -1,9 +1,9 @@
 # CHG-202 · Catálogo global de impuestos y backoffice
-**Estado:** Borrador
+**Estado:** En desarrollo
 **Nivel:** L
 **Modelo sugerido:** razonamiento
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-12-01 · **Aprobado:** — · **Cerrado:** —
+**Creado:** 2026-12-01 · **Aprobado:** 2026-12-01 · **Cerrado:** —
 **Relacionado:** CHG-203, CHG-204, CHG-205
 
 ## 0. En palabras simples
@@ -41,6 +41,7 @@ Hoy no existen impuestos ni backoffice. Se crea un catálogo global, que no pert
 
 ## 3. UX/UI
 ### 3.1 Experiencia (ux-designer)
+- Plantilla: shell de configuración con lista y FAB + diálogo canónico.
 - Flujo y cantidad de pasos: menú Administración → Impuestos → FAB Nuevo impuesto → `form-dialog` → Guardar (3 pasos). Editar se abre desde la fila.
 - Qué contiene cada pantalla y qué es lo más importante: lista agrupada por país; cada fila muestra código, nombre, tarifa o valor y estado. Filtro por país arriba.
 - Estados: vacío ("Aún no hay impuestos para este país"), error de validación por campo, éxito con toast.
@@ -116,3 +117,5 @@ D -->|Guardar| L
 - 2026-12-01 — Creado en to-do/ (Borrador, nivel L)
 - 2026-12-01 — Decisión del usuario: administra el usuario con id 1.
 - 2026-12-01 — Decisión del usuario: el CHG trae precargados los impuestos de Colombia.
+- 2026-12-01 — Aprobado por el usuario (Compuerta 2)
+- 2026-12-01 — Movido a in-progress/ (En desarrollo)

@@ -6,6 +6,7 @@
         null => [['profile', 'Perfil público', 'bi-person'], ['body', 'Datos físicos', 'bi-rulers'], ['modules', 'Personalizar módulos', 'bi-sliders']],
         'Acceso' => [['security', 'Contraseña y seguridad', 'bi-shield-lock'], ['oauth', 'Aplicaciones OAuth', 'bi-key']],
         'Integraciones' => [['integrations', 'Calendario y notas', 'bi-plug'], ['notifications', 'Notificaciones', 'bi-bell'], ['mcp', 'Servidor MCP', 'bi-robot']],
+        'Administración' => \Illuminate\Support\Facades\Gate::allows('admin') ? [['admin.taxes', 'Impuestos', 'bi-percent']] : [],
         'Sistema' => array_values(array_filter([
             $canViewLogs ? ['logs', 'Logs de la aplicación', 'bi-journal-text'] : null,
             ['about', 'Acerca de', 'bi-info-circle'],
@@ -25,11 +26,11 @@
     </div>
     <nav class="settings-nav" aria-label="Secciones de ajustes"
          x-data x-init="$el.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })">
-        @foreach ($groups as $label => $items)
+        @foreach (array_filter($groups) as $label => $items)
             <div class="settings-nav__group">
                 @if ($label)<span class="settings-nav__label">{{ $label }}</span>@endif
                 @foreach ($items as [$key, $itemLabel, $icon])
-                    <a href="{{ $key === 'profile' ? route('settings') : route('settings.section', $key) }}" wire:navigate.hover
+                    <a href="{{ $key === 'profile' ? route('settings') : (str_starts_with($key, 'admin.') ? route($key) : route('settings.section', $key)) }}" wire:navigate.hover
                        @class(['settings-nav__link', 'is-active' => $section === $key])
                        @if ($section === $key) aria-current="page" @endif>
                         <i class="bi {{ $icon }}" aria-hidden="true"></i><span>{{ $itemLabel }}</span>

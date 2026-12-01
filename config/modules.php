@@ -302,6 +302,6 @@ return [
     'settings' => [
         'archetype' => 'settings',
         'title' => 'Ajustes generales', 'subtitle' => 'Perfil, seguridad y preferencias que afectan toda la aplicación.', 'icon' => 'bi-gear',
-        'patterns' => ['settings*'], 'preserve' => [],
+        'patterns' => ['settings*', 'admin.*'], 'preserve' => [],
     ],
 ];

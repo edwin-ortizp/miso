@@ -13,7 +13,18 @@ class Store extends Model
 {
     use BelongsToUser, HasUuids;
 
-    protected $fillable = ['name', 'normalized_name'];
+    protected $fillable = ['name', 'normalized_name', 'country_code', 'logo_path'];
+
+    public function country()
+    {
+        return $this->belongsTo(Country::class, 'country_code');
+    }
+
+    /** CHG-203: URL pública del logo del proveedor, si tiene. */
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->logo_path) : null;
+    }
 
     protected static function booted(): void
     {

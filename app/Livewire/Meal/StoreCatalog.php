@@ -7,6 +7,7 @@ use App\Services\Meal\CatalogNames;
 use App\Services\Meal\StoreCatalogManager;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
  * Catálogo de tiendas: el único lugar donde se crean, renombran, unen o eliminan.
@@ -14,6 +15,13 @@ use Livewire\Component;
  */
 class StoreCatalog extends Component
 {
+    use WithFileUploads;
+
+    /** CHG-203: país (define los impuestos de la factura) y logo del proveedor. */
+    public string $editingCountry = 'CO';
+
+    public $editingLogo = null;
+
     public bool $open = false;
 
     public string $newName = '';
@@ -70,6 +78,8 @@ class StoreCatalog extends Component
         $store = Store::find($id);
         $this->editingId = $store?->id;
         $this->editingName = $store?->name ?? '';
+        $this->editingCountry = $store?->country_code ?? 'CO';
+        $this->editingLogo = null;
         $this->mergingId = null;
         $this->resetValidation();
     }
@@ -77,7 +87,17 @@ class StoreCatalog extends Component
     public function rename(): void
     {
         try {
+            $this->validate([
+                'editingCountry' => ['required', 'exists:countries,code'],
+                'editingLogo' => ['nullable', 'image', 'max:1024'],
+            ], [], ['editingCountry' => 'país', 'editingLogo' => 'logo']);
             StoreCatalogManager::rename((string) $this->editingId, $this->editingName);
+            $store = Store::findOrFail($this->editingId);
+            $store->country_code = $this->editingCountry;
+            if ($this->editingLogo) {
+                $store->logo_path = $this->editingLogo->store('stores/'.auth()->id(), 'public');
+            }
+            $store->save();
         } catch (\Illuminate\Validation\ValidationException $exception) {
             $this->addError('editingName', $exception->getMessage());
 
@@ -127,6 +147,7 @@ class StoreCatalog extends Component
     {
         return view('livewire.meal.store-catalog', [
             'stores' => $this->open ? Store::withCount('prices')->orderBy('name')->get() : collect(),
+            'countries' => $this->open ? \App\Models\Country::orderBy('name')->pluck('name', 'code')->all() : [],
         ]);
     }
 }

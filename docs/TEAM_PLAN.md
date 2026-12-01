@@ -205,10 +205,10 @@ _Última actualización: 2026-12-01_
 | CHG-199 | XS | Volver a la ficha tras editar un contacto | done | Cerrado | 1/1 |
 | CHG-200 | XS | Barrio, detalles de dirección y abrir en Google Maps o Waze en contactos | done | Cerrado | 1/1 |
 | CHG-201 | XS | Llamar o abrir WhatsApp desde los teléfonos de un contacto | done | Cerrado | 1/1 |
-| CHG-202 | L | Catálogo global de impuestos y backoffice | to-do | Borrador | 0/0 |
-| CHG-203 | M | Proveedor con país y logo e impuestos por producto | to-do | Borrador | 0/0 |
-| CHG-204 | L | Factura de compra con estados, impuestos y precio por proveedor | to-do | Borrador | 0/0 |
-| CHG-205 | L | Pantalla de factura de compra y MCP en borrador | to-do | Borrador | 0/0 |
+| CHG-202 | L | Catálogo global de impuestos y backoffice | in-progress | En desarrollo | 0/3 |
+| CHG-203 | M | Proveedor con país y logo e impuestos por producto | in-progress | En desarrollo | 0/4 |
+| CHG-204 | L | Factura de compra con estados, impuestos y precio por proveedor | in-progress | En desarrollo | 0/6 |
+| CHG-205 | L | Pantalla de factura de compra y MCP en borrador | in-progress | En desarrollo | 0/7 |
 <!-- team:table:end -->
 
 ## Prioridades y dependencias

@@ -63,6 +63,9 @@ class AppServiceProvider extends ServiceProvider
         $canManageLogs = static fn (?User $user): bool => $user !== null
             && in_array(strtolower(trim($user->email)), config('log-viewer.allowed_emails', []), true);
 
+        // CHG-202: el backoffice (catálogos globales) es solo del usuario administrador (id 1).
+        Gate::define('admin', static fn (?User $user): bool => $user !== null && (int) $user->getKey() === 1);
+
         foreach (['viewLogViewer', 'downloadLogFile', 'downloadLogFolder', 'deleteLogFile', 'deleteLogFolder'] as $ability) {
             Gate::define($ability, $canManageLogs);
         }
