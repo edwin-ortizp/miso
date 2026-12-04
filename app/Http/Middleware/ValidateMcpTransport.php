@@ -17,10 +17,19 @@ class ValidateMcpTransport
         }
 
         $version = $request->header('MCP-Protocol-Version');
-        if ($version !== null && ! in_array($version, ProtocolVersion::supported(), true)) {
+        if ($version !== null && $this->versionMustMatch($request) && ! in_array($version, ProtocolVersion::supported(), true)) {
             return response()->json(['message' => 'Versión de protocolo MCP no soportada.'], 400);
         }
 
         return $next($request);
+    }
+
+    /**
+     * Sin token debe llegar al 401 que anuncia OAuth, e initialize es donde
+     * cliente y servidor acuerdan la versión.
+     */
+    private function versionMustMatch(Request $request): bool
+    {
+        return $request->bearerToken() !== null && $request->json('method') !== 'initialize';
     }
 }

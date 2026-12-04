@@ -163,3 +163,9 @@ Antes de corregir configuración, ClientRegistrationTest reproduce el callback: 
 Este diagnóstico reemplaza F12 como hipótesis: hay evidencia suficiente del primer bloqueo de Grok. La conexión completa sigue pendiente de despliegue de esta configuración, actualización del cache y reintento real; no implica que no pueda existir otro fallo posterior. El diagnóstico de ChatGPT continúa separado.
 
 Resultado posterior: `php artisan test --filter=ClientRegistrationTest`, **7/7 pruebas, 21 assertions**; acepta el callback real de Grok y rechaza `grok.com.attacker.example`, conservando los casos anteriores de Claude/ChatGPT. `git diff --check` correcto. No se desplegó ni se mutaron clientes OAuth de producción.
+
+## Actualización: ChatGPT (CHG-208, 2026-12-03)
+
+El usuario informa que ChatGPT, con OAuth automático, falla antes de abrir MiSo. **La causa no está confirmada.** En producción, sin token, se comprobó: `Origin: https://chatgpt.com` recibía 403 y `MCP-Protocol-Version: 2026-07-28` recibía 400, ambos sin `WWW-Authenticate`. No se sabe si ChatGPT envía esos valores. Se corrigieron localmente, se separó el límite de descubrimiento (60/min) del de registro (20/min) y se añadió `MCP_DIAGNOSTICS`.
+
+Pruebas: 45/45 en `tests/Feature/OAuth` y `McpHttpLifecycleTest`. Pendiente: desplegar, conectar ChatGPT y leer el diagnóstico.

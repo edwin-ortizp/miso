@@ -1,9 +1,9 @@
 # CHG-190 · El vistazo como Inicio en el celular
-**Estado:** En verificación
+**Estado:** Cerrado
 **Nivel:** M
 **Modelo sugerido:** estandar
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-11-29 · **Aprobado:** 2026-11-29 · **Cerrado:** —
+**Creado:** 2026-11-29 · **Aprobado:** 2026-11-29 · **Cerrado:** 2026-12-02
 **Relacionado:** CHG-189
 
 ## 0. En palabras simples
@@ -133,3 +133,4 @@ Tarde · 1 de 11 tareas hechas
 - 2026-11-29 — Implementación terminada → En verificación
 - 2026-11-30 — Reabierto: Letra más pequeña para ver más filas en el vistazo
 - 2026-11-30 — Implementación terminada → En verificación
+- 2026-12-02 — Cerrado por el usuario (Compuerta 3) → done/

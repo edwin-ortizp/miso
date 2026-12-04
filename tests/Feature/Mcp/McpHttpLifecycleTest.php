@@ -97,6 +97,27 @@ class McpHttpLifecycleTest extends TestCase
         $this->rpc('ping', [], ['MCP-Protocol-Version' => '2099-01-01'])->assertStatus(400);
     }
 
+    public function test_without_token_an_unsupported_version_still_advertises_oauth(): void
+    {
+        $response = $this->postJson('/miso', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'],
+            ['MCP-Protocol-Version' => '2099-01-01'])->assertUnauthorized();
+        $this->assertStringContainsString('resource_metadata=', $response->headers->get('WWW-Authenticate'));
+    }
+
+    public function test_initialize_negotiates_despite_an_unsupported_version_header(): void
+    {
+        $this->rpc('initialize', ['protocolVersion' => '2099-01-01', 'capabilities' => (object) [],
+            'clientInfo' => ['name' => 'Future client', 'version' => '1']], ['MCP-Protocol-Version' => '2099-01-01'])
+            ->assertOk()->assertJsonPath('result.protocolVersion', ProtocolVersion::supported()[0]);
+    }
+
+    public function test_chatgpt_origin_reaches_the_oauth_challenge(): void
+    {
+        $response = $this->postJson('/miso', [], ['Origin' => 'https://chatgpt.com'])->assertUnauthorized();
+        $this->assertStringContainsString('resource_metadata=', $response->headers->get('WWW-Authenticate'));
+        $this->postJson('/miso', [], ['Origin' => 'https://chatgpt.com.attacker.example'])->assertForbidden();
+    }
+
     public function test_an_untrusted_origin_is_rejected(): void
     {
         $this->rpc('ping', [], ['Origin' => 'https://untrusted.example'])->assertForbidden();

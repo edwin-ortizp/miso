@@ -5,7 +5,8 @@ Eso permite conectar la cuenta desde una herramienta externa sin pegar ningún t
 cliente descubre los endpoints, se registra solo, te lleva a una pantalla de consentimiento y
 recibe un token que puedes revocar cuando quieras.
 
-La URL a dar en la herramienta es la del servidor MCP: `<APP_URL>/life-tracker`.
+La URL a dar en la herramienta es la del servidor MCP: `<APP_URL>/miso`. La ruta anterior, `/life-tracker`, sigue
+funcionando para los conectores ya configurados.
 
 ## Qué expone la aplicación
 
@@ -31,11 +32,12 @@ actual crea clientes públicos (`none`). No se anuncia soporte CIMD.
 El servidor usa Streamable HTTP: envía las solicitudes por POST. GET y DELETE
 responden 405; no hay stream SSE independiente por GET. Las versiones soportadas
 las determina el paquete instalado; una versión nueva en `initialize` negocia una
-soportada, mientras una cabecera `MCP-Protocol-Version` no soportada recibe 400.
+soportada. Una cabecera `MCP-Protocol-Version` no soportada recibe 400, salvo en
+`initialize` o sin token; sin token recibe el 401 que indica cómo iniciar sesión.
 
 Las peticiones sin `Origin` siguen admitidas. Si un cliente lo envía, su origen
-debe aparecer exactamente en `mcp.allowed_origins`, cuyo valor inicial es APP_URL
-sin barra final. Esta lista es independiente de los dominios de callbacks OAuth;
+debe aparecer exactamente en `mcp.allowed_origins`, que contiene APP_URL
+sin barra final y `https://chatgpt.com`. Esta lista es independiente de los dominios de callbacks OAuth;
 no añadir orígenes sin comprobar qué envía el cliente. Un origen rechazado recibe 403.
 Un token OAuth válido sin `mcp:use` recibe 403 con `insufficient_scope`.
 
@@ -76,6 +78,24 @@ caminos: si el bearer empieza por un prefijo conocido (`lt_ob_`, `lt_cd_`, `lt_a
 ruta de siempre; cualquier otro se resuelve como token OAuth y debe traer el scope `mcp:use`.
 El token de **Ajustes → Integración con IA** sigue funcionando igual, y Obsidian y CalDAV no
 se ven afectados.
+
+## Diagnosticar una conexión
+
+1. Pon `MCP_DIAGNOSTICS=true` en el `.env` y ejecuta `php artisan config:cache`.
+2. Intenta conectar la herramienta.
+3. Abre `mcp-diagnostics.log` en el visor de registros.
+4. Vuelve a poner `false` y ejecuta `php artisan config:cache`.
+
+Guarda ruta, resultado, origen, versión, programa y método MCP. En el registro guarda
+también el dominio de retorno y el nombre del error. No guarda tokens, códigos,
+parámetros ni contenido personal.
+
+| Lo que aparece | Qué significa |
+|---|---|
+| Nada | La petición no llega a Laravel: revisar Hostinger y la URL del formulario |
+| 401 sin registro | El cliente rechaza los documentos de descubrimiento |
+| Registro con 400 | El campo `error` dice qué se rechazó |
+| Registro con 201 sin `oauth/authorize` | El cliente rechaza la respuesta del registro |
 
 ## Revocar el acceso
 

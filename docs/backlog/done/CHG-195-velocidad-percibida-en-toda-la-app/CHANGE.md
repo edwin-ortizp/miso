@@ -1,9 +1,9 @@
 # CHG-195 · Velocidad percibida en toda la app
-**Estado:** En verificación
+**Estado:** Cerrado
 **Nivel:** L
 **Modelo sugerido:** razonamiento
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-11-30 · **Aprobado:** 2026-11-30 · **Cerrado:** —
+**Creado:** 2026-11-30 · **Aprobado:** 2026-11-30 · **Cerrado:** 2026-12-02
 **Relacionado:** docs/performance.md (diagnóstico de sept. 2026), CHG-192, CHG-193, CHG-194
 
 ## 0. En palabras simples
@@ -154,3 +154,4 @@ Hábitos · hoy                         Esqueleto de gráfico (carga diferida)
 - 2026-11-30 — Aprobado por el usuario (Compuerta 2)
 - 2026-11-30 — Movido a in-progress/ (En desarrollo)
 - 2026-11-30 — Implementación terminada → En verificación
+- 2026-12-02 — Cerrado por el usuario (Compuerta 3) → done/

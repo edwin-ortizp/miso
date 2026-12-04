@@ -171,6 +171,29 @@ class PurchaseInvoiceTest extends TestCase
         $this->assertSame(['IVA5'], ShoppingItem::where('name', 'Queso campesino')->sole()->taxes->pluck('code')->all());
     }
 
+    public function test_duplicate_line_gets_its_own_id(): void
+    {
+        $component = $this->invoice()->set('storeId', $this->exito->id)->call('addLine')->set('lines.0.product', $this->item->id)
+            ->set('lines.0.gross', 1190)->set('lines.0.tax_ids', [$this->iva19->id])->call('saveDraft')->assertHasNoErrors();
+        $purchase = Purchase::sole();
+        $this->invoice($purchase->id)->call('duplicateLine', 0)
+            ->assertSet('lines.1.id', null)->assertSet('lines.1.tax_ids', [$this->iva19->id])
+            ->set('lines.1.packages', 3)->assertSet('lines.0.packages', '1')
+            ->call('saveDraft')->assertHasNoErrors();
+        $this->assertCount(2, $purchase->fresh('lines')->lines->pluck('id')->unique());
+    }
+
+    public function test_unit_follows_presentation_and_price_hint_follows_supplier(): void
+    {
+        $bag = $this->item->variants()->create(['content' => 6, 'packaging' => 'bolsa']);
+        $oil = ShoppingItem::create(['name' => 'Aceite', 'base_unit' => 'ml', 'stock' => 0, 'to_buy' => 0, 'status' => 'available']);
+        $this->invoice()->call('addLine')->set('lines.0.product', $this->item->id.':'.$bag->id)->assertSee('Elige el proveedor')
+            ->assertViewHas('units', fn ($units) => $units[$this->item->id]['label'] === 'und'
+                && $units[$this->item->id.':'.$bag->id] == ['label' => 'bolsa', 'content' => 6, 'base' => 'unit'] && $units[$oil->id]['content'] === null)
+            ->set('storeId', $this->d1->id)->assertSee('Sin compras previas en D1')->assertDontSee('Elige el proveedor para ver el último')
+            ->set('lines.0.gross', 5000)->set('storeId', $this->exito->id)->assertSet('lines.0.gross', '5000')->assertSee('Sin compras previas en Éxito');
+    }
+
     public function test_confirmed_cannot_be_edited_and_void_reverts_inventory(): void
     {
         $purchase = app(PurchaseRecorder::class)->saveDraft(['store_id' => $this->exito->id, 'purchased_at' => '2026-11-01 10:00:00', 'operation_key' => (string) \Illuminate\Support\Str::uuid(),

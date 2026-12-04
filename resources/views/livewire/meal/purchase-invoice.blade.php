@@ -1,23 +1,39 @@
 @php
     $money = fn ($value) => '$ '.number_format((float) $value, 2, ',', '.');
+    // Separador de miles al escribir (1.234,5); a Livewire viaja el número plano (1234.5).
+    $moneyField = fn (string $model) => "{
+        value: \$wire.entangle('{$model}').live,
+        parse: text => text.replace(/[^\\d,]/g, '').replace(',', '.'),
+        show(number) { const [whole, cents] = String(number ?? '').split('.'); return whole.replace(/\\B(?=(\\d{3})+$)/g, '.') + (cents === undefined ? '' : ',' + cents); },
+        format(input) {
+            const after = input.value.slice(input.selectionStart).replace(/[^\\d,]/g, '').length;
+            const [whole, ...cents] = input.value.replace(/[^\\d,]/g, '').split(',');
+            input.value = this.show(whole.replace(/^0+(?=\\d)/, '')) + (cents.length ? ',' + cents.join('').slice(0, 2) : '');
+            let caret = input.value.length;
+            for (let seen = 0; caret > 0 && seen < after; caret--) if (input.value[caret - 1] !== '.') seen++;
+            input.setSelectionRange(caret, caret);
+        },
+        commit(input) { const next = this.parse(input.value); if (next !== String(this.value ?? '')) this.value = next; },
+    }";
     $title = $purchaseId ? 'Editar borrador' : 'Nueva compra';
 @endphp
 
 <x-module-shell module="meals" :title="$title" :back="['href' => $backUrl, 'label' => $purchaseId ? 'Volver a la compra' : 'Volver al historial de compras']">
-    <article class="purchase-invoice purchase-invoice--edit" aria-labelledby="purchase-invoice-title">
+    <article class="purchase-invoice purchase-invoice--edit" aria-labelledby="purchase-invoice-title" x-data="{ openLine: null }"
+             x-on:purchase-line-added.window="openLine = $event.detail.key; setTimeout(() => { const row = $root.querySelector(`[data-line-key='${$event.detail.key}']`); const product = row?.querySelector('.purchase-line__product input'); if (product?.value) { const qty = row.querySelector('.purchase-line__qty input'); qty.focus(); qty.select(); } else if (product && document.activeElement !== product) { product.focus(); product.click(); } }, 60)">
         <header class="purchase-invoice__header">
-            @if ($store?->logoUrl())
-                <img class="purchase-invoice__logo" src="{{ $store->logoUrl() }}" alt="Logo de {{ $store->name }}">
-            @else
-                <span class="purchase-invoice__mark" aria-hidden="true"><i class="bi bi-receipt"></i></span>
-            @endif
-            <div class="purchase-invoice__identity">
-                <p class="md-label-large">Comprobante de compra · Borrador</p>
-                <h2 id="purchase-invoice-title" class="visually-hidden">{{ $title }}</h2>
-                <x-ui.combobox name="storeId" label="Proveedor" placeholder="Buscar proveedor" :options="$stores" wire:model.live="storeId"
-                               :help="$store ? 'Impuestos de '.($store->country?->name ?? $store->country_code).'.' : null" />
+            <div class="purchase-invoice__heading">
+                @if ($store?->logoUrl())
+                    <img class="purchase-invoice__logo" src="{{ $store->logoUrl() }}" alt="Logo de {{ $store->name }}">
+                @else
+                    <span class="purchase-invoice__mark" aria-hidden="true"><i class="bi bi-receipt"></i></span>
+                @endif
+                <h2 id="purchase-invoice-title" class="md-title-medium">Comprobante de compra</h2>
+                <x-ui.chip variant="tonal" tone="warning">Borrador</x-ui.chip>
+                @if ($store)<span class="purchase-invoice__country"><i class="bi bi-info-circle" aria-hidden="true"></i> Impuestos de {{ $store->country?->name ?? $store->country_code }}</span>@endif
             </div>
-            <div class="purchase-invoice__meta purchase-invoice__meta--edit">
+            <div class="purchase-invoice__fields">
+                <x-ui.combobox name="storeId" label="Proveedor" placeholder="Buscar proveedor" :options="$stores" wire:model.live="storeId" />
                 <x-ui.field name="purchasedAt" label="Fecha de compra" type="datetime-local" wire:model="purchasedAt" :required="true" />
                 <x-ui.field name="reference" label="Referencia" wire:model="reference" maxlength="255" />
             </div>
@@ -27,72 +43,105 @@
         @error('lines')<p class="purchase-invoice__notice purchase-invoice__notice--error" role="alert">{{ $message }}</p>@enderror
         @error('purchase')<p class="purchase-invoice__notice purchase-invoice__notice--error" role="alert">{{ $message }}</p>@enderror
 
-        <div class="purchase-lines" role="list" aria-label="Productos de la compra">
-            @if ($lines !== [])
-                <div class="purchase-lines__head" aria-hidden="true">
-                    <span>Producto</span><span>Cantidad</span><span>Precio sin impuestos</span><span>Impuestos</span><span>Precio con impuestos</span><span>Total</span><span></span>
-                </div>
-            @endif
-            @forelse ($lines as $index => $line)
+        @if ($lines === [])
+            <x-ui.state variant="empty" icon="bi-basket" title="Agrega el primer producto" message="Toca «Agregar producto» y búscalo en tu catálogo, o créalo ahí mismo." />
+        @else
+            <div class="purchase-lines__head" aria-hidden="true">
+                <span>Producto</span><span>Cantidad</span><span>Precio sin impuestos</span><span>Impuestos</span><span>Precio con impuestos</span><span>Total</span><span></span>
+            </div>
+        @endif
+        <div class="purchase-lines" @if ($lines !== []) role="list" aria-label="Productos de la compra" @endif>
+            @foreach ($lines as $index => $line)
                 @php
                     $result = $computed[$index] ?? null;
                     $codes = collect($line['tax_ids'])->map(fn ($id) => $taxNames[$id] ?? null)->filter()->values();
                     $productLabel = $productOptions[$line['product']] ?? 'producto sin elegir';
+                    $taxSummary = $codes->isEmpty() ? 'Sin impuestos' : $codes->first().($codes->count() > 1 ? ' +'.($codes->count() - 1) : '');
+                    $unit = $units[$line['product']] ?? null;
+                    $stockAdded = $unit && $unit['content'] !== null && is_numeric($line['packages']) ? \App\Services\Meal\UnitConverter::format($unit['content'] * (float) $line['packages'], $unit['base']) : null;
+                    $taxPanel = 'purchase-line-taxes-'.$line['key'];
                 @endphp
-                <div class="purchase-line" role="listitem" wire:key="purchase-line-{{ $line['key'] }}" data-line-key="{{ $line['key'] }}">
-                    <div class="purchase-line__product">
-                        <x-ui.combobox :name="'lines.'.$index.'.product'" label="Producto" placeholder="Buscar producto" :options="$productOptions"
-                                       wire:model.live="lines.{{ $index }}.product" empty="Sin coincidencias"
-                                       create="$wire.openQuickProduct({{ $index }}, term)" create-label="Crear" />
-                        @if ($line['hint'])<p class="md-supporting-text purchase-line__hint">{{ $line['hint'] }}</p>@endif
-                    </div>
-                    <div class="purchase-line__qty">
-                    <x-ui.field :name="'lines.'.$index.'.packages'" label="Cantidad" type="number" min="0" step="any" inputmode="decimal"
-                                wire:model.live.debounce.400ms="lines.{{ $index }}.packages" />
-                    </div>
-                    <div class="purchase-line__net">
-                    <x-ui.field :name="'lines.'.$index.'.net'" label="Precio sin impuestos" type="number" min="0" step="any" inputmode="decimal"
-                                wire:model.live.debounce.500ms="lines.{{ $index }}.net" />
-                    </div>
-                    <div class="purchase-line__taxes" x-data="{ open: false }" x-bind:class="{ 'is-open': open }">
-                        <button type="button" class="purchase-line__taxes-toggle" x-on:click="open = ! open" x-bind:aria-expanded="open"
-                                aria-controls="purchase-line-taxes-{{ $line['key'] }}">
-                            <i class="bi bi-percent" aria-hidden="true"></i>
-                            <span>{{ $codes->isEmpty() ? 'Sin impuestos' : $codes->first().($codes->count() > 1 ? ' +'.($codes->count() - 1) : '') }}</span>
-                            <span class="visually-hidden">: editar impuestos de {{ $productLabel }}</span>
-                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
-                        </button>
-                        <div id="purchase-line-taxes-{{ $line['key'] }}" class="purchase-line__taxes-panel" x-show="open" x-cloak>
-                        @if ($taxOptions === [])
-                            <p class="md-supporting-text">{{ $store ? 'No hay impuestos activos para este país.' : 'Elige el proveedor para ver sus impuestos.' }}</p>
-                        @else
-                            <x-ui.multi-select :name="'lines.'.$index.'.tax_ids'" label="Impuestos" :options="$taxOptions" allLabel="Sin impuestos" />
-                        @endif
-                        @if ($result && $result['taxes'] !== [])
-                            <ul class="purchase-line__tax-detail">
-                                @foreach ($result['taxes'] as $tax)
-                                    <li>{{ $tax['code'] }}: {{ $money($tax['unit_value']) }} c/u · {{ $money($tax['line_value']) }}</li>
-                                @endforeach
-                            </ul>
-                        @endif
+                {{-- La posición va en la clave: los campos enlazan por posición y deben reiniciarse si cambia. --}}
+                <div @class(['purchase-line', 'has-error' => $errors->has("lines.$index.*")]) role="listitem" wire:key="purchase-line-{{ $line['key'] }}-{{ $index }}" data-line-key="{{ $line['key'] }}"
+                     x-data="{ key: @js($line['key']) }" x-bind:class="{ 'is-open': openLine === key }">
+                    <x-ui.action variant="text" class="purchase-line__summary" x-on:click="openLine = openLine === key ? null : key" x-bind:aria-expanded="openLine === key" aria-controls="purchase-line-body-{{ $line['key'] }}">
+                        <strong>{{ $productLabel }}</strong>
+                        <strong>{{ $result ? $money($result['line_total']) : 'Sin precio' }}</strong>
+                        <span>{{ $line['packages'] }} {{ $unit['label'] ?? '' }} × {{ $result ? $money($result['unit_gross']) : '—' }} · {{ $taxSummary }}</span>
+                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    </x-ui.action>
+                    <div class="purchase-line__body" id="purchase-line-body-{{ $line['key'] }}">
+                        <div class="purchase-line__product">
+                            <x-ui.combobox :name="'lines.'.$index.'.product'" label="Producto" placeholder="Buscar producto" :options="$productOptions"
+                                           wire:model.live="lines.{{ $index }}.product" empty="Sin coincidencias"
+                                           create="$wire.openQuickProduct({{ $index }}, term)" create-label="Crear" />
+                            @if ($line['hint'])<p class="purchase-line__hint">{{ $line['hint'] }}</p>@endif
+                        </div>
+                        <div class="purchase-line__qty">
+                            <x-ui.field :name="'lines.'.$index.'.packages'" label="Cantidad" type="number" min="0" step="any" inputmode="decimal"
+                                        wire:model.live.debounce.400ms="lines.{{ $index }}.packages" />
+                            @if ($unit)
+                                <span class="purchase-line__unit">{{ $unit['label'] }}</span>
+                                @if ($unit['content'] === null)
+                                    <p class="purchase-line__hint">No suma inventario: elige una presentación con contenido.</p>
+                                @elseif ($stockAdded && ($unit['content'] != 1 || $unit['base'] !== 'unit'))
+                                    <p class="purchase-line__hint">Suma {{ $stockAdded }}</p>
+                                @endif
+                            @endif
+                        </div>
+                        <div class="purchase-line__net purchase-money" x-data="{{ $moneyField("lines.$index.net") }}"
+                             x-effect="const current = String(value ?? ''); const input = $el.querySelector('input'); if (parse(input.value) !== current) input.value = show(current)">
+                            <x-ui.field :name="'lines.'.$index.'.net'" label="Precio sin impuestos" inputmode="decimal" autocomplete="off"
+                                        x-on:input="format($el)" x-on:input.debounce.500ms="commit($el)" x-on:change="commit($el)" />
+                        </div>
+                        <div class="purchase-line__taxes" x-data="{ taxOpen: false, place() { if (! this.taxOpen) return; const box = this.$refs.taxTrigger.getBoundingClientRect(); const panel = this.$root.querySelector('.md-popover'); const floor = innerHeight - 44; const left = Math.max(12, Math.min(box.right - panel.offsetWidth, innerWidth - panel.offsetWidth - 12)); const top = Math.max(72, box.bottom + 4 + panel.offsetHeight > floor ? Math.min(box.top - 4, floor) - panel.offsetHeight : box.bottom + 4); const root = document.documentElement.style; root.setProperty('--purchase-taxes-left', left + 'px'); root.setProperty('--purchase-taxes-top', top + 'px'); } }"
+                             x-effect="if (taxOpen) $nextTick(() => place())" x-on:resize.window="place()" x-on:scroll.window="place()"
+                             x-on:purchase-taxes-opened.window="if ($event.detail !== key) taxOpen = false"
+                             x-init="$watch('taxOpen', open => { if (! open && $el.querySelector('.md-popover').contains(document.activeElement)) $refs.taxTrigger.focus({ preventScroll: true }) })">
+                            <x-ui.action variant="text" class="purchase-line__taxes-toggle" x-ref="taxTrigger" data-popover-trigger aria-haspopup="dialog"
+                                    x-on:click="taxOpen = ! taxOpen; if (taxOpen) { $dispatch('purchase-taxes-opened', key); $nextTick(() => document.getElementById('{{ $taxPanel }}').querySelector('input')?.focus({ preventScroll: true })) }"
+                                    x-bind:aria-expanded="taxOpen" aria-controls="{{ $taxPanel }}">
+                                <span>{{ $taxSummary }}</span>
+                                <span class="visually-hidden">: editar impuestos de {{ $productLabel }}</span>
+                                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                            </x-ui.action>
+                            <x-ui.popover state="taxOpen" :id="$taxPanel" :title="'Impuestos de '.$productLabel" class="purchase-taxes">
+                                @if ($taxOptions === [])
+                                    <p class="md-supporting-text">{{ $store ? 'No hay impuestos activos para este país.' : 'Elige el proveedor para ver sus impuestos.' }}</p>
+                                @else
+                                    <div class="purchase-taxes__options" role="group" aria-label="Impuestos disponibles">
+                                        @foreach ($taxOptions as $taxId => $taxLabel)
+                                            @php($applied = collect($result['taxes'] ?? [])->firstWhere('id', $taxId))
+                                            <label class="md-checkbox" wire:key="tax-{{ $line['key'] }}-{{ $taxId }}">
+                                                <input type="checkbox" value="{{ $taxId }}" wire:model.live="lines.{{ $index }}.tax_ids">
+                                                <span>{{ $taxLabel }}</span>
+                                                @if ($applied)<span class="purchase-taxes__value">{{ $money($applied['unit_value']) }}</span>@endif
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                @endif
+                                <x-slot:actions>
+                                    <span class="purchase-taxes__sum">Impuestos por unidad <strong>{{ $money($result['unit_tax'] ?? 0) }}</strong></span>
+                                    <x-ui.action variant="text" x-on:click="taxOpen = false">Listo</x-ui.action>
+                                </x-slot:actions>
+                            </x-ui.popover>
+                        </div>
+                        <div class="purchase-line__gross purchase-money" x-data="{{ $moneyField("lines.$index.gross") }}"
+                             x-effect="const current = String(value ?? ''); const input = $el.querySelector('input'); if (parse(input.value) !== current) input.value = show(current)" x-on:keydown.enter.prevent="$event.target.blur(); $wire.addLine()">
+                            <x-ui.field :name="'lines.'.$index.'.gross'" label="Precio con impuestos" inputmode="decimal" autocomplete="off"
+                                        x-on:input="format($el)" x-on:input.debounce.500ms="commit($el)" x-on:change="commit($el)" />
+                        </div>
+                        <strong class="purchase-line__total">{{ $result ? $money($result['line_total']) : '—' }}</strong>
+                        <div class="purchase-line__actions">
+                            <x-ui.icon-action icon="bi-copy" :label="'Duplicar '.$productLabel" wire:click="duplicateLine({{ $index }})" />
+                            <x-ui.icon-action icon="bi-trash" :label="'Quitar '.$productLabel" wire:click="removeLine({{ $index }})" />
                         </div>
                     </div>
-                    <div class="purchase-line__gross">
-                    <x-ui.field :name="'lines.'.$index.'.gross'" label="Precio con impuestos" type="number" min="0" step="any" inputmode="decimal"
-                                wire:model.live.debounce.500ms="lines.{{ $index }}.gross" />
-                    </div>
-                    <p class="purchase-line__total"><span class="purchase-line__total-label">Total</span> <strong>{{ $result ? $money($result['line_total']) : '—' }}</strong></p>
-                    <x-ui.icon-action icon="bi-trash" :label="'Quitar '.$productLabel" wire:click="removeLine({{ $index }})" class="purchase-line__remove" />
-                    <div class="purchase-line__add">
-                        <x-ui.action variant="text" icon="bi-plus-lg" wire:click="addLine({{ $index }})">Agregar producto</x-ui.action>
-                    </div>
                 </div>
-            @empty
-                <div class="purchase-lines__empty">
-                    <x-ui.state variant="empty" icon="bi-basket" title="Agrega el primer producto" message="Busca un producto de tu catálogo o créalo desde el buscador." />
-                    <x-ui.action variant="tonal" icon="bi-plus-lg" wire:click="addLine">Agregar producto</x-ui.action>
-                </div>
-            @endforelse
+            @endforeach
+        </div>
+        <div class="purchase-lines__add">
+            <x-ui.action variant="outlined" icon="bi-plus-lg" wire:click="addLine">Agregar producto</x-ui.action>
         </div>
 
         <footer class="purchase-invoice__summary">
@@ -100,12 +149,15 @@
                 'subtotal' => $totals['subtotal'], 'taxTotal' => $totals['tax_total'], 'total' => $totals['total'], 'complete' => $complete,
                 'taxes' => collect($totals['taxes'])->map(fn ($tax) => ['label' => $tax['code'] ?? $tax['name'], 'value' => $tax['value']])->all(),
             ])
+        </footer>
+        <div class="purchase-invoice__bar">
+            <p class="purchase-invoice__bar-total" aria-hidden="true"><span>Total</span> <strong>{{ $money($totals['total']) }}</strong></p>
             <div class="purchase-invoice__actions">
                 <x-ui.action variant="outlined" icon="bi-floppy" wire:click="saveDraft" wire:loading.attr="disabled">Guardar borrador</x-ui.action>
                 <x-ui.action variant="filled" icon="bi-check2-circle" wire:click="confirm" wire:loading.attr="disabled"
                              wire:confirm="Al confirmar se suma al inventario y ya no podrás editarla. ¿Confirmar la compra?">Confirmar compra</x-ui.action>
             </div>
-        </footer>
+        </div>
     </article>
 
     <x-ui.form-dialog :open="$showQuickProduct" close="closeQuickProduct" submit-action="saveQuickProduct" id="quick-product-dialog"

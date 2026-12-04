@@ -1,9 +1,9 @@
 # CHG-189 · Panel de pared de un vistazo en el celular
-**Estado:** En verificación
+**Estado:** Cerrado
 **Nivel:** M
 **Modelo sugerido:** estandar
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-11-28 · **Aprobado:** 2026-11-28 · **Cerrado:** —
+**Creado:** 2026-11-28 · **Aprobado:** 2026-11-28 · **Cerrado:** 2026-12-02
 **Relacionado:** —
 
 ## 0. En palabras simples
@@ -112,3 +112,4 @@ Mi día (< 768 px): hero con [⊞] «Ver el día de un vistazo»
 - 2026-11-28 — Aprobado por el usuario (Compuerta 2)
 - 2026-11-28 — Movido a in-progress/ (En desarrollo)
 - 2026-11-28 — Implementación terminada → En verificación
+- 2026-12-02 — Cerrado por el usuario (Compuerta 3) → done/

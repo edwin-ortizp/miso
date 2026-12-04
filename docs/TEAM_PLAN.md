@@ -1,5 +1,5 @@
 # Plan del equipo
-_Última actualización: 2026-12-01_
+_Última actualización: 2026-12-03_
 
 > Tabla generada por `node .claude/team.mjs`. No la edites a mano.
 
@@ -192,13 +192,13 @@ _Última actualización: 2026-12-01_
 | CHG-186 | M | Agenda consolidada y disponibilidad en el MCP | to-do | Borrador | 0/4 |
 | CHG-187 | M | Reprogramación confirmada de tareas desde el MCP | to-do | Borrador | 0/4 |
 | CHG-188 | S | Precargar el registro manual en Pomodoro | in-progress | En verificación | 2/3 |
-| CHG-189 | M | Panel de pared de un vistazo en el celular | in-progress | En verificación | 4/4 |
-| CHG-190 | M | El vistazo como Inicio en el celular | in-progress | En verificación | 4/4 |
-| CHG-191 | S | Filas de Relaciones con el patrón de Tareas | in-progress | En verificación | 1/1 |
-| CHG-192 | M | Historial de interacciones como centro de Relaciones | in-progress | En verificación | 4/4 |
-| CHG-193 | M | Interacciones con sentimiento, intimidad y tendencias | in-progress | En verificación | 4/4 |
-| CHG-194 | S | Tarjetas de seguimiento por persona | in-progress | En verificación | 1/1 |
-| CHG-195 | L | Velocidad percibida en toda la app | in-progress | En verificación | 9/9 |
+| CHG-189 | M | Panel de pared de un vistazo en el celular | done | Cerrado | 4/4 |
+| CHG-190 | M | El vistazo como Inicio en el celular | done | Cerrado | 4/4 |
+| CHG-191 | S | Filas de Relaciones con el patrón de Tareas | done | Cerrado | 1/1 |
+| CHG-192 | M | Historial de interacciones como centro de Relaciones | done | Cerrado | 4/4 |
+| CHG-193 | M | Interacciones con sentimiento, intimidad y tendencias | done | Cerrado | 4/4 |
+| CHG-194 | S | Tarjetas de seguimiento por persona | done | Cerrado | 1/1 |
+| CHG-195 | L | Velocidad percibida en toda la app | done | Cerrado | 9/9 |
 | CHG-196 | XS | Snackbar legible con varias acciones en el celular | done | Cerrado | 1/1 |
 | CHG-197 | XS | Registrar acontecimiento en el FAB de la ficha de persona | done | Cerrado | 1/1 |
 | CHG-198 | XS | Aviso de experiencia compacto en el celular | done | Cerrado | 1/1 |
@@ -209,6 +209,9 @@ _Última actualización: 2026-12-01_
 | CHG-203 | M | Proveedor con país y logo e impuestos por producto | in-progress | En verificación | 2/4 |
 | CHG-204 | L | Factura de compra con estados, impuestos y precio por proveedor | in-progress | En verificación | 4/6 |
 | CHG-205 | L | Pantalla de factura de compra y MCP en borrador | in-progress | En verificación | 5/7 |
+| CHG-206 | M | Rediseño de Nueva compra | in-progress | En verificación | 2/4 |
+| CHG-207 | M | Precio comparable y presentación en la factura de compra | to-do | Borrador | 0/6 |
+| CHG-208 | M | Conectar MiSo con ChatGPT por MCP | in-progress | En verificación | 3/5 |
 <!-- team:table:end -->
 
 ## Prioridades y dependencias

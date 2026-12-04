@@ -5,6 +5,10 @@ CHG-202 a CHG-205.
 ## Flujo
 - **Registrar compra** (FAB de Compras o Mercado) abre la pantalla `meals.purchases.create` (`/meals/purchases/new`). No es un modal: un documento con N líneas no cabe en un diálogo. Esta excepción a «crear = form-dialog» está registrada en `docs/UX-DESIGN.md`.
 - La pantalla tiene la misma estructura de ticket que el detalle (`.purchase-invoice`) y usa el parcial común `livewire/meal/partials/purchase-totals.blade.php`.
+- **Edición (CHG-206)**: tabla desde 1200 px y tarjetas plegables por debajo. «Agregar producto» crea una fila en blanco; Enter en el precio con impuestos también.
+- **Cantidad**: muestra la unidad de la presentación y cuánto suma al inventario. Un producto en g o ml sin presentación con contenido no suma inventario, y la fila lo avisa.
+- **Precios**: se escriben con separador de miles; a Livewire viaja el número plano.
+- **Impuestos**: se eligen en un panel fijo a la ventana que no cambia el alto de la fila.
 - **Estados**:
   - **Borrador**: se puede editar en `meals.purchases.edit` y eliminar. No mueve inventario ni precios.
   - **Confirmada**: suma el inventario (movimiento `purchase`) y alimenta el histórico de precios. Ya no se edita.

@@ -19,5 +19,5 @@ Route::middleware(\App\Http\Middleware\ValidateMcpTransport::class)->group(funct
  * que trae el propio laravel/mcp. El grupo no es decorativo: routes/ai.php se
  * carga sin middleware, así que sin él /oauth/register quedaría sin throttling.
  */
-Route::middleware(['throttle:20,1', \App\Http\Middleware\AddOAuthTokenAuthMethods::class])
+Route::middleware(['throttle:mcp-oauth', \App\Http\Middleware\AddOAuthTokenAuthMethods::class])
     ->group(fn () => Mcp::oauthRoutes());

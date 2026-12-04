@@ -3,6 +3,7 @@
 use App\Http\Middleware\AddGameEventHeader;
 use App\Http\Middleware\AuthenticateIntegrationToken;
 use App\Http\Middleware\AuthenticateMcpRequest;
+use App\Http\Middleware\LogMcpDiagnostics;
 use App\Http\Middleware\MeasurePerformance;
 use App\Http\Middleware\TrackActiveDay;
 use Illuminate\Foundation\Application;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(MeasurePerformance::class);
+        $middleware->append(LogMcpDiagnostics::class);
         $middleware->appendToGroup('web', AddGameEventHeader::class);
         $middleware->appendToGroup('web', TrackActiveDay::class);
         $middleware->alias([

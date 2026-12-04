@@ -58,4 +58,16 @@ class OAuthDiscoveryTest extends TestCase
             $response->headers->get('WWW-Authenticate'),
         );
     }
+
+    public function test_exhausting_discovery_does_not_block_registration(): void
+    {
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson('/.well-known/oauth-authorization-server')->assertOk();
+        }
+        $this->getJson('/.well-known/oauth-authorization-server')->assertStatus(429);
+
+        $this->postJson('/oauth/register', [
+            'redirect_uris' => ['https://chatgpt.com/connector/oauth/prueba'],
+        ])->assertCreated();
+    }
 }

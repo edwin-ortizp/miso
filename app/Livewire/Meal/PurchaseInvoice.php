@@ -79,10 +79,23 @@ class PurchaseInvoice extends Component
         $this->dispatch('purchase-line-added', key: $line['key']);
     }
 
+    public function duplicateLine(int $index): void
+    {
+        if (! isset($this->lines[$index])) {
+            return;
+        }
+        $line = ['key' => (string) Str::uuid(), 'id' => null] + $this->lines[$index];
+        array_splice($this->lines, $index + 1, 0, [$line]);
+        $this->resetValidation();
+        $this->dispatch('purchase-line-added', key: $line['key']);
+    }
+
     public function removeLine(int $index): void
     {
         unset($this->lines[$index]);
         $this->lines = array_values($this->lines);
+        // Los errores van por posición: al quitar una línea quedarían en otra.
+        $this->resetValidation();
     }
 
     public function updated(string $property): void
@@ -115,6 +128,8 @@ class PurchaseInvoice extends Component
             $removed = $removed || count($kept) !== count($line['tax_ids']);
             $this->lines[$index]['tax_ids'] = $kept;
             $this->recalculate($index, 'net');
+            // El último precio depende del proveedor; un precio ya escrito se conserva.
+            $this->applyLastPrice($index, $line['net'] !== '' || $line['gross'] !== '');
         }
         $store = $this->store();
         $this->notice = $removed && $store ? 'Quitamos impuestos que no aplican en '.($store->country?->name ?? $store->country_code).'.' : '';
@@ -129,16 +144,29 @@ class PurchaseInvoice extends Component
         }
         $store = $this->store();
         $this->lines[$index]['tax_ids'] = $store ? $item->taxes->where('country_code', $store->country_code)->where('active', true)->pluck('id')->values()->all() : [];
-        $last = $store ? $item->lastPurchasePrice($store->id, $variantId) : null;
-        if ($last) {
-            $this->lines[$index]['net'] = $this->plain($last['unit_price_net']);
-            $this->lines[$index]['hint'] = 'Último precio en '.$store->name.': $ '.number_format($last['unit_price_gross'], 0, ',', '.');
-            $this->recalculate($index, 'net');
-        } else {
-            $this->lines[$index]['net'] = '';
-            $this->lines[$index]['gross'] = '';
-            $this->lines[$index]['hint'] = $store ? 'Sin compras previas en '.$store->name.'; escribe el precio.' : 'Elige el proveedor para ver el último precio.';
+        $this->applyLastPrice($index);
+    }
+
+    private function applyLastPrice(int $index, bool $keepPrice = false): void
+    {
+        [$itemId, $variantId] = $this->parseProduct($this->lines[$index]['product']);
+        $item = $itemId ? ShoppingItem::where('user_id', auth()->id())->find($itemId) : null;
+        if (! $item) {
+            return;
         }
+        $store = $this->store();
+        $last = $store ? $item->lastPurchasePrice($store->id, $variantId) : null;
+        $this->lines[$index]['hint'] = match (true) {
+            $last !== null => 'Último precio en '.$store->name.': $ '.number_format($last['unit_price_gross'], 0, ',', '.'),
+            $store !== null => 'Sin compras previas en '.$store->name.'; escribe el precio.',
+            default => 'Elige el proveedor para ver el último precio.',
+        };
+        if ($keepPrice) {
+            return;
+        }
+        $this->lines[$index]['net'] = $last ? $this->plain($last['unit_price_net']) : '';
+        $this->lines[$index]['gross'] = '';
+        $this->recalculate($index, 'net');
     }
 
     /** Recalcula una línea desde el neto (por defecto: conserva la base) o desde el bruto. */
@@ -345,11 +373,20 @@ class PurchaseInvoice extends Component
         $store = $this->store();
         $items = ShoppingItem::where('user_id', auth()->id())->with('variants.brand')->orderBy('name')->get();
         $productOptions = [];
+        $units = [];
         foreach ($items as $item) {
             $productOptions[$item->id] = $item->name;
+            // Misma regla que PurchaseRecorder: sin presentación solo suman los productos por unidad.
+            $units[$item->id] = $item->base_unit === 'unit'
+                ? ['label' => 'und', 'content' => 1, 'base' => 'unit']
+                : ['label' => 'paq.', 'content' => null, 'base' => $item->base_unit];
             foreach ($item->variants as $variant) {
                 /** @var ShoppingItemVariant $variant */
                 $productOptions[$item->id.':'.$variant->id] = $item->name.' · '.$variant->label($item->base_unit);
+                $units[$item->id.':'.$variant->id] = [
+                    'label' => ($variant->packaging === 'suelta' ? 'und' : mb_strtolower(ShoppingItemVariant::PACKAGINGS[$variant->packaging] ?? 'paq.')),
+                    'content' => $variant->isComparable() ? $variant->content : ($item->base_unit === 'unit' ? 1 : null), 'base' => $item->base_unit,
+                ];
             }
         }
         $taxes = $this->availableTaxes();
@@ -366,6 +403,7 @@ class PurchaseInvoice extends Component
             'store' => $store,
             'stores' => Store::where('user_id', auth()->id())->orderBy('name')->pluck('name', 'id')->all(),
             'productOptions' => $productOptions,
+            'units' => $units,
             'taxOptions' => $taxes->mapWithKeys(fn (Tax $tax) => [$tax->id => $tax->code.' · '.$tax->valueLabel()])->all(),
             'taxNames' => $taxes->pluck('code', 'id')->all() + Tax::whereIn('id', collect($this->lines)->pluck('tax_ids')->flatten()->unique())->pluck('code', 'id')->all(),
             'computed' => $computed,

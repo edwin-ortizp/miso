@@ -4,7 +4,10 @@ return [
 
     // Browser origins are independent of OAuth redirect domains. Remote clients
     // without an Origin header remain supported.
-    'allowed_origins' => [rtrim(env('APP_URL', 'http://localhost'), '/')],
+    'allowed_origins' => [rtrim(env('APP_URL', 'http://localhost'), '/'), 'https://chatgpt.com'],
+
+    // Diagnóstico temporal de conexiones (CHG-208): storage/logs/mcp-diagnostics.log.
+    'diagnostics' => env('MCP_DIAGNOSTICS', false),
 
     /*
     |--------------------------------------------------------------------------

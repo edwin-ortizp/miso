@@ -123,6 +123,12 @@ return [
             'handler' => NullHandler::class,
         ],
 
+        'mcp-diagnostics' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/mcp-diagnostics.log'),
+            'level' => 'info',
+        ],
+
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
         ],

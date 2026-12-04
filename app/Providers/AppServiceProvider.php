@@ -15,7 +15,10 @@ use App\Models\Relationship;
 use App\Models\RelationshipEvent;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use App\Observers\TaskCalDavObserver;
 use App\Support\Habits\HabitActionRegistry;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -116,6 +119,11 @@ class AppServiceProvider extends ServiceProvider
         foreach ([Task::class, \App\Models\Plan::class, Goal::class, Relationship::class] as $source) {
             $source::observe(\App\Observers\NotificationSourceObserver::class);
         }
+
+        // Contadores separados: descubrir cómo conectarse no debe agotar el registro.
+        RateLimiter::for('mcp-oauth', fn (Request $request): Limit => $request->is('oauth/register')
+            ? Limit::perMinute(20)->by('register|'.$request->ip())
+            : Limit::perMinute(60)->by('discovery|'.$request->ip()));
 
         // Clientes OAuth de MCP: access tokens cortos y refresh rotativo de un mes.
         Passport::tokensExpireIn(now()->addHour());

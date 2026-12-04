@@ -1,9 +1,9 @@
 # CHG-194 · Tarjetas de seguimiento por persona
-**Estado:** En verificación
+**Estado:** Cerrado
 **Nivel:** S
 **Modelo sugerido:** estandar
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-11-30 · **Aprobado:** 2026-11-30 · **Cerrado:** —
+**Creado:** 2026-11-30 · **Aprobado:** 2026-11-30 · **Cerrado:** 2026-12-02
 **Relacionado:** —
 
 ## 0. En palabras simples
@@ -37,3 +37,4 @@ Tono de advertencia si el intervalo actual supera 1,5 veces el habitual.
 - 2026-11-30 — Aprobado por el usuario (Compuerta 2)
 - 2026-11-30 — Movido a in-progress/ (En desarrollo)
 - 2026-11-30 — Implementación terminada → En verificación
+- 2026-12-02 — Cerrado por el usuario (Compuerta 3) → done/
