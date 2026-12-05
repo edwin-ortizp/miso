@@ -1,5 +1,5 @@
 # Plan del equipo
-_Última actualización: 2026-12-03_
+_Última actualización: 2026-12-05_
 
 > Tabla generada por `node .claude/team.mjs`. No la edites a mano.
 
