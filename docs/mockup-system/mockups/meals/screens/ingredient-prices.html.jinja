@@ -1,0 +1,121 @@
+{% from '@project/components/life-shell.html.jinja' import shell, fab, manage_card, row_split %}
+{% from '@project/components/ingredient-detail.html.jinja' import ingredient_tabs, missing_notice, info_note, price_chart, ingredient_dialogs %}
+{% set offers = [
+  ('Alquería · Bolsa · 1.000 ml','D1','$ 3.900','$ 3.900',None,'Pagado · 28 nov',true,false,false),
+  ('Éxito · Bolsa · 1.000 ml','Éxito','$ 3.950','$ 3.950','+1 %','Visto en tienda · 20 nov',false,false,false),
+  ('Colanta · Bolsa · 900 ml','Ara','$ 3.600','$ 4.000','+3 %','Pagado · 2 dic',true,true,false),
+  ('Colanta · Bolsa · 900 ml','Éxito','$ 3.750','$ 4.167','+7 %','Visto en tienda · 15 oct · sin verificar',false,false,false),
+  ('Alpina · Caja · 1.100 ml','Carulla','$ 5.200','$ 4.727','+21 %','Visto en la web · 2 sep · más de 60 días',false,false,true)
+] %}
+{% call shell('meals', 'Leche entera', 'bi-basket') %}
+{{ ingredient_tabs('/ingredient-prices') }}
+<section class="lt-stack">
+  <div class="lt-ing-toolbar">
+    <div class="lt-segmented" role="group" aria-label="Comparar">{% for key, label in [('measure','Por litro'),('store','Por tienda'),('brand','Por marca')] %}<button type="button" data-ing-view="{{ key }}"{% if loop.first %} class="is-active" aria-pressed="true"{% else %} aria-pressed="false"{% endif %}>{{ label }}</button>{% endfor %}</div>
+    <div class="lt-chip-row">
+      <button class="lt-chip lt-chip--filter" type="button" data-lt-static-nav><i class="bi bi-shop"></i> Tienda <i class="bi bi-chevron-down"></i></button>
+      <button class="lt-chip lt-chip--filter" type="button" data-lt-static-nav><i class="bi bi-award"></i> Marca <i class="bi bi-chevron-down"></i></button>
+      <button class="lt-chip lt-chip--filter" type="button" data-ing-paid aria-pressed="false"><i class="bi bi-receipt"></i> Solo pagados</button>
+    </div>
+    <label class="lt-switch lt-ing-toolbar__switch"><input type="checkbox" role="switch" data-ing-stale-toggle><span class="lt-switch__track" aria-hidden="true"><span class="lt-switch__thumb"></span></span><span>Incluir precios de más de 60 días</span></label>
+  </div>
+
+  {{ missing_notice('Colanta · Paquete · 6 und no se compara porque le falta el contenido. Su precio sí aparece en el historial.') }}
+
+  <article class="lt-panel" data-ing-view-panel="measure" aria-labelledby="ing-measure-title">
+    <div class="lt-panel__head"><i class="bi bi-bar-chart-steps"></i><h3 id="ing-measure-title">Precio por litro</h3><small class="lt-panel__meta">Último precio de cada presentación en cada tienda</small></div>
+    <div class="lt-panel__body">
+      <div class="lt-ing-compare-table lt-meal-table-scroll"><table class="lt-mtable lt-ing-compare">
+        <thead><tr><th scope="col">Presentación</th><th scope="col">Tienda</th><th scope="col">Precio</th><th scope="col">Por litro</th><th scope="col">Dato</th><th scope="col" class="lt-mtable__actions">Acciones</th></tr></thead>
+        <tbody>
+        {% for name, store, price, per, delta, data, paid, usual, stale in offers %}
+          <tr{% if loop.first %} class="lt-ing-compare__best"{% endif %}{% if stale %} data-ing-stale hidden{% endif %}{% if not paid %} data-ing-observed{% endif %}>
+            <td data-label="Presentación"><strong>{{ name }}</strong><span class="lt-chip-row">{% if loop.first %}<span class="lt-chip lt-chip--success"><i class="bi bi-trophy-fill" aria-hidden="true"></i> El más barato</span>{% endif %}{% if usual %}<span class="lt-chip lt-chip--info">Tu habitual</span>{% endif %}</span></td>
+            <td data-label="Tienda">{{ store }}</td>
+            <td data-label="Precio">{{ price }}</td>
+            <td data-label="Por litro"><strong>{{ per }}</strong>{% if delta %} <span class="lt-ing-delta">{{ delta }}</span>{% endif %}</td>
+            <td data-label="Dato"><span class="lt-ing-source{% if paid %} is-paid{% endif %}"><i class="bi {{ 'bi-receipt' if paid else 'bi-eye' }}" aria-hidden="true"></i> {{ data }}</span></td>
+            <td class="lt-mtable__actions">{{ row_split('offer-menu-' ~ loop.index, 'Nuevo precio', [] if paid else [('Marcar verificado','bi-patch-check')], name ~ ' en ' ~ store, dialog='price-new') }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <ul class="lt-ing-list lt-ing-compare-list" aria-label="Precio por litro">
+        {% for name, store, price, per, delta, data, paid, usual, stale in offers %}
+        <li{% if stale %} data-ing-stale hidden{% endif %}{% if not paid %} data-ing-observed{% endif %}><div><strong>{{ name }} · {{ store }}</strong><small>{{ price }} · {{ data }}</small>{% if loop.first or usual %}<span class="lt-chip-row">{% if loop.first %}<span class="lt-chip lt-chip--success">El más barato</span>{% endif %}{% if usual %}<span class="lt-chip lt-chip--info">Tu habitual</span>{% endif %}</span>{% endif %}</div><span class="lt-ing-amount">{{ per }}<small>por litro{% if delta %} · {{ delta }}{% endif %}</small></span></li>
+        {% endfor %}
+      </ul>
+      <p class="lt-ing-note" data-ing-stale-hint><i class="bi bi-clock-history" aria-hidden="true"></i> 1 precio de más de 60 días no se muestra. Actívalo con «Incluir precios de más de 60 días».</p>
+    </div>
+  </article>
+
+  <div class="lt-ing-stores" data-ing-view-panel="store" hidden>
+    {% for store, best, rows in [
+      ('D1','El más barato: $ 3.900 por litro',[('Alquería · Bolsa · 1.000 ml','$ 3.900','$ 3.900 por litro','Pagado · 28 nov')]),
+      ('Éxito','Desde $ 3.950 por litro',[('Éxito · Bolsa · 1.000 ml','$ 3.950','$ 3.950 por litro','Visto · 20 nov'),('Colanta · Bolsa · 900 ml','$ 3.750','$ 4.167 por litro','Visto · 15 oct'),('Colanta · Paquete · 6 und','$ 21.900','Sin contenido','Visto · 15 nov')]),
+      ('Ara','Desde $ 4.000 por litro',[('Colanta · Bolsa · 900 ml','$ 3.600','$ 4.000 por litro','Pagado · 2 dic')]),
+      ('Carulla','Sin precios recientes',[('Alpina · Caja · 1.100 ml','$ 5.200','$ 4.727 por litro','Web · 2 sep · más de 60 días')])
+    ] %}
+    <article class="lt-panel" aria-labelledby="ing-store-{{ loop.index }}">
+      <div class="lt-panel__head"><i class="bi bi-shop"></i><h3 id="ing-store-{{ loop.index }}">{{ store }}</h3><small class="lt-panel__meta">{{ best }}</small></div>
+      <div class="lt-panel__body"><ul class="lt-ing-list">{% for name, price, per, data in rows %}<li><div><strong>{{ name }}</strong><small>{{ price }} · {{ data }}</small></div><span class="lt-ing-amount">{{ per }}</span></li>{% endfor %}</ul></div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <article class="lt-panel" data-ing-view-panel="brand" hidden aria-labelledby="ing-brand-title">
+    <div class="lt-panel__head"><i class="bi bi-award"></i><h3 id="ing-brand-title">Mejor opción de cada marca</h3></div>
+    <div class="lt-panel__body lt-meal-table-scroll">
+      <table class="lt-mtable">
+        <thead><tr><th scope="col">Marca</th><th scope="col">Mejor presentación</th><th scope="col">Dónde</th><th scope="col">Por litro</th><th scope="col">Frente a la más barata</th></tr></thead>
+        <tbody>
+          {% for brand, variant, store, per, delta in [('Alquería','Bolsa · 1.000 ml','D1','$ 3.900','El más barato'),('Éxito (marca propia)','Bolsa · 1.000 ml','Éxito','$ 3.950','+1 %'),('Colanta','Bolsa · 900 ml','Ara','$ 4.000','+3 %'),('Alpina','Caja · 1.100 ml','Carulla','$ 4.727','+21 % · más de 60 días')] %}
+          <tr><td data-label="Marca"><strong>{{ brand }}</strong></td><td data-label="Mejor presentación">{{ variant }}</td><td data-label="Dónde">{{ store }}</td><td data-label="Por litro"><strong>{{ per }}</strong></td><td data-label="Frente a la más barata">{{ delta }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="lt-panel" aria-labelledby="ing-price-trend-title">
+    <div class="lt-panel__head"><i class="bi bi-graph-up"></i><h3 id="ing-price-trend-title">Evolución del precio por litro</h3><small class="lt-panel__meta">Últimos 6 meses · por tienda</small></div>
+    <div class="lt-panel__body">{{ price_chart('ing-trend-prices', [('Colanta 900 ml · Ara','lt-ing-s1',[(0,3889,true),(1,3778,true),(2,3889,true),(3,4000,true),(4,4000,true),(5,4000,true)]),('Alquería 1.000 ml · D1','lt-ing-s2',[(2,3800,true),(4,3850,false),(5,3900,true)]),('Colanta 900 ml · Éxito','lt-ing-s3',[(1,4056,false),(3,4167,false)]),('Alpina 1.100 ml · Carulla','lt-ing-s4',[(0,4545,true),(2,4727,false)])], ['Jul','Ago','Sep','Oct','Nov','Dic'], 3600, 4800) }}</div>
+  </article>
+
+  {% call(zone) manage_card('ing-price-history', 'Historial de precios', 'bi-clock-history', count='(10 / 46)', total=46, search='Buscar en precios', footer={'from':1,'to':10,'total':46,'noun':'precios','page':1,'pages':5,'per_page':10}) %}{% if zone == 'filters' %}
+    <div class="lt-popover" id="ing-price-history-filters" role="dialog" aria-labelledby="ing-price-history-filters-title" hidden><span class="lt-popover__handle" aria-hidden="true"></span>
+      <div class="lt-popover__head"><h4 id="ing-price-history-filters-title">Filtros</h4><button class="lt-icon-button" type="button" data-lt-toggle="ing-price-history-filters" aria-label="Cerrar filtros"><i class="bi bi-x-lg"></i></button></div>
+      <div class="lt-field"><span>Tipo</span><div class="lt-chip-row"><button class="lt-chip lt-chip--filter is-selected" type="button" data-lt-static-nav aria-pressed="true">Todos</button><button class="lt-chip lt-chip--filter" type="button" data-lt-static-nav>Pagados</button><button class="lt-chip lt-chip--filter" type="button" data-lt-static-nav>Vistos</button></div></div>
+      <label class="lt-field"><span>Presentación</span><select><option>Todas</option><option>Colanta · Bolsa · 900 ml</option><option>Alquería · Bolsa · 1.000 ml</option><option>Colanta · Paquete · 6 und</option></select></label>
+      <div class="lt-popover__actions"><button class="lt-button lt-button--outlined" type="button" data-lt-static-nav><i class="bi bi-eraser" aria-hidden="true"></i>Limpiar</button><button class="lt-button" type="button" data-lt-toggle="ing-price-history-filters"><i class="bi bi-funnel-fill" aria-hidden="true"></i>Filtrar</button></div>
+    </div>
+  {% else %}
+    <table class="lt-mtable">
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Presentación</th><th scope="col">Tienda</th><th scope="col">Precio</th><th scope="col">Por litro</th><th scope="col">Tipo</th><th scope="col" class="lt-mtable__actions">Acciones</th></tr></thead>
+      <tbody>
+      {% for date, name, store, price, per, kind, paid in [
+        ('2 dic 2026','Colanta · Bolsa · 900 ml','Ara','$ 3.600','$ 4.000','Pagado · compra',true),
+        ('28 nov 2026','Alquería · Bolsa · 1.000 ml','D1','$ 3.900','$ 3.900','Pagado · compra',true),
+        ('22 nov 2026','Colanta · Bolsa · 900 ml','Ara','$ 3.600','$ 4.000','Pagado · compra',true),
+        ('20 nov 2026','Éxito · Bolsa · 1.000 ml','Éxito','$ 3.950','$ 3.950','Visto en tienda · verificado',false),
+        ('15 nov 2026','Colanta · Paquete · 6 und','Éxito','$ 21.900','— falta contenido','Visto en tienda · sin verificar',false),
+        ('15 oct 2026','Colanta · Bolsa · 900 ml','Éxito','$ 3.750','$ 4.167','Visto en tienda · sin verificar',false),
+        ('14 ago 2026','Colanta · Bolsa · 900 ml','Ara','$ 3.400','$ 3.778','Pagado · compra',true),
+        ('2 sep 2026','Alpina · Caja · 1.100 ml','Carulla','$ 5.200','$ 4.727','Visto en la web',false),
+        ('18 jul 2026','Alpina · Caja · 1.100 ml','Carulla','$ 5.000','$ 4.545','Pagado · compra',true),
+        ('10 jul 2026','Colanta · Bolsa · 900 ml','Ara','$ 3.500','$ 3.889','Pagado · compra',true)
+      ] %}
+        <tr>
+          <td data-label="Fecha">{{ date }}</td><td data-label="Presentación"><strong>{{ name }}</strong></td><td data-label="Tienda">{{ store }}</td><td data-label="Precio">{{ price }}</td><td data-label="Por litro">{{ per }}</td>
+          <td data-label="Tipo"><span class="lt-ing-source{% if paid %} is-paid{% endif %}"><i class="bi {{ 'bi-receipt' if paid else 'bi-eye' }}" aria-hidden="true"></i> {{ kind }}</span></td>
+          <td class="lt-mtable__actions">{% if paid %}<a class="lt-button lt-button--outlined" href="#/meals-purchase">Ver compra</a>{% else %}{{ row_split('price-history-menu-' ~ loop.index, 'Editar', [('Marcar verificado','bi-patch-check'),('Eliminar','bi-trash',true)], name ~ ' del ' ~ date, dialog='price-new') }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}{% endcall %}
+  {{ info_note('Los precios pagados vienen de tus compras confirmadas y no se editan aquí. Los vistos los anotas tú.') }}
+</section>
+{{ fab('Registrar precio', 'bi-receipt', 'price-new') }}
+{{ ingredient_dialogs() }}
+{% endcall %}

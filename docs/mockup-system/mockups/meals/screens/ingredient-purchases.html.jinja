@@ -1,0 +1,93 @@
+{% from '@project/components/life-shell.html.jinja' import shell, fab, manage_card %}
+{% from '@project/components/ingredient-detail.html.jinja' import ingredient_tabs, period, share, info_note, ingredient_dialogs %}
+{% call shell('meals', 'Leche entera', 'bi-basket') %}
+{{ ingredient_tabs('/ingredient-purchases') }}
+<section class="lt-stack">
+  <div class="lt-ing-toolbar">{{ period('Período', ['30 días','3 meses','12 meses','Todo'], '12 meses') }}<p class="lt-ing-toolbar__hint">Solo compras confirmadas. 1 compra en borrador no cuenta todavía. <a class="lt-link" href="#/meals-purchase">Abrir borrador</a></p></div>
+
+  <section class="lt-ing-kpis lt-ing-kpis--5" aria-label="Indicadores de compra">
+    <article class="lt-kpi lt-kpi--violet"><span class="lt-kpi__icon"><i class="bi bi-wallet2"></i></span><div><span>Gasto en 12 meses</span><strong>$ 495.600</strong><small>$ 41.300 al mes · $ 9.500 a la semana</small></div></article>
+    <article class="lt-kpi lt-kpi--blue"><span class="lt-kpi__icon"><i class="bi bi-droplet"></i></span><div><span>Cantidad comprada</span><strong>123,1 L</strong><small>134 bolsas y cajas</small></div></article>
+    <article class="lt-kpi lt-kpi--green"><span class="lt-kpi__icon"><i class="bi bi-arrow-repeat"></i></span><div><span>Frecuencia</span><strong>Cada 7 días</strong><small>48 compras</small></div></article>
+    <article class="lt-kpi lt-kpi--rose"><span class="lt-kpi__icon"><i class="bi bi-tag"></i></span><div><span>Precio habitual</span><strong>$ 4.000 por litro</strong><small>Último pagado: $ 4.000 · Ara</small></div></article>
+    <article class="lt-kpi lt-kpi--green"><span class="lt-kpi__icon"><i class="bi bi-arrow-down-circle"></i></span><div><span>Lo más barato que pagaste</span><strong>$ 3.778 por litro</strong><small>Colanta 900 ml · Ara · 14 ago</small></div></article>
+  </section>
+
+  <div class="lt-stack">
+    <article class="lt-panel" aria-labelledby="ing-spend-title">
+      <div class="lt-panel__head"><i class="bi bi-bar-chart"></i><h3 id="ing-spend-title">Gasto por mes</h3><small class="lt-panel__meta">Por tienda</small></div>
+      <div class="lt-panel__body">
+        {% set months = [('Ene',(30.2,6.0,0)),('Feb',(28.8,7.8,0)),('Mar',(32.4,3.9,0)),('Abr',(36.0,0,0)),('May',(28.8,7.8,5.0)),('Jun',(32.4,3.9,0)),('Jul',(25.2,7.8,5.0)),('Ago',(30.6,7.8,0)),('Sep',(32.4,3.9,0)),('Oct',(36.0,0,0)),('Nov',(43.2,11.7,0)),('Dic',(10.8,0,0))] %}
+        <div class="lt-ing-bars" role="img" aria-label="Gasto mensual en leche de enero a diciembre: entre $ 36.000 y $ 54.900 al mes; noviembre fue el más alto y diciembre va en $ 10.800.">
+          {% for m, parts in months %}<div class="lt-ing-bars__col" title="{{ m }}: $ {{ '{:,.0f}'.format((parts[0]+parts[1]+parts[2])*1000)|replace(',', '.') }}"><span class="lt-ing-bars__stack">{% for value, cls in [(parts[2],'lt-ing-bg4'),(parts[1],'lt-ing-bg2'),(parts[0],'lt-ing-bg1')] %}{% if value %}<span class="{{ cls }}" style="--value:{{ (value / 60 * 100)|round(1) }}%"></span>{% endif %}{% endfor %}</span><em>{{ m }}</em></div>{% endfor %}
+        </div>
+        <div class="lt-chart__legend"><span><i class="lt-ing-swatch lt-ing-s1"></i> Ara</span><span><i class="lt-ing-swatch lt-ing-s2"></i> D1</span><span><i class="lt-ing-swatch lt-ing-s4"></i> Carulla</span></div>
+      </div>
+    </article>
+
+    <article class="lt-panel" aria-labelledby="ing-mix-title">
+      <div class="lt-panel__head"><i class="bi bi-pie-chart"></i><h3 id="ing-mix-title">Dónde y qué compras</h3><small class="lt-panel__meta">% del gasto</small></div>
+      <div class="lt-panel__body lt-ing-shares">
+        {{ share('Tienda', [('Ara',77,'38 compras · 94,5 L'),('D1',18,'9 compras · 23,4 L'),('Carulla',5,'2 compras · 2,2 L')]) }}
+        {{ share('Marca', [('Colanta',75,'31 compras'),('Alquería',20,'9 compras'),('Alpina',5,'2 compras')]) }}
+        {{ share('Presentación', [('Bolsa · 900 ml',75,'105 bolsas'),('Bolsa · 1.000 ml',20,'26 bolsas'),('Caja · 1.100 ml',5,'3 cajas')]) }}
+      </div>
+    </article>
+  </div>
+
+  <article class="lt-panel lt-panel--accent" aria-labelledby="ing-savings-title">
+    <div class="lt-panel__head"><i class="bi bi-piggy-bank"></i><h3 id="ing-savings-title">Ahorro</h3></div>
+    <div class="lt-panel__body lt-ing-savings">
+      <section aria-labelledby="ing-potential-title">
+        <h4 id="ing-potential-title">Podrías ahorrar <span class="lt-ing-tag">Estimado</span></h4>
+        <ul class="lt-ing-scenarios">
+          <li><span class="lt-ing-scenarios__icon"><i class="bi bi-shop"></i></span><div><strong>Colanta 900 ml en otra tienda</strong><small>Ara ya es la más barata para esta presentación.</small></div><span class="lt-ing-scenarios__value">$ 0</span></li>
+          <li><span class="lt-ing-scenarios__icon"><i class="bi bi-box"></i></span><div><strong>Otra presentación de Colanta</strong><small>El paquete de 6 und no tiene contenido. <button class="lt-link" type="button" data-lt-toggle="variant-edit" aria-haspopup="dialog">Complétalo para compararlo</button></small></div><span class="lt-ing-scenarios__value">—</span></li>
+          <li class="is-best"><span class="lt-ing-scenarios__icon"><i class="bi bi-award"></i></span><div><strong>Otra marca: Alquería 1.000 ml en D1</strong><small>$ 3.900 por litro · pagado hace 7 días · $ 100 menos por litro</small></div><span class="lt-ing-scenarios__value">≈ $ 1.100 al mes<small>≈ $ 13.000 al año</small></span></li>
+        </ul>
+        {{ info_note('Con tu compra habitual de 10,8 L al mes (últimos 90 días), tu precio habitual y precios de los últimos 60 días.', 'bi-calculator') }}
+      </section>
+      <section aria-labelledby="ing-realized-title">
+        <h4 id="ing-realized-title">Ahorraste</h4>
+        <p class="lt-ing-savings__big">$ 2.700 <small>en 12 meses</small></p>
+        <p>6 compras por debajo de tu precio habitual de ese momento. La mejor: 4 bolsas de Colanta en Ara el 14 ago a $ 3.778 por litro.</p>
+        {{ info_note('Se compara cada compra con la mediana de lo que pagaste en los 180 días anteriores.', 'bi-calculator') }}
+      </section>
+    </div>
+  </article>
+
+  {% call(zone) manage_card('ing-purchase-history', 'Historial de compras', 'bi-receipt', count='(8 / 48)', total=48, search='Buscar en compras', footer={'from':1,'to':8,'total':48,'noun':'compras','page':1,'pages':6,'per_page':10}) %}{% if zone == 'filters' %}
+    <div class="lt-popover" id="ing-purchase-history-filters" role="dialog" aria-labelledby="ing-purchase-history-filters-title" hidden><span class="lt-popover__handle" aria-hidden="true"></span>
+      <div class="lt-popover__head"><h4 id="ing-purchase-history-filters-title">Filtros</h4><button class="lt-icon-button" type="button" data-lt-toggle="ing-purchase-history-filters" aria-label="Cerrar filtros"><i class="bi bi-x-lg"></i></button></div>
+      <label class="lt-field"><span>Tienda</span><select><option>Todas</option><option>Ara</option><option>D1</option><option>Carulla</option></select></label>
+      <label class="lt-field"><span>Presentación</span><select><option>Todas</option><option>Colanta · Bolsa · 900 ml</option><option>Alquería · Bolsa · 1.000 ml</option></select></label>
+      <div class="lt-popover__actions"><button class="lt-button lt-button--outlined" type="button" data-lt-static-nav><i class="bi bi-eraser" aria-hidden="true"></i>Limpiar</button><button class="lt-button" type="button" data-lt-toggle="ing-purchase-history-filters"><i class="bi bi-funnel-fill" aria-hidden="true"></i>Filtrar</button></div>
+    </div>
+  {% else %}
+    <table class="lt-mtable">
+      <thead><tr><th scope="col">Fecha</th><th scope="col">Tienda</th><th scope="col">Presentación</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Por litro</th><th scope="col">Total</th><th scope="col" class="lt-mtable__actions">Acciones</th></tr></thead>
+      <tbody>
+      {% for date, store, name, qty, unit, per, total, note in [
+        ('2 dic 2026','Ara','Colanta · Bolsa · 900 ml','3 bolsas · 2,7 L','$ 3.600','$ 4.000','$ 10.800',''),
+        ('28 nov 2026','D1','Alquería · Bolsa · 1.000 ml','3 bolsas · 3 L','$ 3.900','$ 3.900','$ 11.700','Por debajo de tu habitual'),
+        ('22 nov 2026','Ara','Colanta · Bolsa · 900 ml','4 bolsas · 3,6 L','$ 3.600','$ 4.000','$ 14.400',''),
+        ('14 nov 2026','Ara','Colanta · Bolsa · 900 ml','4 bolsas · 3,6 L','$ 3.600','$ 4.000','$ 14.400',''),
+        ('7 nov 2026','Ara','Colanta · Bolsa · 900 ml','4 bolsas · 3,6 L','$ 3.600','$ 4.000','$ 14.400',''),
+        ('31 oct 2026','Ara','Sin presentación','2 und · sin cantidad','$ 3.600','—','$ 7.200','No suma litros ni entra en la comparación'),
+        ('24 oct 2026','Ara','Colanta · Bolsa · 900 ml','4 bolsas · 3,6 L','$ 3.600','$ 4.000','$ 14.400',''),
+        ('14 ago 2026','Ara','Colanta · Bolsa · 900 ml','4 bolsas · 3,6 L','$ 3.400','$ 3.778','$ 13.600','Por debajo de tu habitual')
+      ] %}
+        <tr>
+          <td data-label="Fecha">{{ date }}</td><td data-label="Tienda">{{ store }}</td>
+          <td data-label="Presentación"><strong>{{ name }}</strong>{% if note %}<span class="lt-mtable__sub{% if 'debajo' in note %} lt-ing-good{% else %} lt-ing-warn{% endif %}">{{ note }}</span>{% endif %}</td>
+          <td data-label="Cantidad">{{ qty }}</td><td data-label="Precio unitario">{{ unit }}</td><td data-label="Por litro">{{ per }}</td><td data-label="Total"><strong>{{ total }}</strong></td>
+          <td class="lt-mtable__actions"><a class="lt-button lt-button--outlined" href="#/meals-purchase">Ver compra</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}{% endcall %}
+</section>
+{{ fab('Registrar compra', 'bi-cart-plus') }}
+{{ ingredient_dialogs() }}
+{% endcall %}

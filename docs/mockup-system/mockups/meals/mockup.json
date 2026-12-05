@@ -16,7 +16,13 @@
         "meals-settings",
         "meals-purchase",
         "meals-cook",
-        "meals-categories"
+        "meals-categories",
+        "ingredient-show",
+        "ingredient-variants",
+        "ingredient-prices",
+        "ingredient-purchases",
+        "ingredient-inventory",
+        "ingredient-usage"
       ],
       "output": "meals.html"
     }
@@ -66,6 +72,36 @@
       "template": "screens/meals-categories.html.jinja",
       "title": "Categorías de Ingredientes",
       "bodyClass": ""
+    },
+    "ingredient-show": {
+      "template": "screens/ingredient-show.html.jinja",
+      "title": "Ingrediente · Resumen",
+      "bodyClass": ""
+    },
+    "ingredient-variants": {
+      "template": "screens/ingredient-variants.html.jinja",
+      "title": "Ingrediente · Presentaciones",
+      "bodyClass": ""
+    },
+    "ingredient-prices": {
+      "template": "screens/ingredient-prices.html.jinja",
+      "title": "Ingrediente · Precios",
+      "bodyClass": ""
+    },
+    "ingredient-purchases": {
+      "template": "screens/ingredient-purchases.html.jinja",
+      "title": "Ingrediente · Compras y gasto",
+      "bodyClass": ""
+    },
+    "ingredient-inventory": {
+      "template": "screens/ingredient-inventory.html.jinja",
+      "title": "Ingrediente · Inventario",
+      "bodyClass": ""
+    },
+    "ingredient-usage": {
+      "template": "screens/ingredient-usage.html.jinja",
+      "title": "Ingrediente · Uso",
+      "bodyClass": ""
     }
   },
   "routes": [
@@ -104,6 +140,30 @@
     {
       "path": "/meals-categories",
       "screen": "meals-categories"
+    },
+    {
+      "path": "/ingredient-show",
+      "screen": "ingredient-show"
+    },
+    {
+      "path": "/ingredient-variants",
+      "screen": "ingredient-variants"
+    },
+    {
+      "path": "/ingredient-prices",
+      "screen": "ingredient-prices"
+    },
+    {
+      "path": "/ingredient-purchases",
+      "screen": "ingredient-purchases"
+    },
+    {
+      "path": "/ingredient-inventory",
+      "screen": "ingredient-inventory"
+    },
+    {
+      "path": "/ingredient-usage",
+      "screen": "ingredient-usage"
     }
   ],
   "datasets": {

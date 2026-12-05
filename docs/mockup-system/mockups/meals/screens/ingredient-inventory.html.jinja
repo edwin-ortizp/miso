@@ -1,0 +1,58 @@
+{% from '@project/components/life-shell.html.jinja' import shell, fab, manage_card %}
+{% from '@project/components/ingredient-detail.html.jinja' import ingredient_tabs, info_note, ingredient_dialogs %}
+{% set moves = [
+  ('5 dic 2026 · 7:10','CON-0412','Consumo · Desayuno · Avena con leche','Web','','250 ml','2,05 L','1,8 L','out'),
+  ('4 dic 2026 · 19:40','PRE-0087','Cocción · Arroz con leche (6 porciones)','Web','','1 L','3,05 L','2,05 L','out'),
+  ('3 dic 2026 · 16:30','CON-0409','Consumo · Onces · Pancakes','MCP','','300 ml','3,35 L','3,05 L','out'),
+  ('2 dic 2026 · 18:05','COM-0153','Compra · Ara · 3 × Colanta 900 ml','Web','2,7 L','','0,65 L','3,35 L','in'),
+  ('1 dic 2026 · 8:00','INV-0031','Conteo físico · se dañó una bolsa','Web','','450 ml','1,1 L','0,65 L','adj'),
+  ('30 nov 2026 · 7:05','CON-0401','Consumo · Desayuno · Café con leche','Web','','150 ml','1,25 L','1,1 L','out'),
+  ('29 nov 2026 · 7:20','CON-0398','Consumo · Desayuno · Avena con leche','Web','','250 ml','1,5 L','1,25 L','out'),
+  ('28 nov 2026 · 19:30','CON-0395','Consumo · Cena · Crema de ahuyama','Web','','200 ml','1,7 L','1,5 L','out')
+] %}
+{% call shell('meals', 'Leche entera', 'bi-basket') %}
+{{ ingredient_tabs('/ingredient-inventory') }}
+<section class="lt-stack">
+  <article class="lt-panel" aria-labelledby="ing-balance-title">
+    <div class="lt-panel__head"><i class="bi bi-calculator"></i><h3 id="ing-balance-title">Balance de los últimos 30 días</h3><small class="lt-panel__meta">6 nov – 5 dic</small></div>
+    <div class="lt-panel__body">
+      <ol class="lt-ing-balance" aria-label="Balance del período">
+        <li><span>Saldo inicial</span><strong>2,1 L</strong></li>
+        <li class="is-in"><span>Entradas por compras</span><strong>+ 16,5 L</strong><small>5 compras</small></li>
+        <li class="is-out"><span>Salidas por consumo</span><strong>− 15,9 L</strong><small>41 comidas y 2 preparaciones</small></li>
+        <li class="is-adj"><span>Ajustes y conteos</span><strong>− 0,9 L</strong><small>Posible pérdida · 2 conteos</small></li>
+        <li class="is-total"><span>Saldo actual</span><strong>1,8 L</strong><small><span class="lt-chip lt-chip--warning">Por agotarse</span> mínimo 2 L</small></li>
+      </ol>
+      {{ info_note('El Kardex se lleva en litros para todo el ingrediente, sin separar marcas ni presentaciones. Historial desde la apertura del 12 oct 2026.') }}
+    </div>
+  </article>
+
+  {% call(zone) manage_card('ing-kardex', 'Kardex', 'bi-arrow-left-right', count='(8 / 96)', total=96, search='Buscar movimientos', filters=0, footer={'from':1,'to':8,'total':96,'noun':'movimientos','page':1,'pages':12,'per_page':10}) %}{% if zone == 'filters' %}
+    <div class="lt-popover" id="ing-kardex-filters" role="dialog" aria-labelledby="ing-kardex-filters-title" hidden><span class="lt-popover__handle" aria-hidden="true"></span>
+      <div class="lt-popover__head"><h4 id="ing-kardex-filters-title">Filtros</h4><button class="lt-icon-button" type="button" data-lt-toggle="ing-kardex-filters" aria-label="Cerrar filtros"><i class="bi bi-x-lg"></i></button></div>
+      <div class="lt-form"><label class="lt-field"><span>Desde</span><input type="date"></label><label class="lt-field"><span>Hasta</span><input type="date"></label></div>
+      <label class="lt-field"><span>Tipo</span><select><option>Todos</option><option>Compra</option><option>Corrección de compra</option><option>Consumo</option><option>Cocción</option><option>Reversión</option><option>Conteo físico</option><option>Ajuste</option><option>Fusión</option><option>Cambio de unidad</option></select></label>
+      <label class="lt-field"><span>Canal</span><select><option>Todos</option><option>Web</option><option>MCP</option><option>Sistema</option><option>Importación</option></select></label>
+      <div class="lt-popover__actions"><button class="lt-button lt-button--outlined" type="button" data-lt-static-nav><i class="bi bi-eraser" aria-hidden="true"></i>Limpiar</button><button class="lt-button" type="button" data-lt-toggle="ing-kardex-filters"><i class="bi bi-funnel-fill" aria-hidden="true"></i>Filtrar</button></div>
+    </div>
+  {% else %}
+    <div class="lt-ing-kardex-table lt-meal-table-scroll">
+      <table class="lt-mtable">
+        <thead><tr><th scope="col">Fecha efectiva</th><th scope="col">Documento</th><th scope="col">Concepto</th><th scope="col">Canal</th><th scope="col">Saldo anterior</th><th scope="col">Entrada</th><th scope="col">Salida</th><th scope="col">Saldo</th></tr></thead>
+        <tbody>
+        {% for date, doc, concept, channel, inq, outq, before, after, tone in moves %}
+          <tr><td data-label="Fecha efectiva">{{ date }}</td><td data-label="Documento"><a class="lt-link" href="#/meals-purchase">{{ doc }}</a></td><td data-label="Concepto">{{ concept }}</td><td data-label="Canal">{{ channel }}</td><td data-label="Saldo anterior">{{ before }}</td><td data-label="Entrada" class="lt-ing-delta-qty--in">{{ inq }}</td><td data-label="Salida" class="{% if tone == 'adj' %}lt-ing-delta-qty--adj{% endif %}">{{ outq }}</td><td data-label="Saldo"><strong>{{ after }}</strong></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <ul class="lt-ing-list lt-ing-kardex-list" aria-label="Movimientos">
+      {% for date, doc, concept, channel, inq, outq, before, after, tone in moves %}
+      <li><div><strong>{{ concept }}</strong><small>{{ date }} · {{ doc }} · saldo {{ after }}</small></div><span class="lt-ing-delta-qty lt-ing-delta-qty--{{ tone }}">{% if inq %}+{{ inq }}{% else %}−{{ outq }}{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  {% endif %}{% endcall %}
+</section>
+{{ fab('Contar inventario', 'bi-box-seam', 'inventory-count') }}
+{{ ingredient_dialogs() }}
+{% endcall %}

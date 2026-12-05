@@ -1,0 +1,43 @@
+{% from '@project/components/life-shell.html.jinja' import shell, fab, row_split %}
+{% from '@project/components/ingredient-detail.html.jinja' import ingredient_tabs, info_note, ingredient_dialogs %}
+{% call shell('meals', 'Leche entera', 'bi-basket') %}
+{{ ingredient_tabs('/ingredient-variants') }}
+<section class="lt-stack">
+  <article class="lt-panel lt-ing-pending" aria-labelledby="ing-pending-title">
+    <div class="lt-panel__head"><i class="bi bi-exclamation-triangle"></i><h3 id="ing-pending-title">Por completar · 1</h3></div>
+    <div class="lt-panel__body">
+      <div class="lt-ing-variant lt-ing-variant--pending">
+        <div class="lt-ing-variant__head"><div><strong>Colanta · Paquete · 6 und</strong><small>Falta el contenido de cada bolsa. Sin él no se compara su precio ni suma litros al inventario.</small></div><button class="lt-button" type="button" data-lt-toggle="variant-edit" aria-haspopup="dialog">Completar contenido</button></div>
+        <p class="lt-ing-variant__meta">1 precio registrado: $ 21.900 en Éxito · 15 nov · <a class="lt-link" href="#/ingredient-prices">Ver en el historial</a></p>
+      </div>
+    </div>
+  </article>
+
+  <div class="lt-ing-variants" role="list" aria-label="Presentaciones de Leche entera">
+    {% for v in [
+      {'name':'Colanta · Bolsa · 900 ml','preferred':true,'store_brand':false,'best':'$ 4.000 por litro','where':'Ara · pagado 2 dic','buys':'31 compras · 27,9 L','last':'2 dic · Ara','nutrition':'Igual al producto','delete':false},
+      {'name':'Alquería · Bolsa · 1.000 ml','preferred':false,'store_brand':false,'best':'$ 3.900 por litro','where':'D1 · pagado 28 nov','buys':'9 compras · 9 L','last':'28 nov · D1','nutrition':'60 kcal por 100 ml','delete':false},
+      {'name':'Éxito · Bolsa · 1.000 ml','preferred':false,'store_brand':true,'best':'$ 3.950 por litro','where':'Éxito · visto 20 nov','buys':'Sin compras','last':'—','nutrition':'Igual al producto','delete':true},
+      {'name':'Alpina · Caja · 1.100 ml','preferred':false,'store_brand':false,'best':'Sin precios recientes','where':'Último: $ 4.727 por litro · web · 2 sep','buys':'2 compras · 2,2 L','last':'18 jul · Carulla','nutrition':'Igual al producto','delete':false}
+    ] %}
+    <article class="lt-ing-variant" role="listitem">
+      <div class="lt-ing-variant__head">
+        <div><strong>{% if v.preferred %}<i class="bi bi-star-fill lt-ing-star" aria-hidden="true"></i> {% endif %}{{ v.name }}</strong>
+          <span class="lt-chip-row">{% if v.preferred %}<span class="lt-chip lt-chip--accent">Preferida</span>{% endif %}{% if v.store_brand %}<span class="lt-chip lt-chip--neutral">Marca propia</span>{% endif %}</span></div>
+        {{ row_split('variant-menu-' ~ loop.index, 'Editar', ([] if v.preferred else [('Marcar como preferida','bi-star')]) + [('Registrar precio','bi-receipt',false,None,'price-new'),('Ver precios','bi-bar-chart-steps',false,'open-ingredient-prices')] + ([('Eliminar','bi-trash',true)] if v.delete else []), v.name, dialog='variant-edit') }}
+      </div>
+      <dl class="lt-ing-variant__facts">
+        <div><dt>Mejor precio vigente</dt><dd><strong>{{ v.best }}</strong><small>{{ v.where }}</small></dd></div>
+        <div><dt>Compras en 12 meses</dt><dd>{{ v.buys }}</dd></div>
+        <div><dt>Última compra</dt><dd>{{ v.last }}</dd></div>
+        <div><dt>Nutrición</dt><dd>{{ v.nutrition }}</dd></div>
+      </dl>
+      {% if not v.delete %}<p class="lt-ing-variant__meta"><i class="bi bi-lock" aria-hidden="true"></i> No se puede eliminar porque tiene compras registradas.</p>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {{ info_note('Todas las presentaciones comparten el inventario de Leche entera: el Kardex suma litros, no bolsas por marca.') }}
+</section>
+{{ fab('Agregar presentación', 'bi-box', 'variant-edit') }}
+{{ ingredient_dialogs() }}
+{% endcall %}

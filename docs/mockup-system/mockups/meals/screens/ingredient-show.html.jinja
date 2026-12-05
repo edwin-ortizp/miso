@@ -1,0 +1,70 @@
+{% from '@project/components/life-shell.html.jinja' import shell, fab, summary_card %}
+{% from '@project/components/ingredient-detail.html.jinja' import ingredient_tabs, ingredient_menu, missing_notice, price_chart, ingredient_dialogs %}
+{% call shell('meals', 'Leche entera', 'bi-basket') %}
+{{ ingredient_tabs('/ingredient-show') }}
+<div class="lt-ing-overview">
+  <div class="lt-ing-overview__notice">{{ missing_notice('1 presentación no se puede comparar: a Colanta · Paquete · 6 und le falta el contenido.') }}</div>
+
+  <section class="lt-ing-kpis lt-ing-overview__kpis" aria-label="Indicadores principales">
+    <article class="lt-kpi lt-kpi--rose"><span class="lt-kpi__icon"><i class="bi bi-box-seam"></i></span><div><span>Stock</span><strong>1,8 L</strong><small><span class="lt-chip lt-chip--warning">Por agotarse</span> mínimo 2 L</small></div></article>
+    <article class="lt-kpi lt-kpi--blue"><span class="lt-kpi__icon"><i class="bi bi-tag"></i></span><div><span>Precio habitual</span><strong>$ 4.000 por litro</strong><small>Mediana de lo que pagaste en 180 días</small></div></article>
+    <article class="lt-kpi lt-kpi--violet"><span class="lt-kpi__icon"><i class="bi bi-wallet2"></i></span><div><span>Gasto en 30 días</span><strong>$ 65.700</strong><small><i class="bi bi-arrow-up"></i> 38 % más que tu promedio mensual</small></div></article>
+    <article class="lt-kpi lt-kpi--green"><span class="lt-kpi__icon"><i class="bi bi-hourglass-split"></i></span><div><span>Te alcanza para</span><strong>≈ 4 días</strong><small>Estimado con tu consumo de 90 días</small></div></article>
+  </section>
+
+  <article class="lt-panel lt-panel--accent lt-ing-overview__best" aria-labelledby="ing-best-title">
+    <div class="lt-panel__head"><i class="bi bi-trophy"></i><h3 id="ing-best-title">Mejor opción hoy</h3><a class="lt-panel__link" href="#/ingredient-prices">Comparar precios</a></div>
+    <div class="lt-panel__body lt-ing-best">
+      <div class="lt-ing-best__main"><span class="lt-chip lt-chip--success"><i class="bi bi-trophy-fill" aria-hidden="true"></i> El más barato</span><strong>Alquería · Bolsa · 1.000 ml en D1</strong><span class="lt-ing-best__price">$ 3.900 por litro</span><small>Pagado el 28 nov · hace 7 días</small></div>
+      <dl class="lt-ing-best__facts">
+        <div><dt>Tu habitual</dt><dd>Colanta · Bolsa · 900 ml en Ara · $ 4.000 por litro <span class="lt-ing-delta">+3 %</span></dd></div>
+        <div><dt>Podrías ahorrar</dt><dd><strong>≈ $ 1.100 al mes</strong> si cambias a Alquería en D1 <span class="lt-ing-tag">Estimado</span> <a class="lt-link" href="#/ingredient-purchases">Ver cálculo</a></dd></div>
+        <div><dt>Precio más bajo que pagaste</dt><dd>$ 3.778 por litro · Colanta 900 ml en Ara · 14 ago</dd></div>
+      </dl>
+    </div>
+  </article>
+
+  <article class="lt-panel lt-panel--menu lt-ing-overview__facts" aria-labelledby="ing-facts-title">
+    <div class="lt-panel__head"><i class="bi bi-card-text"></i><h3 id="ing-facts-title">Ficha del ingrediente</h3><span class="lt-panel__more">{{ ingredient_menu('ingredient-facts-menu') }}</span></div>
+    <div class="lt-panel__body">
+      <dl class="lt-ing-facts">
+        {% for ic, dt, dd in [('bi-tag','Categoría','Lácteos y huevos'),('bi-geo-alt','Ubicación','Cocina › Nevera'),('bi-rulers','Se mide en','ml · se compara por litro'),('bi-exclamation-diamond','Stock mínimo','2 L'),('bi-percent','Impuestos habituales','IVA 0 %'),('bi-tags','Alias','leche, leche de vaca'),('bi-heart-pulse','Nutrición por 100 ml','62 kcal · 3,1 g proteína')] %}
+        <div><i class="bi {{ ic }}" aria-hidden="true"></i><dt>{{ dt }}</dt><dd>{{ dd }}</dd></div>
+        {% endfor %}
+      </dl>
+      <button class="lt-button lt-button--outlined lt-ing-facts__edit" type="button" data-lt-toggle="ingredient-edit" aria-haspopup="dialog"><i class="bi bi-pencil"></i> Editar ingrediente</button>
+    </div>
+  </article>
+
+  <article class="lt-panel lt-ing-overview__chart" aria-labelledby="ing-trend-title">
+    <div class="lt-panel__head"><i class="bi bi-graph-up"></i><h3 id="ing-trend-title">Evolución del precio por litro</h3><small class="lt-panel__meta">Últimos 6 meses</small><a class="lt-panel__link" href="#/ingredient-prices">Ver historial</a></div>
+    <div class="lt-panel__body">{{ price_chart('ing-trend-summary', [('Colanta 900 ml · Ara','lt-ing-s1',[(0,3889,true),(1,3778,true),(2,3889,true),(3,4000,true),(4,4000,true),(5,4000,true)]),('Alquería 1.000 ml · D1','lt-ing-s2',[(2,3800,true),(4,3850,false),(5,3900,true)]),('Colanta 900 ml · Éxito','lt-ing-s3',[(1,4056,false),(3,4167,false)])], ['Jul','Ago','Sep','Oct','Nov','Dic'], 3600, 4400) }}</div>
+  </article>
+
+  {% call summary_card('ing-variants-summary', 'Presentaciones · 5', 'bi-box', 'Ver todas', '/ingredient-variants') %}
+  <ul class="lt-ing-list">
+    {% for name, detail, chip in [('Colanta · Bolsa · 900 ml','$ 4.000 por litro en Ara','preferred'),('Alquería · Bolsa · 1.000 ml','$ 3.900 por litro en D1',''),('Éxito · Bolsa · 1.000 ml','$ 3.950 por litro en Éxito','store'),('Alpina · Caja · 1.100 ml','Sin precios recientes',''),('Colanta · Paquete · 6 und','Falta el contenido','missing')] %}
+    <li><div><strong>{% if chip == 'preferred' %}<i class="bi bi-star-fill lt-ing-star" aria-label="Preferida"></i> {% endif %}{{ name }}</strong><small>{{ detail }}</small></div>{% if chip == 'missing' %}<span class="lt-chip lt-chip--warning">Por completar</span>{% elif chip == 'store' %}<span class="lt-chip lt-chip--neutral">Marca propia</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endcall %}
+
+  {% call summary_card('ing-purchases-summary', 'Últimas compras', 'bi-receipt', 'Ver todas', '/ingredient-purchases') %}
+  <ul class="lt-ing-list">
+    {% for date, store, detail, total in [('2 dic','Ara','3 × Colanta 900 ml · $ 4.000 por litro','$ 10.800'),('28 nov','D1','3 × Alquería 1.000 ml · $ 3.900 por litro','$ 11.700'),('22 nov','Ara','4 × Colanta 900 ml · $ 4.000 por litro','$ 14.400')] %}
+    <li><div><strong>{{ date }} · {{ store }}</strong><small>{{ detail }}</small></div><span class="lt-ing-amount">{{ total }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endcall %}
+
+  {% call summary_card('ing-moves-summary', 'Últimos movimientos', 'bi-arrow-left-right', 'Ver Kardex', '/ingredient-inventory') %}
+  <ul class="lt-ing-list">
+    {% for date, concept, delta, tone, balance in [('Hoy 7:10','Consumo · Desayuno · Avena con leche','−250 ml','out','1,8 L'),('Ayer 19:40','Cocción · Arroz con leche','−1 L','out','2,05 L'),('3 dic','Consumo · Onces · Pancakes','−300 ml','out','3,05 L'),('2 dic','Compra · Ara','+2,7 L','in','3,35 L'),('1 dic','Conteo físico · se dañó una bolsa','−450 ml','adj','0,65 L')] %}
+    <li><div><strong>{{ concept }}</strong><small>{{ date }} · saldo {{ balance }}</small></div><span class="lt-ing-delta-qty lt-ing-delta-qty--{{ tone }}">{{ delta }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endcall %}
+</div>
+{{ fab('Registrar precio', 'bi-receipt', 'price-new', actions=[('Agregar presentación','bi-box','variant-edit'),('Contar inventario','bi-box-seam','inventory-count')], split=True) }}
+{{ ingredient_dialogs() }}
+{% endcall %}

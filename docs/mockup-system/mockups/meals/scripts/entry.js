@@ -5,6 +5,7 @@ function mountMeals(context) {
   const {root, scope} = context;
   scope.on(root, 'click', event => {
     if (event.target.closest('[data-lt-action="view-today-recipe"]')) context.navigate('/meals-recipes');
+    if (event.target.closest('[data-lt-action="open-ingredient"]')) context.navigate('/ingredient-show');
   });
   const purchase = context.params.get('purchase') || '1';
   root.querySelectorAll('[data-purchase]').forEach(node => { node.hidden = node.dataset.purchase !== purchase; });
@@ -102,7 +103,7 @@ function mountMeals(context) {
     root.querySelectorAll('[data-meal-panel]').forEach(panel => { panel.hidden = panel.dataset.mealPanel !== button.dataset.mealSection; });
   });
 }
-startMockup({'meals-categories': mountLifeShell, 'meals-weekly': mountMeals, 'meals-recipes': mountMeals, 'meals-ingredients': mountMeals, 'meals-shopping': mountMeals, 'meals-history': mountMeals, 'meals-settings': mountMeals, 'meals-purchase': mountMeals, 'meals-cook': mountMeals});
+startMockup({'ingredient-show': mountIngredient, 'ingredient-variants': mountIngredient, 'ingredient-prices': mountIngredient, 'ingredient-purchases': mountIngredient, 'ingredient-inventory': mountIngredient, 'ingredient-usage': mountIngredient, 'meals-categories': mountLifeShell, 'meals-weekly': mountMeals, 'meals-recipes': mountMeals, 'meals-ingredients': mountMeals, 'meals-shopping': mountMeals, 'meals-history': mountMeals, 'meals-settings': mountMeals, 'meals-purchase': mountMeals, 'meals-cook': mountMeals});
 
 function mountMealComposer(root, scope) {
   const layer = root.querySelector('#meal-composition');
@@ -556,4 +557,29 @@ function mountIngredientEditor(root, scope) {
       modal.hidden=true;active?.querySelector('.lt-split__main')?.focus();
     }
   });
+}
+
+/* Ficha 360° del ingrediente: vistas de Precios, filtro de pagados y precios de más de 60 días. */
+function mountIngredient(context) {
+  mountLifeShell(context);
+  const {root, scope} = context;
+  const staleRows = () => root.querySelectorAll('[data-ing-stale]');
+  const applyFilters = () => {
+    const paidOnly = root.querySelector('[data-ing-paid]')?.getAttribute('aria-pressed') === 'true';
+    const withStale = root.querySelector('[data-ing-stale-toggle]')?.checked;
+    root.querySelectorAll('.lt-ing-compare tbody tr, .lt-ing-compare-list > li').forEach(row => { row.hidden = (row.hasAttribute('data-ing-stale') && !withStale) || (paidOnly && row.hasAttribute('data-ing-observed')); });
+    const hint = root.querySelector('[data-ing-stale-hint]'); if (hint) hint.hidden = withStale || !staleRows().length;
+  };
+  scope.on(root, 'click', event => {
+    if (event.target.closest('[data-lt-action="open-ingredient-prices"]')) { context.navigate('/ingredient-prices'); return; }
+    const view = event.target.closest('[data-ing-view]');
+    if (view) {
+      root.querySelectorAll('[data-ing-view]').forEach(button => { const active = button === view; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); });
+      root.querySelectorAll('[data-ing-view-panel]').forEach(panel => { panel.hidden = panel.dataset.ingViewPanel !== view.dataset.ingView; });
+      return;
+    }
+    const paid = event.target.closest('[data-ing-paid]');
+    if (paid) { const on = paid.getAttribute('aria-pressed') !== 'true'; paid.setAttribute('aria-pressed', String(on)); paid.classList.toggle('is-selected', on); applyFilters(); }
+  });
+  scope.on(root, 'change', event => { if (event.target.matches('[data-ing-stale-toggle]')) applyFilters(); });
 }

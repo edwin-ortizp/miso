@@ -2,7 +2,7 @@
 {% call shell('meals', 'Ingredientes', 'bi-basket') %}
 {{ meals_tabs('/meals-ingredients') }}
 <section class="lt-stack">
-  {% call(zone) manage_card('ingredients', 'Catálogo de ingredientes', 'bi-basket', count='(14 / 86)', total=86, search='Buscar ingredientes', menu=[('Exportar CSV', 'bi-filetype-csv')], footer={'from':1,'to':14,'total':86,'noun':'ingredientes','page':1,'pages':4,'per_page':25}) %}{% if zone == 'filters' %}
+  {% call(zone) manage_card('ingredients', 'Catálogo de ingredientes', 'bi-basket', count='(15 / 86)', total=86, search='Buscar ingredientes', menu=[('Exportar CSV', 'bi-filetype-csv')], footer={'from':1,'to':15,'total':86,'noun':'ingredientes','page':1,'pages':4,'per_page':25}) %}{% if zone == 'filters' %}
       <div class="lt-popover" id="ingredients-filters" role="dialog" aria-labelledby="ingredients-filters-title" hidden><span class="lt-popover__handle" aria-hidden="true"></span>
         <div class="lt-popover__head"><h4 id="ingredients-filters-title">Filtros</h4><button class="lt-icon-button" type="button" data-lt-toggle="ingredients-filters" aria-label="Cerrar filtros"><i class="bi bi-x-lg"></i></button></div>
         <div class="lt-field"><span>Inventario</span><div class="lt-chip-row"><button class="lt-chip lt-chip--filter is-selected" type="button" data-lt-static-nav aria-pressed="true">Todos</button><button class="lt-chip lt-chip--filter" type="button" data-lt-static-nav>En stock</button><button class="lt-chip lt-chip--filter" type="button" data-lt-static-nav>Por agotarse</button><button class="lt-chip lt-chip--filter" type="button" data-lt-static-nav>Sin stock</button></div></div>
@@ -22,15 +22,16 @@
       {% for cat, items in [
         ('Verduras y frutas', [('Banano','6 unidades','En stock','success','Alias: guineo'),('Ahuyama','0,5 kg','Por agotarse','warning',''),('Cilantro','—','Sin stock','danger','Usado en 7 recetas'),('Limones','6 unidades','En stock','success',''),('Frutos rojos','200 g','En stock','success',''),('Fresa','500 g','En stock','success',''),('Fresa congelada','1 kg','En stock','success','')]),
         ('Bebidas', [('Aromática','1 caja','En stock','success',''),('Aromática de manzanilla','2 cajas','En stock','success',''),('Aromática de hierbabuena','—','Sin stock','danger','En la lista de compras')]),
+        ('Lácteos y huevos', [('Leche entera','1,8 L','Por agotarse','warning','5 presentaciones · 1 por completar')]),
         ('Proteínas', [('Pechuga de pollo','1,2 kg','En stock','success','Variantes: filete, molida'),('Lentejas','250 g','Por agotarse','warning',''),('Tilapia','—','Sin stock','danger','Necesario por una receta'),('Huevos','30 unidades','En stock','success','')]),
         ('Despensa', [('Avena en hojuelas','800 g','En stock','success',''),('Leche de coco','2 latas','En stock','success',''),('Arroz basmati','—','Sin stock','danger',''),('Café','500 g','En stock','success',''),('Harina de trigo','1 kg','En stock','success','')])
       ] %}{% set outer = loop.index %}{% for name, qty, chip, tone, note in items %}
         <tr data-ingredient="{{ name }}">
-          <td data-label="Ingrediente"><strong>{{ name }}</strong>{% if note %}<span class="lt-mtable__sub" data-ingredient-detail>{{ note }}</span>{% endif %}<span class="lt-mtable__sub" data-ingredient-offers>Éxito · $4.500 · Carulla · $5.200</span></td>
+          <td data-label="Ingrediente"><strong><a class="lt-link lt-ing-link" href="#/ingredient-show">{{ name }}</a></strong>{% if note %}<span class="lt-mtable__sub" data-ingredient-detail>{{ note }}</span>{% endif %}<a class="lt-mtable__sub" data-ingredient-offers href="#/ingredient-prices">{% if name == 'Leche entera' %}D1 · $ 3.900 por litro · Ara · $ 4.000 por litro{% else %}Éxito · $4.500 · Carulla · $5.200{% endif %}</a></td>
           <td data-label="Categoría" data-ingredient-category>{{ cat }}</td>
           <td data-label="Stock" data-ingredient-stock>{{ qty }}</td>
           <td data-label="Estado"><span class="lt-chip lt-chip--{{ tone }}">{{ chip }}</span></td>
-          <td class="lt-mtable__actions">{{ row_split('ingredient-menu-' ~ outer ~ '-' ~ loop.index, 'Editar', [('Comparar precios','bi-bar-chart-steps'),('Agregar a compras','bi-cart-plus'),('Convertir en variante de…','bi-intersect',false,None,'ingredient-merge'),('Eliminar','bi-trash',true,None,'ingredient-delete')], name, dialog='ingredient-new') }}</td>
+          <td class="lt-mtable__actions">{{ row_split('ingredient-menu-' ~ outer ~ '-' ~ loop.index, 'Ver', [('Editar','bi-pencil',false,None,'ingredient-new'),('Agregar a compras','bi-cart-plus'),('Convertir en variante de…','bi-intersect',false,None,'ingredient-merge'),('Eliminar','bi-trash',true,None,'ingredient-delete')], name, action='open-ingredient') }}</td>
         </tr>
       {% endfor %}{% endfor %}
       </tbody>

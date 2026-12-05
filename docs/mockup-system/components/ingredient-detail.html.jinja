@@ -1,0 +1,128 @@
+{#- Ficha 360° del ingrediente (docs/ingredient-360.md). Pestañas, acciones del ingrediente, avisos, gráfico de líneas y diálogos compartidos. -#}
+{% from '@project/components/life-shell.html.jinja' import detail_nav, dialog %}
+
+{% macro ingredient_tabs(current) -%}
+{{ detail_nav([('Resumen','/ingredient-show','bi-grid-1x2'),('Presentaciones','/ingredient-variants','bi-box'),('Precios','/ingredient-prices','bi-tags'),('Compras y gasto','/ingredient-purchases','bi-receipt'),('Inventario','/ingredient-inventory','bi-box-seam'),('Uso','/ingredient-usage','bi-egg-fried')], current, '/meals-ingredients', 'Volver a Ingredientes') }}
+{%- endmacro %}
+
+{#- Acciones del ingrediente (⋮ de la ficha). Igual que «Información del vehículo»: el menú vive en el panel de datos. -#}
+{% macro ingredient_menu(id) -%}
+<div class="lt-menu-anchor"><button class="lt-icon-button" type="button" data-lt-toggle="{{ id }}" aria-haspopup="menu" aria-expanded="false" aria-label="Acciones de Leche entera"><i class="bi bi-three-dots-vertical"></i></button>
+  <div class="lt-menu lt-menu--down" id="{{ id }}" role="menu" hidden>
+    <button class="lt-menu__item" role="menuitem" type="button" data-lt-toggle="ingredient-edit" aria-haspopup="dialog"><i class="bi bi-pencil"></i> Editar ingrediente</button>
+    <button class="lt-menu__item" role="menuitem" type="button" data-lt-static-nav><i class="bi bi-cart-plus"></i> Agregar a compras</button>
+    <button class="lt-menu__item" role="menuitem" type="button" data-lt-static-nav><i class="bi bi-intersect"></i> Convertir en variante de…</button>
+    <hr class="lt-menu__divider">
+    <button class="lt-menu__item lt-menu__item--danger" role="menuitem" type="button" data-lt-static-nav><i class="bi bi-trash"></i> Eliminar ingrediente</button>
+  </div>
+</div>
+{%- endmacro %}
+
+{#- Aviso de datos incompletos: explica qué falta y ofrece la acción para completarlo. -#}
+{% macro missing_notice(text, action='Completar contenido', target='variant-edit') -%}
+<div class="lt-ing-notice" role="status"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><p>{{ text }}</p><button class="lt-button lt-button--outlined" type="button" data-lt-toggle="{{ target }}" aria-haspopup="dialog">{{ action }}</button></div>
+{%- endmacro %}
+
+{#- Nota informativa (sin acción): límites de los datos que el usuario debe conocer. -#}
+{% macro info_note(text, icon='bi-info-circle') -%}
+<p class="lt-ing-note"><i class="bi {{ icon }}" aria-hidden="true"></i> {{ text }}</p>
+{%- endmacro %}
+
+{#- Selector de período (choice chips de una sola opción). -#}
+{% macro period(label, options, current) -%}
+<div class="lt-segmented" role="group" aria-label="{{ label }}">{% for p in options %}<button{% if p == current %} class="is-active" aria-pressed="true"{% else %} aria-pressed="false"{% endif %} type="button" data-lt-static-nav>{{ p }}</button>{% endfor %}</div>
+{%- endmacro %}
+
+{#- Gráfico de líneas del precio por litro. `series` = [(nombre, clase, [(índice_mes, valor, pagado), ...])].
+    Puntos rellenos = pagado; huecos = observado. Siempre con tabla equivalente para lectores de pantalla. -#}
+{% macro price_chart(id, series, months, low, high) -%}
+{% set W, H, L, R, T, B = 600, 210, 52, 16, 12, 30 %}
+{% set pw, ph = W - L - R, H - T - B %}
+<figure class="lt-ing-chart" aria-labelledby="{{ id }}-caption">
+  <svg viewBox="0 0 {{ W }} {{ H }}" role="img" aria-labelledby="{{ id }}-caption">
+    {% for step in range(5) %}{% set v = low + (high - low) * step / 4 %}{% set y = T + ph - ph * step / 4 %}
+    <line class="lt-ing-chart__grid" x1="{{ L }}" x2="{{ W - R }}" y1="{{ y }}" y2="{{ y }}"></line>
+    <text class="lt-ing-chart__label" x="{{ L - 8 }}" y="{{ y + 4 }}" text-anchor="end">{{ '{:,.0f}'.format(v)|replace(',', '.') }}</text>{% endfor %}
+    {% for m in months %}<text class="lt-ing-chart__label" x="{{ L + pw * loop.index0 / (months|length - 1) }}" y="{{ H - 8 }}" text-anchor="middle">{{ m }}</text>{% endfor %}
+    {% for name, cls, points in series %}
+    <polyline class="lt-ing-chart__line {{ cls }}" points="{% for i, v, paid in points %}{{ L + pw * i / (months|length - 1) }},{{ T + ph - ph * (v - low) / (high - low) }} {% endfor %}"></polyline>
+    {% for i, v, paid in points %}<circle class="lt-ing-chart__pt {{ cls }}{% if not paid %} is-observed{% endif %}" cx="{{ L + pw * i / (months|length - 1) }}" cy="{{ T + ph - ph * (v - low) / (high - low) }}" r="4.5"><title>{{ name }} · {{ months[i] }}: $ {{ '{:,.0f}'.format(v)|replace(',', '.') }} por litro · {{ 'Pagado' if paid else 'Observado' }}</title></circle>{% endfor %}
+    {% endfor %}
+  </svg>
+  <figcaption id="{{ id }}-caption" class="lt-chart__legend">{% for name, cls, points in series %}<span><i class="lt-ing-swatch {{ cls }}"></i> {{ name }}</span>{% endfor %}<span><i class="lt-ing-swatch lt-ing-swatch--paid"></i> Pagado</span><span><i class="lt-ing-swatch lt-ing-swatch--observed"></i> Observado</span></figcaption>
+  <details class="lt-ing-data"><summary>Ver los datos del gráfico</summary>
+    <table class="lt-mtable"><thead><tr><th scope="col">Serie</th>{% for m in months %}<th scope="col">{{ m }}</th>{% endfor %}</tr></thead><tbody>{% for name, cls, points in series %}<tr><th scope="row">{{ name }}</th>{% for m in months %}{% set found = points|selectattr(0, 'equalto', loop.index0)|list %}<td>{% if found %}$ {{ '{:,.0f}'.format(found[0][1])|replace(',', '.') }}{% if not found[0][2] %} (obs.){% endif %}{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+  </details>
+</figure>
+{%- endmacro %}
+
+{#- Barra horizontal de distribución: `rows` = [(nombre, % gasto, detalle)]. -#}
+{% macro share(title, rows) -%}
+<section class="lt-ing-share" aria-label="{{ title }}"><h4>{{ title }}</h4>
+  {% for name, pct, detail in rows %}<div class="lt-ing-share__row"><span class="lt-ing-share__name">{{ name }}</span><span class="lt-ing-share__track" aria-hidden="true"><span style="--value:{{ pct }}%"></span></span><strong>{{ pct }} %</strong><small>{{ detail }}</small></div>{% endfor %}
+</section>
+{%- endmacro %}
+
+{% macro ingredient_dialogs() -%}
+{% call dialog('ingredient-edit', 'Editar ingrediente', icon='bi-basket', sections=[('basic','Información básica','bi-basket'),('inventory','Inventario','bi-box-seam'),('nutrition','Nutrición','bi-heart-pulse'),('taxes','Impuestos habituales','bi-percent'),('aliases','Alias','bi-tags')]) %}
+<section class="lt-dialog__section" data-section="basic">
+  <header class="lt-dialog__section-head"><h3>Información básica</h3></header>
+  <div class="lt-form"><label class="lt-field lt-form--full"><span>Nombre *</span><input type="text" value="Leche entera" required></label><label class="lt-field"><span>Categoría</span><select><option selected>Lácteos y huevos</option><option>Bebidas</option></select></label><label class="lt-field"><span>Unidad base</span><select><option value="ml" selected>ml (se compara por litro)</option><option value="g">g (se compara por 100 g)</option><option value="unit">unidad</option></select></label></div>
+  {{ info_note('Las presentaciones y los precios se gestionan en sus pestañas.') }}
+</section>
+<section class="lt-dialog__section" data-section="inventory" hidden>
+  <header class="lt-dialog__section-head"><h3>Inventario</h3></header>
+  <div class="lt-form"><label class="lt-field"><span>Stock mínimo</span><input type="text" value="2" inputmode="decimal"></label><label class="lt-field"><span>Unidad</span><select><option selected>L</option><option>ml</option></select></label><label class="lt-field"><span>Ubicación</span><select><option selected>Cocina › Nevera</option><option>Cocina › Alacena</option></select></label><label class="lt-field"><span>Consumir antes de</span><input type="date"></label></div>
+  {{ info_note('El stock cambia con compras, consumos y conteos. Para corregirlo usa «Contar inventario».') }}
+</section>
+<section class="lt-dialog__section" data-section="nutrition" hidden>
+  <header class="lt-dialog__section-head"><h3>Nutrición por 100 ml</h3></header>
+  <div class="lt-form"><label class="lt-field"><span>Calorías (kcal)</span><input type="number" value="62"></label><label class="lt-field"><span>Proteína (g)</span><input type="number" value="3.1"></label><label class="lt-field"><span>Carbohidratos (g)</span><input type="number" value="4.8"></label><label class="lt-field"><span>Grasa (g)</span><input type="number" value="3.3"></label></div>
+</section>
+<section class="lt-dialog__section" data-section="taxes" hidden>
+  <header class="lt-dialog__section-head"><h3>Impuestos habituales</h3></header>
+  <div class="lt-chip-row"><button class="lt-chip lt-chip--filter is-selected" type="button" data-lt-static-nav aria-pressed="true"><i class="bi bi-check2"></i> IVA 0 %</button><button class="lt-chip lt-chip--filter" type="button" data-lt-static-nav aria-pressed="false">IVA 5 %</button><button class="lt-chip lt-chip--filter" type="button" data-lt-static-nav aria-pressed="false">IVA 19 %</button></div>
+  {{ info_note('Se precargan en la factura cuando el proveedor es de Colombia.') }}
+</section>
+<section class="lt-dialog__section" data-section="aliases" hidden>
+  <header class="lt-dialog__section-head"><h3>Alias</h3></header>
+  <div class="lt-form"><label class="lt-field lt-form--full"><span>Alias</span><input type="text" value="leche, leche de vaca"></label></div>
+</section>
+{% endcall %}
+
+{% call dialog('variant-edit', 'Agregar presentación de Leche entera', icon='bi-box') %}
+<div class="lt-form">
+  <label class="lt-field"><span>Marca</span><input type="text" list="ingredient-brands" placeholder="Busca o crea una marca"></label>
+  <datalist id="ingredient-brands"><option value="Colanta"><option value="Alquería"><option value="Alpina"><option value="Éxito (marca propia)"></datalist>
+  <label class="lt-field"><span>Empaque</span><select><option>Bolsa</option><option>Caja</option><option>Botella</option><option>Paquete</option></select></label>
+  <label class="lt-field"><span>Contenido *</span><input type="text" inputmode="decimal" placeholder="Ej. 900" required></label>
+  <label class="lt-field"><span>Unidad</span><select><option selected>ml</option><option>L</option></select></label>
+  <label class="lt-field"><span>Unidades por paquete</span><input type="number" min="1" placeholder="Ej. 6"></label>
+  <label class="lt-field"><span>Sabor o tipo</span><input type="text" placeholder="Ej. deslactosada"></label>
+  <label class="lt-field"><span>Código de barras</span><input type="text" inputmode="numeric"></label>
+  <label class="lt-switch lt-form--full"><input type="checkbox" role="switch"><span class="lt-switch__track" aria-hidden="true"><span class="lt-switch__thumb"></span></span><span>Es mi presentación preferida</span></label>
+</div>
+{{ info_note('Con el contenido, MiSo calcula el precio por litro y suma al inventario lo que compras.') }}
+{% endcall %}
+
+{% call dialog('price-new', 'Registrar precio', icon='bi-receipt') %}
+<div class="lt-form">
+  <label class="lt-field lt-form--full"><span>Presentación *</span><select required><option>Colanta · Bolsa · 900 ml</option><option>Alquería · Bolsa · 1.000 ml</option><option>Éxito · Bolsa · 1.000 ml</option><option>Alpina · Caja · 1.100 ml</option><option>Colanta · Paquete · 6 und (sin contenido)</option></select></label>
+  <label class="lt-field"><span>Tienda *</span><select required><option>Ara</option><option>D1</option><option>Éxito</option><option>Carulla</option></select></label>
+  <label class="lt-field"><span>Precio *</span><input type="text" inputmode="numeric" placeholder="$ 0" required></label>
+  <label class="lt-field"><span>Fecha</span><input type="date" value="2026-12-05"></label>
+  <label class="lt-field"><span>Dónde lo viste</span><select><option>En la tienda</option><option>En la web</option></select></label>
+</div>
+{{ info_note('Los precios que pagas se registran solos al confirmar una compra. Aquí anotas precios que viste.') }}
+{% endcall %}
+
+{% call dialog('inventory-count', 'Contar inventario de Leche entera', icon='bi-box-seam') %}
+<div class="lt-form">
+  <div class="lt-field lt-form--full"><span>Tipo</span><div class="lt-segmented" role="group" aria-label="Tipo de registro"><button class="is-active" aria-pressed="true" type="button" data-lt-static-nav>Conteo físico</button><button aria-pressed="false" type="button" data-lt-static-nav>Ajuste</button></div></div>
+  <label class="lt-field"><span>Cantidad que tienes *</span><input type="text" inputmode="decimal" value="1,8" required></label>
+  <label class="lt-field"><span>Unidad</span><select><option selected>L</option><option>ml</option></select></label>
+  <label class="lt-field lt-form--full"><span>Motivo</span><input type="text" placeholder="Ej. se dañó una bolsa"></label>
+</div>
+{{ info_note('Saldo actual: 1,8 L. MiSo registra la diferencia como un movimiento del Kardex.') }}
+{% endcall %}
+{%- endmacro %}

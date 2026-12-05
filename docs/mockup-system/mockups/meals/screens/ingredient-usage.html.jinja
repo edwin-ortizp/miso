@@ -1,0 +1,54 @@
+{% from '@project/components/life-shell.html.jinja' import shell %}
+{% from '@project/components/ingredient-detail.html.jinja' import ingredient_tabs, period, info_note, ingredient_dialogs %}
+{% call shell('meals', 'Leche entera', 'bi-basket') %}
+{{ ingredient_tabs('/ingredient-usage') }}
+<section class="lt-stack">
+  <div class="lt-ing-toolbar">{{ period('Período', ['30 días','3 meses','12 meses'], '30 días') }}</div>
+
+  <section class="lt-ing-kpis" aria-label="Indicadores de consumo">
+    <article class="lt-kpi lt-kpi--blue"><span class="lt-kpi__icon"><i class="bi bi-cup-hot"></i></span><div><span>Consumido</span><strong>15,9 L</strong><small>≈ 0,53 L al día</small></div></article>
+    <article class="lt-kpi lt-kpi--green"><span class="lt-kpi__icon"><i class="bi bi-calendar-check"></i></span><div><span>Días con consumo</span><strong>26 de 30</strong><small>≈ 6 días por semana</small></div></article>
+    <article class="lt-kpi lt-kpi--violet"><span class="lt-kpi__icon"><i class="bi bi-egg-fried"></i></span><div><span>Comidas</span><strong>41</strong><small>Más frecuente: desayuno</small></div></article>
+    <article class="lt-kpi lt-kpi--rose"><span class="lt-kpi__icon"><i class="bi bi-cash-coin"></i></span><div><span>Costo de lo consumido</span><strong>$ 63.600</strong><small><span class="lt-ing-tag">Estimado</span> con tu precio medio pagado</small></div></article>
+  </section>
+
+  <div class="lt-ing-split">
+    <article class="lt-panel" aria-labelledby="ing-flow-title">
+      <div class="lt-panel__head"><i class="bi bi-bar-chart"></i><h3 id="ing-flow-title">Comprado, consumido y perdido</h3><small class="lt-panel__meta">Litros por mes</small></div>
+      <div class="lt-panel__body">
+        <div class="lt-ing-groups" role="img" aria-label="Julio a diciembre: compras entre 10 y 14 litros por mes, consumo entre 9 y 13 litros, pérdidas menores a 1 litro.">
+          {% for m, bought, used, lost in [('Jul',9.9,8.7,0),('Ago',10.8,9.6,0.5),('Sep',9.9,9.4,0),('Oct',10.8,9.9,0.4),('Nov',13.8,12.9,0.45),('Dic',2.7,1.6,0.45)] %}
+          <div class="lt-ing-groups__col" title="{{ m }}: comprado {{ bought }} L, consumido {{ used }} L, perdido {{ lost }} L"><span class="lt-ing-groups__bars"><span class="lt-ing-bg1" style="--value:{{ (bought / 14 * 100)|round(1) }}%"></span><span class="lt-ing-bg2" style="--value:{{ (used / 14 * 100)|round(1) }}%"></span><span class="lt-ing-bg3" style="--value:{{ (lost / 14 * 100)|round(1) }}%"></span></span><em>{{ m }}</em></div>
+          {% endfor %}
+        </div>
+        <div class="lt-chart__legend"><span><i class="lt-ing-swatch lt-ing-s1"></i> Comprado</span><span><i class="lt-ing-swatch lt-ing-s2"></i> Consumido</span><span><i class="lt-ing-swatch lt-ing-s3"></i> Ajustes negativos (posible pérdida)</span></div>
+        {{ info_note('Compras un poco más de lo que consumes: en 6 meses quedaron 1,8 L en ajustes negativos.', 'bi-lightbulb') }}
+      </div>
+    </article>
+
+    <article class="lt-panel" aria-labelledby="ing-recipes-title">
+      <div class="lt-panel__head"><i class="bi bi-book"></i><h3 id="ing-recipes-title">Recetas que la usan · 5</h3><a class="lt-panel__link" href="#/meals-recipes">Ver recetas</a></div>
+      <div class="lt-panel__body">
+        <ul class="lt-ing-list">
+          {% for name, qty, times, cost in [('Avena con leche','250 ml por porción','18 veces en 30 días','$ 1.000 de leche por porción'),('Café con leche','150 ml por porción','12 veces','$ 600 por porción'),('Arroz con leche','1 L para 6 porciones','1 vez','$ 4.000 por preparación'),('Pancakes','300 ml para 4 porciones','2 veces','$ 1.200 por preparación'),('Crema de ahuyama','200 ml para 2 porciones','3 veces','$ 800 por preparación')] %}
+          <li><div><strong><a class="lt-link" href="#/meals-recipes">{{ name }}</a></strong><small>{{ qty }} · {{ cost }}</small></div><span class="lt-ing-amount">{{ times }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </article>
+  </div>
+
+  <article class="lt-panel" aria-labelledby="ing-consumption-title">
+    <div class="lt-panel__head"><i class="bi bi-clock-history"></i><h3 id="ing-consumption-title">Historial de consumo</h3><small class="lt-panel__meta">43 registros en 30 días</small></div>
+    <div class="lt-panel__body">
+      <ul class="lt-ing-list">
+        {% for date, what, detail, qty in [('Hoy · 7:10','Desayuno · Avena con leche','1 porción','250 ml'),('Ayer · 19:40','Preparación · Arroz con leche','6 porciones · consumidas en 2 comidas, quedan 4','1 L'),('3 dic · 16:30','Onces · Pancakes','Registrado desde el MCP','300 ml'),('30 nov · 7:05','Desayuno · Café con leche','1 porción','150 ml'),('29 nov · 7:20','Desayuno · Avena con leche','1 porción','250 ml'),('28 nov · 19:30','Cena · Crema de ahuyama','2 porciones','200 ml')] %}
+        <li><div><strong><a class="lt-link" href="#/meals-weekly">{{ what }}</a></strong><small>{{ date }} · {{ detail }}</small></div><span class="lt-ing-delta-qty">{{ qty }}</span></li>
+        {% endfor %}
+      </ul>
+      {{ info_note('Las comidas fuera de casa no descuentan ingredientes, así que no aparecen aquí.') }}
+    </div>
+  </article>
+</section>
+{{ ingredient_dialogs() }}
+{% endcall %}

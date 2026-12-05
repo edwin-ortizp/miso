@@ -1,6 +1,6 @@
-# Propuesta: vista 360° del ingrediente en MiSo (en validación)
+# Propuesta: vista 360° del ingrediente en MiSo (validada)
 
-> Documento de diseño para validar **antes** de implementar. No se toca código. Tras validarlo, se crean los CHG con `node .claude/team.mjs` y el mockup en `docs/mockup-system/mockups/meals/`.
+> Propuesta validada el 2026-12-05 con las recomendaciones de §9. Mockup: `docs/mockup-system/dist/meals.html`, pantallas `#/ingredient-show`, `#/ingredient-variants`, `#/ingredient-prices`, `#/ingredient-purchases`, `#/ingredient-inventory` y `#/ingredient-usage` (fuentes en `docs/mockup-system/mockups/meals/screens/ingredient-*.html.jinja` y `components/ingredient-detail.html.jinja`). Siguiente paso: especificar los CHG con `node .claude/team.mjs`.
 
 ## 0. Contexto
 
@@ -344,16 +344,16 @@ Antes de CHG-A hay que hacer el mockup en `docs/mockup-system/mockups/meals/`: u
 - Comidas fuera de casa y recetas con unidad no convertible: el consumo queda subestimado y se avisa.
 - Datos de otro usuario: todo pasa por `BelongsToUser` y por `withoutGlobalScopes()->where('user_id')` en los servicios, igual que `InventoryHistory`.
 
-## 9. Decisiones pendientes (para discutir)
-1. ¿Seis pestañas, con Tiendas dentro de Precios y Recetas + Consumo en “Uso”?
-2. Nombre visible: ¿“Presentaciones” o “Variantes”?
-3. Definición del precio habitual: mediana de los precios pagados en 180 días, con un mínimo de 3 compras.
-4. Vigencia: ¿60 días (el valor actual) para comparar, y se incluyen los precios observados no verificados en “la mejor opción”?
-5. Ahorro realizado: ¿frente al precio habitual previo, o se omite en la primera versión?
-6. ¿La lista de compras (`bestOffer`) también debe ignorar los precios de más de 60 días?
-7. ¿Se permite asignar presentación a líneas de compras confirmadas sin variante? CHG-207 hoy excluye las compras confirmadas.
-8. ¿Qué FAB lleva la pestaña Uso, si lleva alguno? ¿Se incluye el gráfico de saldo en Inventario?
-9. ¿Cuáles cambios de modelo de la fase 3 se priorizan, si alguno?
+## 9. Decisiones (validadas el 2026-12-05)
+1. Seis pestañas: Tiendas queda dentro de Precios («Por tienda») y Recetas + Consumo en «Uso».
+2. Nombre visible: «Presentaciones» (en código, `variants`).
+3. Precio habitual: mediana de lo pagado en 180 días; con menos de 3 compras, «Pocos datos».
+4. Vigencia: 60 días para comparar; los precios vistos sin verificar sí cuentan como «la mejor opción», marcados como «Visto» y con su fecha.
+5. Ahorro realizado frente al precio habitual previo, desde la primera versión y separado del estimado.
+6. La lista de compras (`bestOffer`) sigue igual en esta iniciativa; ignorar precios viejos allí queda para un cambio aparte.
+7. No se asigna presentación a compras confirmadas: la línea muestra «No suma litros ni entra en la comparación» (alineado con CHG-207).
+8. Uso no lleva FAB. Inventario no lleva gráfico de saldo: usa el balance del período.
+9. Sin cambios de modelo de la fase 3 por ahora.
 
 ## 10. Verificación (cuando se implemente)
 - PHP: `php artisan test --filter=IngredientInsightsTest` (fórmulas con casos de 900 ml frente a 1.000 ml, anuladas, borradores, fusiones, `base_unit` null y otro usuario), más los tests de rutas y redirecciones y `MealProductCompare` y Kardex migrados.
