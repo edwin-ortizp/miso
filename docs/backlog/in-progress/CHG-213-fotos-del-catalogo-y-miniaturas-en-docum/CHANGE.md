@@ -60,6 +60,8 @@ Una sola miniatura junto al nombre. Si no hay foto, no reservar un hueco ni inve
 
 - Las vistas generales usan la foto del ingrediente; si falta, la foto de su presentación preferida o de la única presentación que tenga foto. Si hay varias fotos y no hay preferida, no se elige al azar. Las filas de oferta/documento conservan la foto de la presentación exacta, con la foto general como respaldo. No hay migración adicional ni cambios a datos de producción.
 
+- Ampliación de catálogo: 44 WebP nuevos para 42 ingredientes, fuente y nivel del vínculo en [catalogo-fotos-d1.csv](../../../catalogo-fotos-d1.csv). Se vinculó en la copia restaurada de Laragon solo cuando coincidió una única presentación: 40 vínculos verificados. No se crearon presentaciones ni se cambió producción. Faltan el despliegue, vinculación de este lote en producción y fuentes para el resto del catálogo.
+
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-08 — Creado en to-do/ (Borrador, nivel S)
 - 2026-12-08 — Aprobado por el usuario (Compuerta 2)
@@ -68,3 +70,5 @@ Una sola miniatura junto al nombre. Si no hay foto, no reservar un hueco ni inve
 - 2026-12-08 — Reabierto: Completar el alta de fotos desde el editor del catálogo y verificarla en Laragon
 - 2026-12-08 — Implementación terminada → En verificación
 - 2026-12-08 — Reabierto: Mostrar la foto del producto en listado, ficha y carrito
+- 2026-12-08 — Implementación terminada → En verificación
+- 2026-12-08 — Reabierto: Preparar las fotos WebP de todo el catálogo con fuente identificada

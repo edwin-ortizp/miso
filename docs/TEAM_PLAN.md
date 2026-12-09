@@ -216,7 +216,7 @@ _Última actualización: 2026-12-08_
 | CHG-210 | XS | Anclar la barra de estado al borde inferior | in-progress | En verificación | 1/1 |
 | CHG-211 | XS | Validar inventario y mejorar las líneas de la factura de compra | in-progress | En verificación | 1/1 |
 | CHG-212 | XS | Alinear el detalle de compra al documento de MiSo | in-progress | En verificación | 1/1 |
-| CHG-213 | S | Fotos del catálogo y miniaturas en documentos de compra | in-progress | En desarrollo | 2/2 |
+| CHG-213 | S | Fotos del catálogo y miniaturas en documentos de compra | in-progress | En desarrollo | 3/3 |
 | CHG-214 | XS | Estandarizar movimientos, historial y ajustes de Comidas | in-progress | En verificación | 3/3 |
 | CHG-215 | M | Ficha 360 de ingrediente con acceso desde el catálogo de Comidas | in-progress | En desarrollo | 1/2 |
 | CHG-216 | XS | Retirar la compra individual de la lista y proteger la compatibilidad | in-progress | En verificación | 1/1 |

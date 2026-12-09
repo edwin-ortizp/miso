@@ -327,6 +327,7 @@ for (const width of [390, 1440]) {
         const quantity = tile.getByRole('button', {name: 'Agregar Mermelada de prueba', exact: true});
         if (await quantity.isVisible()) await quantity.click();
         await dialog.getByRole('button', {name: /Ver lista/}).click();
+        await expect(dialog).not.toBeVisible();
         const cart = page.locator('#meal-shopping table.shopping-table').getByRole('row').filter({hasText: 'Mermelada de prueba'});
         await loaded(cart.locator('img.purchase-product-thumbnail'));
         await page.screenshot({path: info.outputPath('foto-carrito-' + width + '.png')});
