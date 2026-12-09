@@ -62,6 +62,8 @@ Una sola miniatura junto al nombre. Si no hay foto, no reservar un hueco ni inve
 
 - Ampliación de catálogo: 44 WebP nuevos para 42 ingredientes, fuente y nivel del vínculo en [catalogo-fotos-d1.csv](../../../catalogo-fotos-d1.csv). Se vinculó en la copia restaurada de Laragon solo cuando coincidió una única presentación: 40 vínculos verificados. No se crearon presentaciones ni se cambió producción. Faltan el despliegue, vinculación de este lote en producción y fuentes para el resto del catálogo.
 
+- Ajuste de alcance (pedido por el usuario): en el listado de Ingredientes, el carrito de «En la lista de compras» había quedado solo en su propia línea al agregar la miniatura. Ahora va dentro de la fila de miniatura + nombre, junto al nombre. Solo cambian la vista y el CSS; se mantienen el texto, el `aria-label` y la clase `.ingredient-in-cart`.
+
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-08 — Creado en to-do/ (Borrador, nivel S)
 - 2026-12-08 — Aprobado por el usuario (Compuerta 2)

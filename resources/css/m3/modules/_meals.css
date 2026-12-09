@@ -316,7 +316,7 @@
   .ingredient-row__fields--variant, .ingredient-row__fields--price { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ingredient-row__fields--price > :first-child { grid-column: 1 / -1; }
 }
-.ingredient-in-cart { margin-left: 4px; color: var(--md-sys-color-primary); }
+.ingredient-in-cart { flex: none; color: var(--md-sys-color-primary); }
 .ingredient-offers { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 
 .meal-week-toolbar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; margin-bottom: 12px; padding: 6px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--md-sys-shape-corner-large); background: var(--md-sys-color-surface); }
