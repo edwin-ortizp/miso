@@ -75,6 +75,7 @@ Existe **un solo marco de aplicación para todos los anchos**. No hay variante p
 - Desde 1024 px, la barra lateral se muestra expandida y puede colapsarse a raíl.
 - Entre 768 y 1023 px, la barra lateral se queda en raíl y el rail contextual baja, con hasta dos widgets por fila.
 - Por debajo de 768 px, la barra lateral se superpone, los destinos principales bajan a la barra inferior, todo fluye en una columna y las pestañas tienen desplazamiento horizontal.
+- La barra de estado de escritorio permanece fija al borde inferior de la ventana y arranca donde empieza el contenido, incluso en pantallas cortas o con paneles abiertos. El contenido conserva espacio inferior para no quedar tapado. En móvil se oculta; la barra de destinos mantiene su propio espacio.
 - El marco se sirve con `viewport-fit=cover`, así que todo lo que toca un borde devuelve el notch y la barra de gestos con los tokens `--lt-safe-*`.
 - Controles interactivos nuevos: mínimo 44 px, foco visible, etiqueta accesible y contraste AA.
 - El contenido debe seguir siendo operable con `prefers-reduced-motion`.
@@ -138,12 +139,15 @@ Regla transversal y obligatoria para producción y mockups: **el FAB canónico e
 - **Escritorio**: FAB extendido, rectángulo redondeado con ícono y texto de la acción en infinitivo + objeto: «Registrar evento», «Agregar objetivo», «Crear receta».
 - **Móvil (< 768 px)**: solo ícono, con `aria-label` igual al texto; se sitúa por encima de la barra inferior.
 - **Varias opciones**: las creaciones alternativas del mismo contexto se despliegan desde el FAB (menú FAB) con el mismo patrón visual. En `x-module-actions`, marca la secundaria con `'create' => true`; en `x-ui.fab`, pásalas en `actions`. Las acciones secundarias de módulo (archivar, navegar, configurar) van al menú ⋮.
-- **Menú de tabla**: el ⋮ del encabezado de una tabla de gestión ofrece también las altas existentes de esa tabla. Cada opción abre el mismo formulario sobre la pantalla actual. El FAB y la variante del compañero conservan sus accesos.
+- **Menú de tabla**: el ⋮ del encabezado de una tabla de gestión ofrece también las altas existentes de esa tabla. Cada opción usa el mismo destino que el FAB. El FAB y la variante del compañero conservan sus accesos.
 - **FAB dividido** (`:split="true"`): un solo FAB de 56 px con radio 16 px, sombra única y dos zonas: acción principal con su padding completo y zona de 50 px con chevron de .95rem, separadas por un divisor de 1 px. El menú se despliega hacia arriba, por encima del FAB. En móvil no hay split: un único FAB de ícono despliega hacia arriba todas las opciones, incluida la principal. Posición y medidas salen solo de los tokens `--md-sys-fab-*` (`offset-inline`, `offset-block`, `height`, `radius`, `padding-inline`, `icon-size`, `split-toggle-width`, `split-icon-size`, `menu-gap`); ninguna pantalla los define.
 - **Jerarquía**: se teletransporta a `<body>` con `--md-sys-z-fab-floating`; queda sobre acordeones, menús, ⋮ y paneles, bajo los diálogos, y se oculta mientras hay un modal abierto.
 - **Estados**: hover, foco visible, presionado y deshabilitado vienen del componente.
-- **Destino**: al activarse abre `x-ui.form-dialog` (ver abajo) sin navegar a otra vista. Editar un elemento reutiliza el mismo modal.
-- **No permitido**: botones `filled`/`tonal`/`outlined` sueltos en el encabezado o en secciones para crear, `x-ui.dialog` o `md-dialog` artesanales para formularios de alta, y páginas dedicadas de creación. Los estados vacíos pueden repetir la acción como recuperación. `php artisan ui:conformance` lo vigila con la regla `create-action-pattern`.
+- **Excepción: documentos de inventario de varias líneas (Compras, Conteo físico y Ajuste).** El mismo FAB o menú abre una pantalla de documento, no un modal. Reutiliza el arquetipo de Nueva compra: cabecera, grilla de líneas en escritorio, tarjetas de líneas en móvil y acciones del documento en su pie.
+- **Acciones de línea en documentos de inventario:** «Agregar» vive una sola vez debajo de las líneas, antes de las acciones del documento; no se repite en la cabecera ni ocupa un bloque sobre la grilla. Una opción de agregar en grupo acompaña al agregar manual en la misma zona y abre el selector canónico solo al solicitarla. El conteo conserva una fila por ingrediente y su cantidad capturada aunque aparezca en varios grupos. La verificación en navegador debe comprobar el orden de la grilla y los botones, y agregar dos grupos superpuestos en escritorio y móvil.
+- **Conteo por envase:** mantiene el campo directo y abre controles solo dentro de la fila elegida. No agrega una columna, no cambia la unidad del ingrediente y no abre otro documento. Los porcentajes parciales se reflejan como aproximaciones. Verificar el acceso a Aplicar en móvil con el pie fijo y que la fila guarde la estimación en el documento.
+- **Destino**: al activarse abre `x-ui.form-dialog` (ver abajo) sin navegar a otra vista, salvo la excepción documental anterior. Editar un elemento reutiliza el mismo modal.
+- **No permitido**: botones `filled`/`tonal`/`outlined` sueltos en el encabezado o en secciones para crear, `x-ui.dialog` o `md-dialog` artesanales para formularios de alta, y páginas dedicadas de creación fuera de la excepción documental. Los estados vacíos pueden repetir la acción como recuperación. `php artisan ui:conformance` lo vigila con la regla `create-action-pattern`.
 
 ## Modales con formulario
 
@@ -197,7 +201,7 @@ Base visual de **todos** los formularios, no solo de los modales:
 ## Menús, filtros y botón flotante
 
 - **Más opciones (⋮)**: `x-ui.menu` con `x-ui.menu-item` y `x-ui.menu-divider`. La acción principal queda visible (tonal o filled) y las secundarias van al menú, con las destructivas al final tras un divisor y `tone="danger"`. Nunca un grupo de botones grandes sueltos.
-- **Acciones por fila** (vistas de gestión): `x-ui.row-actions`. En escritorio es un botón dividido rectangular (esquinas `--md-sys-shape-corner-small`, sin ícono) con la acción principal visible y el resto tras ▾; en card compacta o móvil se colapsa a un único ⋮ que incluye también la acción principal. No se usan gestos de deslizar.
+- **Acciones por fila** (vistas de gestión): `x-ui.row-actions`. En escritorio es un botón dividido rectangular (esquinas `--md-sys-shape-corner-small`, sin ícono) con la acción principal visible y el resto tras ▾; en card compacta o móvil se colapsa a un único ⋮ que incluye también la acción principal. No se usan gestos de deslizar. Si la acción principal navega, declara su enlace en el slot principal; debe funcionar igual dentro de ⋮. No repitas la acción principal entre las opciones secundarias.
 - **Tonos de opciones de menú**: `x-ui.menu-item` admite `neutral`, `danger` (acciones destructivas) y `success` (acciones de finalización, como Completar); el tono se aplica al texto y al icono con tokens semánticos.
 - **Filtros**: un único botón "Filtros" (outlined) que abre `x-ui.popover` con todas las opciones, incluido el rango de tiempo; no se duplica el concepto con un selector aparte. Con filtros activos el botón lleva `x-ui.badge placement="corner"` con el número. Debajo se listan como chips removibles y, si hay al menos uno, el enlace "Limpiar filtros".
 - **Hojas (`x-ui.sheet`)**: se teletransportan a `<body>`, igual que los diálogos, para quedar sobre la barra superior, la barra inferior y el FAB o el compañero (CHG-106). No las coloques dentro de un contenedor que dependa de heredar estilos por ancestro: llevan su propio `data-module`.
@@ -207,6 +211,14 @@ Base visual de **todos** los formularios, no solo de los modales:
 - **Opciones simples y múltiples**: `x-ui.select` para una opción, `x-ui.multi-select` (checkboxes) para varias.
 - **Botón flotante**: ver [Acciones de creación](#acciones-de-creación).
 - **Pestañas de módulo**: sin fondo ni pastilla; el estado activo es el color de acento con un indicador inferior de 3 px.
+
+- **Comidas:** el carril de pestañas va debajo de la barra superior, antes de las acciones de cada vista, y conserva la misma altura al cambiar de pestaña. En Compras, «Agregar varios» vive en el menú del botón flotante y en el menú de «Por comprar», nunca en una fila independiente.
+
+- **Lista de Compras:** «Por comprar» da título a una tabla con encabezados Producto, Cantidad, Subtotal estimado y Acciones. El total y los productos sin precio pertenecen al panel contextual, no al encabezado de la tabla. En móvil las filas pasan a fichas con etiquetas y el panel queda debajo.
+
+- **Precios por tienda:** en Por comprar, el subtotal se queda en una sola línea junto a un badge pulsable con el número de tiendas distintas (nunca un cero). El menú de la fila conserva «Quitar de la lista». Abre un diálogo independiente con los precios agrupados por tienda, logo o icono de respaldo y «Comparar precios» en el pie. No expande la celda ni desplaza las demás columnas.
+
+- **Detalle de compra:** usa regreso en la barra superior, sin pestañas si no hay otras secciones. Las acciones se ubican fuera del comprobante. «Anular compra» se distingue como acción destructiva y requiere confirmación. Los importes mantienen símbolo y cifra juntos; en espacio estrecho las líneas pasan a fichas con etiquetas, sin desplazamiento horizontal.
 
 ## Elementos con posición fija
 
@@ -324,3 +336,15 @@ Las cuatro vistas de FullCalendar ofrecen un disparador ⋮ por tarea: aparece c
 `x-ui.form-dialog` protege por defecto los formularios con `submit-action` o `submit-expression`, comparando campos en memoria. Cancelar, X, scrim, Atrás y navegación piden «Tienes cambios sin guardar» antes de descartar. Validaciones fallidas conservan la referencia anterior; guardar correctamente reinicia la referencia. Para autoguardado usar `:protect-changes="false"`. Para un cierre que ya tiene confirmación propia usar `handles-discard`: se mantiene su flujo de cierre y la protección general de navegación (Agua es el caso existente). Si un guardado exitoso ocurre fuera del submit Livewire, emitir `miso-form-saved` en el formulario.
 
 No se guardan borradores persistentes ni se envían valores del formulario al puente Android. Los navegadores sin puente conservan el flujo web; una recarga completa puede utilizar el aviso estándar del navegador. Al cambiar de editor, `ltFormEditor` consulta el mismo protector antes de reemplazar datos.
+
+### Ficha de ingrediente
+
+El nombre identifica la ficha desde la barra superior; no se repite debajo de las pestañas. El resumen compacto agrupa stock, ubicación y foto general si existe. «Editar» usa la acción principal rectangular con acento del módulo (`x-ui.action` con `variant="filled" shape="rectangle" accent="module"`). La foto de una presentación va junto a su nombre en la tabla; no se inventa una imagen ni se deja un hueco si falta.
+
+Precios muestra lo que se conoce en una tabla, aunque una presentación no pueda compararse; la restricción se lee en su fila. Solo los registros anteriores se muestran en el historial, sin acordeón. La cobertura de inventario acompaña el Kardex como metadato, no como una tarjeta independiente. En Ingredientes, el enlace a la ficha usa el acento de Comidas y se subraya al pasar el cursor o enfocar, no en reposo. En el catálogo, «Estado» conserva el ancho de su etiqueta de stock, centrada en una sola línea, con esquinas cortas.
+
+### Verificación de vistas reales
+
+- Un único título de identidad, metadatos agrupados y acción principal contextual. No uses FAB para editar un registro ni fuerces un botón principal si el flujo no lo tiene.
+- Una colección con total cero muestra el estado canónico y no necesita paginación. Si un pie personalizado tiene una acción útil, se conserva.
+- Para etiquetas de estado de tabla, usa el badge con contexto de estado; no apliques su formato a contadores. Verifica los textos largos a 390, 768 y 1440 px, el menú dentro de su contexto, los filtros vacíos y el retorno de foco.

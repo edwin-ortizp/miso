@@ -351,3 +351,11 @@
 .md-destructive-action {
   display: inline-flex;
 }
+
+/* Acción compacta de un detalle, con las esquinas de las acciones de fila. */
+.md-btn--rectangle { border-radius: var(--md-sys-shape-corner-small); }
+
+.md-btn--module-accent {
+  --md-module-action: color-mix(in srgb, var(--md-module-accent) 75%, var(--md-sys-color-on-surface));
+  --md-module-on-action: var(--md-sys-color-surface-container-lowest);
+}

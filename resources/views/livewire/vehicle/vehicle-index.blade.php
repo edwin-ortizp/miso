@@ -10,11 +10,8 @@
             <x-ui.menu-item icon="bi-tools" :href="route('vehicles.catalog')">Catálogo de mantenimientos</x-ui.menu-item>
         </x-slot:menu>
     @if($vehicles->isEmpty())
-        <div class="md-empty-state md-card-outlined">
-            <div class="md-empty-state__icon"><i class="bi bi-car-front"></i></div>
-            <h2>Tu garaje está vacío</h2>
-            <p>*reserva sitio* Añade tu vehículo para programar sus cuidados.</p>
-        </div>
+        <x-ui.state variant="empty" icon="bi-car-front" title="Tu garaje está vacío"
+                    message="*reserva sitio* Añade tu vehículo para programar sus cuidados." />
     @else
         <div class="vehicle-garage-grid">
             @foreach($vehicles as $vehicle)
@@ -40,9 +37,7 @@
     @include('livewire.vehicle.partials.vehicle-form')
 
     <div class="lt-fab-zone">
-        <x-module-actions fab-always
-            :primary="$createAction"
-            :secondary="[['label' => 'Catálogo de mantenimientos', 'icon' => 'bi-tools', 'href' => route('vehicles.catalog')]]" />
+        <x-module-actions :primary="$createAction" />
     </div>
     {{-- CHG-064: panel lateral con el guardián (solo si hay guardián). --}}
     @if (\App\Livewire\Game\GuardianCard::visibleFor((int) auth()->id(), 'vehicles'))

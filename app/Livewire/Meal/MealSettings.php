@@ -3,6 +3,7 @@
 namespace App\Livewire\Meal;
 
 use App\Livewire\Concerns\WithManagementCard;
+use App\Models\Country;
 use App\Models\MealCategory;
 use App\Models\ShoppingItem;
 use App\Models\StorageLocation;
@@ -17,12 +18,13 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.app')]
 #[Title('Ajustes de Comidas')]
 class MealSettings extends Component
 {
-    use WithManagementCard;
+    use WithFileUploads, WithManagementCard;
 
     public const SECTIONS = [
         'stores' => ['label' => 'Tiendas', 'icon' => 'bi-shop', 'route' => 'meals.settings'],
@@ -42,6 +44,8 @@ class MealSettings extends Component
     public bool $showForm = false;
     public ?string $editingId = null;
     public string $parent_id = '';
+    public string $storeCountry = 'CO';
+    public $storeLogo = null;
 
     public string $name = '';
     public bool $confirmSimilar = false;
@@ -90,12 +94,15 @@ class MealSettings extends Component
     {
         $this->resetValidation();
         $this->parent_id = '';
-        $this->reset(['editingId', 'name', 'confirmSimilar', 'message']);
+        $this->reset(['editingId', 'name', 'confirmSimilar', 'message', 'storeCountry', 'storeLogo']);
         if ($id) {
             $record = $this->model()::where('user_id', auth()->id())->findOrFail($id);
             $this->editingId = $record->id;
             $this->name = $record->name;
             $this->parent_id = $record->parent_id ?? '';
+            if ($record instanceof Store) {
+                $this->storeCountry = $record->country_code ?? 'CO';
+            }
         }
         $this->showForm = true;
     }
@@ -103,6 +110,7 @@ class MealSettings extends Component
     public function closeForm(): void
     {
         $this->showForm = false;
+        $this->reset('storeLogo');
         $this->resetValidation();
     }
 
@@ -111,12 +119,21 @@ class MealSettings extends Component
         $this->name = trim($this->name);
         $this->validate(['name' => ['required', 'string', 'max:255']]);
         if ($this->section === 'stores') {
+            $this->validate([
+                'storeCountry' => ['required', 'exists:countries,code'],
+                'storeLogo' => ['nullable', 'image', 'max:1024'],
+            ], [], ['storeCountry' => 'país', 'storeLogo' => 'logo']);
             try {
                 if ($this->editingId) {
-                    StoreCatalogManager::rename($this->editingId, $this->name);
+                    $store = StoreCatalogManager::rename($this->editingId, $this->name);
                 } else {
-                    CatalogNames::createStore($this->name, $this->confirmSimilar);
+                    $store = CatalogNames::createStore($this->name, $this->confirmSimilar);
                 }
+                $store->country_code = $this->storeCountry;
+                if ($this->storeLogo) {
+                    $store->logo_path = $this->storeLogo->store('stores/'.auth()->id(), 'public');
+                }
+                $store->save();
             } catch (\InvalidArgumentException $exception) {
                 $this->addError('name', $exception->getMessage());
                 $this->confirmSimilar = str_starts_with($exception->getMessage(), 'Ya hay tiendas parecidas');
@@ -276,6 +293,7 @@ class MealSettings extends Component
             'categoryCounts' => ShoppingItem::where('user_id', auth()->id())->selectRaw('category_id, count(*) as total')->groupBy('category_id')->pluck('total', 'category_id'),
             'locationCounts' => $this->section === 'locations' ? ShoppingItem::where('user_id', auth()->id())->whereNotNull('storage_location_id')->selectRaw('storage_location_id, count(*) as total')->groupBy('storage_location_id')->pluck('total', 'storage_location_id') : collect(),
             'locationParents' => $this->section === 'locations' ? $this->locationParents() : [],
+            'countries' => $this->section === 'stores' && $this->showForm ? Country::orderBy('name')->pluck('name', 'code')->all() : [],
             'storeOptions' => Store::where('user_id', auth()->id())->where('id', '!=', $this->mergeSourceId)->orderBy('name')->pluck('name', 'id')->all(),
         ]);
     }

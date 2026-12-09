@@ -20,8 +20,11 @@
                 <i class="bi bi-box-arrow-up-right plan-mini__trail" aria-hidden="true"></i>
             </a>
         @empty
-            <p class="plans-muted">Sin enlaces.</p>
-            <x-ui.action variant="outlined" icon="bi-link-45deg" wire:click="openPlanForm('{{ $plan->id }}', 'links')">Compartir enlace</x-ui.action>
+            <x-ui.state variant="empty" class="py-3" icon="bi-link-45deg" title="Sin enlaces.">
+                <x-slot:actions>
+                    <x-ui.action variant="outlined" icon="bi-link-45deg" wire:click="openPlanForm('{{ $plan->id }}', 'links')">Compartir enlace</x-ui.action>
+                </x-slot:actions>
+            </x-ui.state>
         @endforelse
     </div>
 </section>

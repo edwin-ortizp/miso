@@ -13,7 +13,6 @@ use App\Models\TaskAssociation;
 use App\Models\User;
 use App\Support\DefaultTaskCategories;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -29,6 +28,20 @@ class HealthModuleTest extends TestCase
             DefaultTaskCategories::createFor($user);
             $user->taskCategories()->create(['key' => 'trabajo', 'name' => 'Trabajo']);
         });
+    }
+
+    public function test_empty_timeline_uses_the_shared_pattern_and_exposes_one_filter_reset(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+        $component = Livewire::test(HealthIndex::class)
+            ->assertSeeHtml('data-state="empty"')
+            ->assertSee('Aún no hay registros');
+        $user->healthEvents()->create(['title' => 'Control de prueba', 'type' => 'appointment', 'event_date' => today()]);
+        $html = $component->set('search', 'zzz-ninguno')
+            ->assertSeeHtml('data-state="filtered-empty"')
+            ->assertSee('Ningún evento coincide con los filtros')
+            ->html();
+        $this->assertSame(1, substr_count($html, '>Limpiar filtros</button>'));
     }
 
     public function test_future_medical_appointment_creates_a_linked_task_visible_in_task_views(): void
@@ -294,12 +307,8 @@ class HealthModuleTest extends TestCase
             ->assertSet('showRescheduleForm', false);
         $this->assertSame('2026-09-20', $task->fresh()->start_date->toDateString());
 
-        try {
-            Livewire::test(HealthIndex::class)->call('deleteTask', $work->id);
-            $this->fail('Una tarea que no es de salud no debe poder eliminarse desde Salud.');
-        } catch (ModelNotFoundException) {
-            $this->assertNotNull(Task::find($work->id));
-        }
+        Livewire::test(HealthIndex::class)->call('deleteTask', $work->id)->assertNotFound();
+        $this->assertNotNull(Task::find($work->id), 'Una tarea que no es de salud no debe poder eliminarse desde Salud.');
 
         $component->call('deleteTask', $task->id);
         $this->assertNull(Task::find($task->id));

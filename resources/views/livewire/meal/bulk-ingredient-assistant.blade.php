@@ -1,8 +1,4 @@
-<div x-data="{ assistantOpen: $wire.entangle('show') }" class="d-inline-flex">
-    <button type="button" wire:click="open" class="md-btn-filled-tonal">
-        <i class="bi bi-magic"></i> Agregar varios
-    </button>
-
+<div x-data="{ get assistantOpen() { return $wire.show } }" class="d-inline-flex">
     @teleport('body')
         <div x-show="assistantOpen" x-cloak x-dialog-viewport="assistantOpen">
             <div class="md-dialog-scrim" @click="$wire.close()"></div>

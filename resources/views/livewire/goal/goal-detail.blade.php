@@ -75,7 +75,7 @@
                                     <div class="goal-history__actions"><button wire:click="openNumericForm('{{ $entry->id }}')" class="md-btn-icon" aria-label="Editar medición"><i class="bi bi-pencil"></i></button><button wire:click="deleteNumericEntry('{{ $entry->id }}')" wire:confirm="¿Eliminar esta medición?" class="md-btn-icon" aria-label="Eliminar medición"><i class="bi bi-trash"></i></button></div>
                                 </div>
                             @empty
-                                <p class="goal-history__empty">Aún no hay mediciones. Registra la primera para actualizar el avance real.</p>
+                                <x-ui.state variant="empty" class="py-3" icon="bi-graph-up-arrow" title="Aún no hay mediciones" message="Registra la primera para actualizar el avance real." />
                             @endforelse
                         </div>
                     </section>
@@ -99,7 +99,7 @@
                                     <x-ui.icon-action icon="bi-link-45deg" :label="'Desvincular '.$task->title" wire:click="unlinkTask('{{ $task->id }}')" wire:confirm="Se quitará el vínculo. El registro y su historial se conservan. ¿Continuar?" />
                                 </div>
                             @empty
-                                <p class="goal-history__empty">Aún no hay tareas vinculadas. Usa Agregar para crear o vincular una.</p>
+                                <x-ui.state variant="empty" class="py-3" icon="bi-list-check" title="Aún no hay tareas vinculadas" message="Usa Agregar para crear o vincular una." />
                             @endforelse
                         </div>
                     </section>
@@ -114,7 +114,7 @@
                                 <x-ui.icon-action icon="bi-link-45deg" :label="'Desvincular '.$habit->name" wire:click="unlinkHabit({{ $habit->id }})" wire:confirm="Se quitará el vínculo. El registro y su historial se conservan. ¿Continuar?" />
                             </div>
                         @empty
-                            <p class="goal-history__empty">Aún no hay hábitos vinculados. Usa Agregar para crear o vincular uno.</p>
+                            <x-ui.state variant="empty" class="py-3" icon="bi-check2-circle" title="Aún no hay hábitos vinculados" message="Usa Agregar para crear o vincular uno." />
                         @endforelse
                         <x-ui.action variant="text" :href="route('habits')" icon="bi-arrow-up-right">Ir a Hábitos</x-ui.action>
                     </section>
@@ -127,7 +127,7 @@
                                 <div class="goal-timeline__mark"><i class="bi {{ $entry->is_milestone ? 'bi-star-fill' : 'bi-dot' }}"></i></div><div class="goal-timeline__content"><time>{{ $entry->date->translatedFormat('d \d\e F, Y') }}</time><p>{{ $entry->text }}</p></div><div class="goal-history__actions"><button wire:click="openEntryForm('{{ $entry->id }}')" class="md-btn-icon" aria-label="Editar avance"><i class="bi bi-pencil"></i></button><button wire:click="deleteEntry('{{ $entry->id }}')" wire:confirm="¿Eliminar este avance?" class="md-btn-icon" aria-label="Eliminar avance"><i class="bi bi-trash"></i></button></div>
                             </article>
                         @empty
-                            <p class="goal-history__empty">Registra avances o hitos para dejar una historia útil del objetivo.</p>
+                            <x-ui.state variant="empty" class="py-3" icon="bi-journal-text" title="Aún no hay avances" message="Registra avances o hitos para dejar una historia útil del objetivo." />
                         @endforelse
                     </div>
                 </section>

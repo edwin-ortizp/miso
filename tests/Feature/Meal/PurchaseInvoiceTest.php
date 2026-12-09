@@ -88,6 +88,47 @@ class PurchaseInvoiceTest extends TestCase
         $this->assertSame([Purchase::CONFIRMED, 2.0, 1], [$purchase->fresh()->status, $this->item->fresh()->stock, ShoppingItemPrice::count()]);
     }
 
+    public function test_measured_item_without_presentation_can_be_saved_but_cannot_be_confirmed(): void
+    {
+        $oil = ShoppingItem::create(['name' => 'Aceite vegetal', 'base_unit' => 'ml', 'stock' => 0, 'to_buy' => 0, 'status' => 'available']);
+        $this->invoice()->set('storeId', $this->d1->id)->call('addLine')
+            ->set('lines.0.product', $this->item->id)->set('lines.0.gross', 800)
+            ->call('addLine')->set('lines.1.product', $oil->id)->set('lines.1.gross', 6750)
+            ->assertSee('Elige una presentación con contenido para confirmar.')
+            ->call('saveDraft')->assertHasNoErrors();
+        $draft = Purchase::sole();
+        $this->invoice($draft->id)->call('confirm')->assertHasErrors(['lines.1.packages']);
+        $this->assertSame(Purchase::DRAFT, $draft->fresh()->status);
+        $this->assertSame(0.0, $oil->fresh()->stock);
+        $this->assertSame(0.0, $this->item->fresh()->stock);
+        $this->assertSame(0, ShoppingItemPrice::count());
+
+        $bottle = $oil->variants()->create(['content' => 900, 'packaging' => 'botella']);
+        $this->invoice($draft->id)->set('lines.1.product', $oil->id.':'.$bottle->id)
+            ->set('lines.1.gross', 6750)->call('confirm')->assertHasNoErrors();
+
+        $this->assertSame(Purchase::CONFIRMED, $draft->fresh()->status);
+        $this->assertSame(900.0, $oil->fresh()->stock);
+        $this->assertSame(1.0, $this->item->fresh()->stock);
+    }
+
+    public function test_repaired_presentation_allows_confirming_saved_draft_via_recorder(): void
+    {
+        $pack = $this->item->variants()->create(['packaging' => 'caja']);
+        $recorder = app(PurchaseRecorder::class);
+        $draft = $recorder->saveDraft(['store_id' => $this->exito->id, 'purchased_at' => '2026-11-01 10:00:00',
+            'operation_key' => (string) \Illuminate\Support\Str::uuid(),
+            'lines' => [['shopping_item_id' => $this->item->id, 'shopping_item_variant_id' => $pack->id, 'packages' => 2, 'unit_price' => 9000]]]);
+        $this->assertSame(0.0, (float) $draft->lines->sole()->stock_added);
+
+        $pack->update(['content' => 6]);
+        $recorder->confirm($draft->id);
+
+        $this->assertSame(Purchase::CONFIRMED, $draft->fresh()->status);
+        $this->assertSame(12.0, $this->item->fresh()->stock);
+        $this->assertSame(12.0, (float) $draft->fresh('lines')->lines->sole()->stock_added);
+    }
+
     public function test_last_price_is_per_supplier_and_only_from_confirmed_purchases(): void
     {
         $recorder = app(PurchaseRecorder::class);
@@ -102,8 +143,11 @@ class PurchaseInvoiceTest extends TestCase
         $other = Store::create(['name' => 'Ara']);
         $this->assertNull($this->item->lastPurchasePrice($other->id));
 
-        $this->invoice()->set('storeId', $this->d1->id)->call('addLine')->set('lines.0.product', $this->item->id)
+        $invoice = $this->invoice()->set('storeId', $this->d1->id)->call('addLine')->set('lines.0.product', $this->item->id)
             ->assertSet('lines.0.gross', '5400')->assertSee('Último precio en D1');
+        $field = \App\Support\Ui\FieldIdentity::for('lines.0.gross', 'Precio con impuestos');
+        $invoice->assertSeeHtml('aria-describedby="'.$field.'-help"')
+            ->assertSeeHtml('id="'.$field.'-help" class="md-supporting-text">Último precio en D1: $ 5.400</p>');
         $this->invoice()->set('storeId', $other->id)->call('addLine')->set('lines.0.product', $this->item->id)
             ->assertSet('lines.0.gross', '')->assertSee('Sin compras previas en Ara');
     }

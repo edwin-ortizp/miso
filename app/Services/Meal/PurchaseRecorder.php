@@ -142,12 +142,17 @@ class PurchaseRecorder
                     ? PurchaseTaxCalculator::fromNet($price, $taxes, (float) $row['packages'], $this->precision($store))
                     : PurchaseTaxCalculator::fromGross($price, $taxes, (float) $row['packages'], $this->precision($store)));
                 $same = $previous && $previous->shopping_item_id === $item->id && $previous->shopping_item_variant_id === $variant?->id && (float) $previous->packages === (float) $row['packages'];
-                $snapshot = $same ? $previous->only(['product_name', 'variant_label', 'base_unit', 'content', 'stock_added']) : [
+                $snapshot = $same && (! $draft || (float) $previous->stock_added > 0) ? $previous->only(['product_name', 'variant_label', 'base_unit', 'content', 'stock_added']) : [
                     'product_name' => $item->name, 'variant_label' => $variant?->label($item->base_unit),
                     'base_unit' => $item->base_unit, 'content' => $variant?->content,
-                    'stock_added' => $variant?->isComparable() ? $variant->content * $row['packages'] : ($item->base_unit === 'unit' ? (float) $row['packages'] : 0),
+                    'stock_added' => $draft || $quick
+                        ? (self::inventoryContent($item, $variant) ?? 0) * $row['packages']
+                        : ($variant?->isComparable() ? $variant->content * $row['packages'] : ($item->base_unit === 'unit' ? (float) $row['packages'] : 0)),
                 ];
                 $snapshot['stock_added'] = round((float) $snapshot['stock_added'], 3);
+                if ($quick && $snapshot['stock_added'] <= 0) {
+                    $this->invalid("lines.$index.packages", 'La compra rápida requiere una cantidad que agregue inventario y una conversión conocida. Usa create-purchase-tool para guardar un borrador y revisar la presentación.');
+                }
                 $prepared->push(['previous' => $previous, 'taxes' => $calc['taxes'] ?? array_map(fn ($tax) => $tax + ['unit_value' => 0, 'line_value' => 0], $taxes), 'attributes' => $snapshot + [
                     'user_id' => $userId, 'shopping_item_id' => $item->id, 'shopping_item_variant_id' => $variant?->id,
                     'packages' => $row['packages'], 'unit_price' => $calc['unit_gross'] ?? null, 'ticket_text' => $row['ticket_text'] ?? null,
@@ -255,6 +260,16 @@ class PurchaseRecorder
         return $result;
     }
 
+    /** Cantidad en la unidad base por cada unidad de compra, si se conoce. */
+    public static function inventoryContent(ShoppingItem $item, ?ShoppingItemVariant $variant): ?float
+    {
+        if ($variant?->isComparable()) {
+            return $variant->content;
+        }
+
+        return $item->base_unit === 'unit' && (! $variant || $variant->packaging === 'suelta') ? 1.0 : null;
+    }
+
     /** CHG-204: confirma un borrador: suma inventario y alimenta el histórico de precios por proveedor. */
     public function confirm(string $purchaseId): Purchase
     {
@@ -281,19 +296,32 @@ class PurchaseRecorder
             }
             $items = ShoppingItem::where('user_id', $userId)->whereIn('id', $purchase->lines->pluck('shopping_item_id')->unique()->sort()->values())
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $variants = ShoppingItemVariant::where('user_id', $userId)
+                ->whereIn('id', $purchase->lines->pluck('shopping_item_variant_id')->filter()->unique())
+                ->get()->keyBy('id');
             $inventoryLines = [];
-            foreach ($purchase->lines as $line) {
+            foreach ($purchase->lines as $index => $line) {
                 $item = $items->get($line->shopping_item_id) ?? $this->invalid('lines', 'Un producto de la compra ya no existe.');
                 if ($line->base_unit !== $item->base_unit) {
                     $this->invalid('lines', "La unidad base de {$item->name} cambió; corrige la línea antes de confirmar.");
                 }
-                if (round((float) $item->stock + (float) $line->stock_added, 3) > 999999999.999) {
+                $variant = $variants->get($line->shopping_item_variant_id);
+                $content = self::inventoryContent($item, $variant);
+                $quantity = $content === null ? 0.0 : (float) $line->stock_added;
+                if ($content !== null && ($quantity <= 0 || ($variant && $line->content === null && $variant->isComparable()))) {
+                    $quantity = round($content * (float) $line->packages, 3);
+                }
+                if ($quantity <= 0) {
+                    $this->invalid("lines.$index.packages", "{$item->name}: elige una presentación con contenido y una cantidad que sume al inventario.");
+                }
+                if (round((float) $item->stock + $quantity, 3) > 999999999.999) {
                     $this->invalid('lines', "La cantidad supera el stock máximo admitido para {$item->name}.");
                 }
-                if ((float) $line->stock_added != 0) {
-                    $inventoryLines[] = ['shopping_item_id' => $item->id, 'unit' => $item->base_unit, 'quantity' => (float) $line->stock_added,
-                        'line_id' => $line->id, 'variant_label' => $line->variant_label];
+                if ((float) $line->stock_added !== $quantity) {
+                    $line->update(['content' => $variant?->content, 'stock_added' => $quantity, 'variant_label' => $variant?->label($item->base_unit)]);
                 }
+                $inventoryLines[] = ['shopping_item_id' => $item->id, 'unit' => $item->base_unit, 'quantity' => $quantity,
+                    'line_id' => $line->id, 'variant_label' => $line->variant_label];
                 if ($line->shopping_item_variant_id) {
                     $line->price()->updateOrCreate([], [
                         'user_id' => $userId, 'shopping_item_variant_id' => $line->shopping_item_variant_id,

@@ -1,4 +1,4 @@
-@props(['module' => null, 'title' => null, 'subtitle' => null, 'icon' => null, 'archetype' => null, 'tabs' => null, 'back' => null, 'activeRoute' => null, 'navigationQuery' => null])
+@props(['module' => null, 'title' => null, 'subtitle' => null, 'icon' => null, 'archetype' => null, 'tabs' => null, 'back' => null, 'activeRoute' => null, 'navigationQuery' => null, 'revealActive' => null])
 
 @php
     use App\Support\Ui\ScreenArchetype;
@@ -23,10 +23,10 @@
     $moduleTitle = $title ?? $definition['title'] ?? 'MiSo';
     // El panel contextual se retiró en la v1; los módulos que lo recuperan lo declaran.
     $showRail = ($definition['rail'] ?? false) && (! isset($definition['rail_routes']) || \Illuminate\Support\Str::is($definition['rail_routes'], $routeName));
-    // Un detalle declara sus propias pestañas; reemplazan a las del módulo en esa pantalla.
+    // null hereda las pestañas del módulo; [] omite la navegación de esta pantalla.
     $isDetail = ! empty($tabs);
     // CHG-139: las funciones que la persona apagó no aparecen como pestañas.
-    $navigationTabs = $isDetail ? $tabs : app(\App\Services\Experience\PersonalExperience::class)->tabs($moduleKey, $definition['tabs'] ?? []);
+    $navigationTabs = $tabs ?? app(\App\Services\Experience\PersonalExperience::class)->tabs($moduleKey, $definition['tabs'] ?? []);
 @endphp
 
 <section {{ $attributes->class(['md-module-shell', 'md-archetype--'.$screenArchetype]) }}
@@ -42,17 +42,23 @@
     @if ($back && ! $isDetail)
         @push('module-back')<a href="{{ $back['href'] }}" @if ($back['navigate'] ?? true) wire:navigate.hover @endif class="md-btn-icon lt-topbar__back" aria-label="{{ $back['label'] }}" title="{{ $back['label'] }}"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>@endpush
     @endif
-    @isset($actions)
+    @if ($moduleKey !== 'meals' && isset($actions))
         <div class="md-module-actions" data-region="actions">{{ $actions }}</div>
-    @endisset
+    @endif
 
     @if (! empty($navigationTabs))
         <div data-region="navigation">
             <x-module-tabs :tabs="$navigationTabs" :route-name="$routeName" :navigation-query="$navigationQuery"
+                           :reveal-active="$revealActive ?? ($moduleKey === 'meals' && ! $isDetail)"
                            :preserve="$isDetail ? [] : ($definition['preserve'] ?? [])"
                            :back="$isDetail ? $back : null"
                            :label="$isDetail ? 'Secciones de '.$moduleTitle : 'Vistas del módulo'" />
         </div>
+    @endif
+
+    {{-- Comidas mantiene la navegación a la misma altura; ninguna acción de una vista va encima. --}}
+    @if ($moduleKey === 'meals' && isset($actions))
+        <div class="md-module-actions" data-region="actions">{{ $actions }}</div>
     @endif
 
     @isset($controls)

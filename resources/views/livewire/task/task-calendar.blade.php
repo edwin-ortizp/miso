@@ -65,28 +65,34 @@
     </section>
 
     <x-ui.management-card id="unscheduled-tasks" :create-actions="[$createAction]" title="Sin fecha" icon="bi-calendar-x" search="unscheduledSearch" search-placeholder="Buscar tareas sin fecha" :refreshable="false" :paginator="$unscheduledTasks" per-page-model="perPage" noun="tareas">
-        <div class="table-responsive">
-            <table class="md-table align-middle">
-                <thead><tr><th scope="col">Tarea</th><th scope="col">Categoría</th><th scope="col">Prioridad</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
-                <tbody>
-                    @forelse ($unscheduledTasks as $task)
-                        <tr wire:key="unscheduled-{{ $task->id }}">
-                            <td><x-ui.task-code :code="$task->code" /> {{ $task->title }}</td>
-                            <td>{{ $unscheduledCategories->get($task->category)?->name ?? 'Sin categoría' }}</td>
-                            <td>{{ $priorityLabels[$task->priority] ?? 'Sin prioridad' }}</td>
-                            <td>{{ $task->status?->name ?? 'Sin estado' }}</td>
-                            <td><x-ui.row-actions :label="'Acciones de '.$task->title">
-                                <x-slot:primary x-on:click="document.querySelector('#unscheduled-tasks .md-mcard__search-toggle')?.focus(); $dispatch('task-editor', {action: 'openScheduleForm', id: '{{ $task->id }}', intent: 'schedule', section: 'schedule'})">Programar</x-slot:primary>
-                                <x-ui.menu-item icon="bi-check2-circle" x-on:click="document.querySelector('#unscheduled-tasks .md-mcard__search-toggle')?.focus()" wire:click="toggleComplete('{{ $task->id }}')">Completar</x-ui.menu-item>
-                                <x-ui.menu-item icon="bi-pencil" x-on:click="$dispatch('task-editor', {action: 'openForm', id: '{{ $task->id }}', mode: 'edit'})">Editar</x-ui.menu-item>
-                            </x-ui.row-actions></td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="5">{{ $unscheduledSearch !== '' ? 'No hay tareas que coincidan con la búsqueda.' : 'No hay tareas sin fecha.' }}</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+        @if ($unscheduledTasks->isEmpty())
+            @if ($unscheduledSearch !== '')
+                <x-ui.state variant="filtered-empty" title="No hay tareas que coincidan con la búsqueda." />
+            @else
+                <x-ui.state variant="empty" icon="bi-calendar-x" title="No hay tareas sin fecha." />
+            @endif
+        @else
+            <div class="table-responsive">
+                <table class="md-table align-middle">
+                    <thead><tr><th scope="col">Tarea</th><th scope="col">Categoría</th><th scope="col">Prioridad</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+                    <tbody>
+                        @foreach ($unscheduledTasks as $task)
+                            <tr wire:key="unscheduled-{{ $task->id }}">
+                                <td><x-ui.task-code :code="$task->code" /> {{ $task->title }}</td>
+                                <td>{{ $unscheduledCategories->get($task->category)?->name ?? 'Sin categoría' }}</td>
+                                <td>{{ $priorityLabels[$task->priority] ?? 'Sin prioridad' }}</td>
+                                <td>{{ $task->status?->name ?? 'Sin estado' }}</td>
+                                <td><x-ui.row-actions :label="'Acciones de '.$task->title">
+                                    <x-slot:primary x-on:click="document.querySelector('#unscheduled-tasks .md-mcard__search-toggle')?.focus(); $dispatch('task-editor', {action: 'openScheduleForm', id: '{{ $task->id }}', intent: 'schedule', section: 'schedule'})">Programar</x-slot:primary>
+                                    <x-ui.menu-item icon="bi-check2-circle" x-on:click="document.querySelector('#unscheduled-tasks .md-mcard__search-toggle')?.focus()" wire:click="toggleComplete('{{ $task->id }}')">Completar</x-ui.menu-item>
+                                    <x-ui.menu-item icon="bi-pencil" x-on:click="$dispatch('task-editor', {action: 'openForm', id: '{{ $task->id }}', mode: 'edit'})">Editar</x-ui.menu-item>
+                                </x-ui.row-actions></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
     </x-ui.management-card>
 
     <div class="lt-fab-zone">

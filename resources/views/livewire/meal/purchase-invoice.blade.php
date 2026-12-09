@@ -56,34 +56,40 @@
                     $result = $computed[$index] ?? null;
                     $codes = collect($line['tax_ids'])->map(fn ($id) => $taxNames[$id] ?? null)->filter()->values();
                     $productLabel = $productOptions[$line['product']] ?? 'producto sin elegir';
+                    $productPhoto = $productPhotos[$line['product']] ?? null;
                     $taxSummary = $codes->isEmpty() ? 'Sin impuestos' : $codes->first().($codes->count() > 1 ? ' +'.($codes->count() - 1) : '');
                     $unit = $units[$line['product']] ?? null;
                     $stockAdded = $unit && $unit['content'] !== null && is_numeric($line['packages']) ? \App\Services\Meal\UnitConverter::format($unit['content'] * (float) $line['packages'], $unit['base']) : null;
                     $taxPanel = 'purchase-line-taxes-'.$line['key'];
                 @endphp
                 {{-- La posición va en la clave: los campos enlazan por posición y deben reiniciarse si cambia. --}}
-                <div @class(['purchase-line', 'has-error' => $errors->has("lines.$index.*")]) role="listitem" wire:key="purchase-line-{{ $line['key'] }}-{{ $index }}" data-line-key="{{ $line['key'] }}"
+                <div @class(['purchase-line', 'has-error' => $errors->has("lines.$index.*")]) role="listitem" id="invoice-line-{{ $index }}" wire:key="purchase-line-{{ $line['key'] }}-{{ $index }}" data-line-key="{{ $line['key'] }}"
                      x-data="{ key: @js($line['key']) }" x-bind:class="{ 'is-open': openLine === key }">
                     <x-ui.action variant="text" class="purchase-line__summary" x-on:click="openLine = openLine === key ? null : key" x-bind:aria-expanded="openLine === key" aria-controls="purchase-line-body-{{ $line['key'] }}">
-                        <strong>{{ $productLabel }}</strong>
+                        <strong class="purchase-product-thumbnail-row">
+                            @include('livewire.meal.purchase-thumbnail', ['photo' => $productPhoto])
+                            <span>{{ $productLabel }}</span>
+                        </strong>
                         <strong>{{ $result ? $money($result['line_total']) : 'Sin precio' }}</strong>
                         <span>{{ $line['packages'] }} {{ $unit['label'] ?? '' }} × {{ $result ? $money($result['unit_gross']) : '—' }} · {{ $taxSummary }}</span>
                         <i class="bi bi-chevron-down" aria-hidden="true"></i>
                     </x-ui.action>
                     <div class="purchase-line__body" id="purchase-line-body-{{ $line['key'] }}">
-                        <div class="purchase-line__product">
-                            <x-ui.combobox :name="'lines.'.$index.'.product'" label="Producto" placeholder="Buscar producto" :options="$productOptions"
-                                           wire:model.live="lines.{{ $index }}.product" empty="Sin coincidencias"
-                                           create="$wire.openQuickProduct({{ $index }}, term)" create-label="Crear" />
-                            @if ($line['hint'])<p class="purchase-line__hint">{{ $line['hint'] }}</p>@endif
+                        <div class="purchase-line__product purchase-product-thumbnail-row">
+                            @include('livewire.meal.purchase-thumbnail', ['photo' => $productPhoto])
+                            <div class="purchase-product-control">
+                                <x-ui.combobox :name="'lines.'.$index.'.product'" label="Producto" placeholder="Buscar producto" :options="$productOptions"
+                                               wire:model.live="lines.{{ $index }}.product" empty="Sin coincidencias"
+                                               create="$wire.openQuickProduct({{ $index }}, term)" create-label="Crear" />
+                            </div>
                         </div>
                         <div class="purchase-line__qty">
                             <x-ui.field :name="'lines.'.$index.'.packages'" label="Cantidad" type="number" min="0" step="any" inputmode="decimal"
                                         wire:model.live.debounce.400ms="lines.{{ $index }}.packages" />
                             @if ($unit)
                                 <span class="purchase-line__unit">{{ $unit['label'] }}</span>
-                                @if ($unit['content'] === null)
-                                    <p class="purchase-line__hint">No suma inventario: elige una presentación con contenido.</p>
+                                @if ($unit['content'] === null && ! $errors->has("lines.$index.packages"))
+                                    <p class="purchase-line__hint">Elige una presentación con contenido para confirmar.</p>
                                 @elseif ($stockAdded && ($unit['content'] != 1 || $unit['base'] !== 'unit'))
                                     <p class="purchase-line__hint">Suma {{ $stockAdded }}</p>
                                 @endif
@@ -128,7 +134,7 @@
                         </div>
                         <div class="purchase-line__gross purchase-money" x-data="{{ $moneyField("lines.$index.gross") }}"
                              x-effect="const current = String(value ?? ''); const input = $el.querySelector('input'); if (parse(input.value) !== current) input.value = show(current)" x-on:keydown.enter.prevent="$event.target.blur(); $wire.addLine()">
-                            <x-ui.field :name="'lines.'.$index.'.gross'" label="Precio con impuestos" inputmode="decimal" autocomplete="off"
+                            <x-ui.field :name="'lines.'.$index.'.gross'" label="Precio con impuestos" :help="$line['hint'] ?: null" inputmode="decimal" autocomplete="off"
                                         x-on:input="format($el)" x-on:input.debounce.500ms="commit($el)" x-on:change="commit($el)" />
                         </div>
                         <strong class="purchase-line__total">{{ $result ? $money($result['line_total']) : '—' }}</strong>
@@ -142,6 +148,7 @@
         </div>
         <div class="purchase-lines__add">
             <x-ui.action variant="outlined" icon="bi-plus-lg" wire:click="addLine">Agregar producto</x-ui.action>
+            @include('livewire.meal.document-barcode', ['scannerContext' => 'purchase'])
         </div>
 
         <footer class="purchase-invoice__summary">
@@ -161,13 +168,26 @@
     </article>
 
     <x-ui.form-dialog :open="$showQuickProduct" close="closeQuickProduct" submit-action="saveQuickProduct" id="quick-product-dialog"
-                      title="Crear producto" icon="bi-basket" submit="Crear y usar">
+                      :title="$quickProductBarcode ? 'Registrar presentación' : 'Crear producto'" icon="bi-basket" submit="Crear y usar">
         <div class="d-flex flex-column gap-3">
+            @if ($quickProductBarcode)
+                <x-ui.field name="quickBarcode" label="Código de barras" :value="$quickProductBarcode" readonly />
+                <x-ui.select name="quickProduct.existing_item" label="Producto del catálogo" :options="$barcodeProductOptions"
+                    placeholder="Crear un producto nuevo" :selected="$quickProduct['existing_item']" wire:model.live="quickProduct.existing_item" />
+            @endif
+            @if (! $quickProductBarcode || blank($quickProduct['existing_item'] ?? null))
             <x-ui.field name="quickProduct.name" label="Nombre" wire:model="quickProduct.name" :required="true" maxlength="255" />
             <x-ui.select name="quickProduct.base_unit" label="Unidad base" :options="\App\Models\ShoppingItem::BASE_UNITS" :selected="$quickProduct['base_unit']" wire:model="quickProduct.base_unit" :required="true" />
             <x-ui.multi-select name="quickProduct.tax_ids" label="Impuestos habituales (opcional)" :live="false" allLabel="Sin impuestos"
                                :options="\App\Services\Meal\ProductTaxes::options()" />
             <p class="md-supporting-text">Se precargan en tus facturas; puedes cambiarlos en cada compra.</p>
+            @endif
+            @if ($quickProductBarcode)
+                <x-ui.select name="quickProduct.packaging" label="Envase" :options="\App\Models\ShoppingItemVariant::PACKAGINGS"
+                    placeholder="Selecciona un envase" :selected="$quickProduct['packaging']" wire:model="quickProduct.packaging" :required="true" />
+                <x-ui.field name="quickProduct.content" :label="$barcodeExistingUnit ? 'Contenido por envase ('.$barcodeExistingUnit.')' : 'Contenido por envase, en la unidad base'"
+                    type="number" min="0.001" step="0.001" inputmode="decimal" wire:model="quickProduct.content" :required="true" />
+            @endif
         </div>
     </x-ui.form-dialog>
 </x-module-shell>

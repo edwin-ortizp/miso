@@ -1,8 +1,13 @@
 <x-module-shell module="vehicles" :title="$vehicle->name" :subtitle="trim($vehicle->make.' '.$vehicle->model).' · '.ucfirst($vehicle->vehicle_type)" icon="bi-car-front" :tabs="\App\Support\Ui\Tabs\VehicleTabs::for($vehicle, $energyUi)" :back="\App\Support\Ui\Tabs\VehicleTabs::back()">
     <x-slot:actions>
-        <x-module-actions mobile-style="inline"
-            :primary="['label' => 'Editar vehículo', 'icon' => 'bi-pencil', 'action' => 'editVehicle']"
-            :secondary="[['label' => 'Catálogo', 'icon' => 'bi-tools', 'href' => route('vehicles.catalog')]]" />
+        <div class="d-flex align-items-center justify-content-end gap-2" role="group" aria-label="Acciones del vehículo">
+            <x-ui.action variant="filled" shape="rectangle" accent="module" wire:click="editVehicle">Editar vehículo</x-ui.action>
+            <x-ui.menu label="Más acciones del vehículo">
+                <x-ui.menu-item icon="bi-tools" :href="route('vehicles.catalog')">Catálogo de mantenimientos</x-ui.menu-item>
+                <x-ui.menu-item icon="bi-trash" tone="danger" wire:click="deleteVehicle('{{ $vehicle->id }}')"
+                                wire:confirm="¿Eliminar este vehículo y todo su historial?">Eliminar vehículo</x-ui.menu-item>
+            </x-ui.menu>
+        </div>
     </x-slot:actions>
 
     <section class="vehicle-summary-grid">
@@ -12,7 +17,7 @@
         </article>
 
         <article class="md-card-outlined vehicle-technical-card">
-            <div class="vehicle-section-heading"><h2>Ficha técnica</h2><button wire:click="deleteVehicle('{{ $vehicle->id }}')" wire:confirm="¿Eliminar este vehículo y todo su historial?" class="md-btn-icon text-danger" title="Eliminar vehículo"><i class="bi bi-trash"></i></button></div>
+            <div class="vehicle-section-heading"><h2>Ficha técnica</h2></div>
             <dl><div><dt>Propulsión</dt><dd class="text-capitalize">{{ $vehicle->power_source }}</dd></div><div><dt>Transmisión</dt><dd class="text-capitalize">{{ str_replace('_', ' ', $vehicle->transmission_type ?: '—') }}</dd></div><div><dt>Año</dt><dd>{{ $vehicle->year ?: '—' }}</dd></div><div><dt>VIN</dt><dd>{{ $vehicle->vin ?: '—' }}</dd></div><div><dt>Motor</dt><dd>{{ $vehicle->engine_displacement ? $vehicle->engine_displacement.' cc' : '—' }}</dd></div><div><dt>Tanque / batería</dt><dd>{{ $vehicle->tank_capacity ? $vehicle->tank_capacity.' L' : ($vehicle->battery_capacity ? $vehicle->battery_capacity.' kWh' : '—') }}</dd></div></dl>
         </article>
     </section>
@@ -28,7 +33,12 @@
                     <span class="vehicle-status-chip">{{ str_replace('_', ' ', $status) }}</span>
                 </article>
             @empty
-                <div class="md-empty-state"><div class="md-empty-state__icon"><i class="bi bi-tools"></i></div><h2>Sin planes activos</h2><p>Activa un mantenimiento para comenzar a recibir estimaciones.</p><a href="{{ route('vehicles.maintenance', $vehicle) }}" class="md-btn-tonal">Configurar cuidados</a></div>
+                <x-ui.state variant="empty" icon="bi-tools" title="Sin planes activos"
+                            message="Activa un mantenimiento para comenzar a recibir estimaciones.">
+                    <x-slot:actions>
+                        <x-ui.action variant="tonal" :href="route('vehicles.maintenance', $vehicle)">Configurar cuidados</x-ui.action>
+                    </x-slot:actions>
+                </x-ui.state>
             @endforelse
         </div>
     </section>

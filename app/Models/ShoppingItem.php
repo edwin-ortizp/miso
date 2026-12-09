@@ -15,6 +15,11 @@ class ShoppingItem extends Model
 {
     use BelongsToUser, HasUuids;
 
+    public function marketPhotoUrl(): ?string
+    {
+        return $this->photo_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->photo_path) : null;
+    }
+
     public const BASE_UNITS = UnitConverter::BASE_UNITS;
 
     public const CATEGORIES = [
@@ -36,6 +41,7 @@ class ShoppingItem extends Model
 
     protected $fillable = [
         'name',
+        'photo_path',
         'base_unit',
         'grams_per_piece',
         'stock',

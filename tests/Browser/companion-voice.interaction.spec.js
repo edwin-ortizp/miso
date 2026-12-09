@@ -4,7 +4,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, closeSync, openSync, unlinkSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
-const PORT = 8061;
+const PORT = Number(process.env.COMPANION_VOICE_BROWSER_PORT || 8061);
 const directory = path.resolve('storage/framework/testing');
 const database = path.join(directory, 'companion-voice-browser.sqlite');
 let server, fixture;
@@ -167,3 +167,63 @@ for (const width of [375, 1280]) {
         }
     });
 }
+
+test.describe('Vehicle release screens', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    async function loginVehicleFixture(page, email) {
+        await page.goto('/login', { waitUntil: 'domcontentloaded' });
+        const token = await page.locator('input[name="_token"]').inputValue();
+        const response = await page.request.post('/login', {
+            form: { _token: token, email, password: 'browser-test-password' },
+            maxRedirects: 0,
+        });
+        expect(response.status()).toBe(302);
+        expect(response.headers().location).not.toMatch(/\/login$/);
+    }
+
+    for (const width of [390, 1440]) {
+        test('vehicle detail keeps one contextual edit action at ' + width + 'px', async ({ page }) => {
+            await page.setViewportSize({ width, height: 900 });
+            await loginVehicleFixture(page, 'voice-empty@example.test');
+            await page.goto('/vehicles', { waitUntil: 'domcontentloaded' });
+            const garage = page.locator('#vehicle-garage');
+            await expect(garage.locator('[data-state="empty"]')).toContainText('*reserva sitio*');
+            await expect(page.getByRole('button', { name: 'Añadir vehículo', exact: true })).toHaveCount(1);
+            await expect(page.locator('a[role="menuitem"][href$="/vehicles/maintenance-catalog"]')).toHaveCount(1);
+            const garageMenu = garage.locator('.md-mcard__head').getByRole('button', { name: /Más acciones/ });
+            await garageMenu.click();
+            await expect(garage.getByRole('menuitem', { name: 'Catálogo de mantenimientos' })).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(garageMenu).toBeFocused();
+            await page.getByRole('button', { name: 'Añadir vehículo', exact: true }).click();
+            await expect(page.getByRole('dialog', { name: 'Vehículo' })).toBeVisible();
+            await page.getByRole('dialog', { name: 'Vehículo' }).getByRole('button', { name: 'Cerrar' }).click();
+            await expect(page.getByRole('dialog', { name: 'Vehículo' })).toHaveCount(0);
+            await page.context().clearCookies();
+            await loginVehicleFixture(page, 'voice@example.test');
+            await page.goto('/vehicles/' + fixture.vehicle, { waitUntil: 'domcontentloaded' });
+            const edit = page.getByRole('button', { name: 'Editar vehículo', exact: true });
+            await expect(edit).toHaveCount(1);
+            await expect(edit).toHaveClass(/md-btn-filled/);
+            await expect(edit).toHaveClass(/md-btn--module-accent/);
+            await expect(edit).toHaveClass(/md-btn--rectangle/);
+            await expect(page.locator('.lt-fab-zone')).toHaveCount(0);
+            await expect(page.locator('[data-state="empty"]').filter({ hasText: 'Sin planes activos' })).toBeVisible();
+            const more = page.getByRole('button', { name: 'Más acciones del vehículo' });
+            await expect(page.getByRole('menuitem', { name: 'Eliminar vehículo' })).not.toBeVisible();
+            await more.click();
+            await expect(page.getByRole('menuitem', { name: 'Eliminar vehículo' })).toBeVisible();
+            await page.keyboard.press('Escape');
+            await expect(more).toBeFocused();
+            await edit.click();
+            const form = page.getByRole('dialog', { name: 'Vehículo' });
+            await expect(form.getByRole('heading', { name: 'Editar vehículo' })).toBeVisible();
+            await expect(form.getByPlaceholder('Ej. Mazda 2')).toHaveValue('Vehículo de prueba');
+            await form.getByRole('button', { name: 'Cerrar' }).click();
+            await expect(form).toHaveCount(0);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+            await page.screenshot({ path: 'storage/framework/testing/playwright/vehicle-ui/vehicle-detail-' + width + '.png' });
+        });
+    }
+});

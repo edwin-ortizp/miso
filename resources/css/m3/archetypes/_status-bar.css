@@ -7,9 +7,10 @@
 :root { --lt-status-height: 30px; }
 
 .lt-status {
-  position: sticky; bottom: 0; z-index: var(--md-sys-z-sticky);
+  position: fixed; inset: auto 0 0 var(--lt-frame-content-left, 0px); z-index: var(--md-sys-z-sticky);
+  transition: left var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized);
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  height: var(--lt-status-height); padding: 0 12px;
+  height: var(--lt-status-height); padding: 0 12px; border-radius: 0;
   background: var(--md-sys-color-surface-container-high);
   border-top: 1px solid var(--md-sys-color-outline-variant);
   color: var(--md-sys-color-on-surface-variant);

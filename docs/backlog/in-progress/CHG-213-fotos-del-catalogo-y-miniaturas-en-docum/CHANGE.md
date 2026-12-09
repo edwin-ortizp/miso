@@ -1,0 +1,56 @@
+# CHG-213 · Fotos del catálogo y miniaturas en documentos de compra
+**Estado:** En verificación
+**Nivel:** S
+**Modelo sugerido:** estandar
+<!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
+**Creado:** 2026-12-08 · **Aprobado:** 2026-12-08 · **Cerrado:** —
+**Relacionado:** CHG-211, CHG-212
+
+## 0. En palabras simples
+<!-- Para el usuario: sin jerga. Si no se entiende en 30 segundos, reescríbelo. -->
+- Qué vas a ver distinto: la foto real junto al nombre del producto, cuando esté disponible.
+- Cómo comprobarlo tú: prueba una línea con foto y otra sin foto en Nueva compra y Detalle.
+
+## 1. Resumen
+<!-- Qué y por qué, 2-3 líneas. Agrega solo la sección del rol afectado (## 3. UX/UI
+
+### 3.1 Experiencia
+Plantilla: Documento de compra (ticket de compra dedicado, CHG-205)., ## 4. Diseño técnico o ## 5. Pruebas) si hace falta. Si hay UI, §3 lleva un boceto ASCII de la zona que cambia. -->
+
+Reutilizar la foto administrada del producto e incorporar una referencia opcional para la presentación. En compra se prioriza la foto de la presentación exacta, luego la foto genérica del mismo producto si existe. Nunca se usa la foto de otra presentación o una coincidencia por nombre.
+
+## 3. UX/UI
+
+### 3.1 Experiencia
+Plantilla: Documento de compra (ticket de compra dedicado, CHG-205).
+```text
+Producto
+[foto]  Chocolatina
+        Presentación y cantidad
+```
+Una sola miniatura junto al nombre. Si no hay foto, no reservar un hueco ni inventar un reemplazo. La foto no sustituye el nombre.
+
+## 4. Diseño técnico
+- La foto de la presentación se convierte a WebP y queda en el disco privado. El documento consume una URL del propio MiSo; la ruta requiere sesión y comprueba que la presentación pertenezca exactamente al producto de la cuenta. La referencia se guarda en el catálogo, no en el histórico de la compra.
+- El comando php artisan market:image variant <id-cuenta> <id-presentacion> <archivo-local> previsualiza. Usar --apply solo con una coincidencia verificada y una fuente que se pueda usar. --replace es explícito si ya hay otra foto.
+- Ausencia o error de archivo: se muestra el nombre sin hueco ni icono que imite el producto. No se modifican precios, cantidades ni documentos confirmados.
+
+## 5. Pruebas
+- Selección de presentación exacta, cambio a producto sin foto, borrador, detalle, archivo roto, pertenencia y cuenta ajena.
+- Chromium a 390 y 1440 px: miniatura de 24 px en la misma línea; el campo de producto no se descuadra si el precio tiene una nota. Sin solicitud de cámara ni conexión a terceros.
+
+## 7. Tareas
+<!-- Primero lo que cambia para el usuario; el detalle técnico después. Formato:
+- [x] T1 · qué cambia (en simple) — Resp: developer — Modelo: perfil — Archivos: … — Hecho cuando: … -->
+
+- [x] T1 · Asociar una foto opcional a la presentación y mostrarla en Nueva compra y Detalle — Resp: developer — Hecho cuando: ambas vistas conservan la alineación con y sin foto; ninguna imagen de otro usuario es accesible.
+
+## 8. Bitácora de implementación (developer)
+- Miniaturas implementadas en Nuevo documento, edición de borrador y detalle. Validación: 19 pruebas PHP con 157 aserciones, build y dos pruebas Chromium (390 y 1440 px) con imagen simulada. Se probó la entrega WebP real, prioridad de presentación, ausencia/archivo roto, coherencia entre formulario y detalle, y aislamiento de cuenta. Nada desplegado.
+- D1: fuente del empaque de [Tocineta sándwich Viandé 200 g](https://www.d1.com.co/tocineta-sandwich-viande-200g-12000770/p), PLU 12000770 y EAN-13 7700304407996 visible en el empaque (dígito verificado). WebP de 480 × 480 preparado en almacenamiento local no público. Se encontró Tocineta como ingrediente general, sin esa presentación en la copia local. No se creó la variante ni se vinculó/publicó la imagen; el PLU del comercio no sustituye al código de barras.
+
+## 9. Preguntas abiertas, decisiones e historial
+- 2026-12-08 — Creado en to-do/ (Borrador, nivel S)
+- 2026-12-08 — Aprobado por el usuario (Compuerta 2)
+- 2026-12-08 — Movido a in-progress/ (En desarrollo)
+- 2026-12-08 — Implementación terminada → En verificación

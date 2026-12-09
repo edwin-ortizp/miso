@@ -86,6 +86,22 @@ class MealSettingsTest extends TestCase
         $this->assertDatabaseHas('stores', ['id' => $store->id]);
     }
 
+    public function test_store_country_and_logo_are_editable_from_settings(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \App\Models\Country::insertOrIgnore(['code' => 'MX', 'name' => 'México']);
+        $store = Store::create(['name' => 'Tienda de prueba']);
+        $settings = Livewire::test(MealSettings::class)->call('openForm', $store->id)->assertSet('storeCountry', 'CO');
+        $settings->set('storeCountry', 'ZZ')->call('save')->assertHasErrors('storeCountry');
+        $settings->set('storeCountry', 'MX')
+            ->set('storeLogo', \Illuminate\Http\UploadedFile::fake()->image('logo.png', 60, 60))
+            ->call('save')->assertHasNoErrors();
+        $store->refresh();
+        $this->assertSame('MX', $store->country_code);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($store->logo_path);
+        $settings->call('openForm', $store->id)->assertSet('storeCountry', 'MX')->assertSet('storeLogo', null);
+    }
+
     public function test_store_crud_similar_names_and_deletion_protection(): void
     {
         $component = Livewire::test(MealSettings::class)->call('openForm')->set('name', 'Éxito')->call('save')->assertHasNoErrors();

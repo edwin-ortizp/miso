@@ -15,6 +15,19 @@ class TaskListFiltersTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_empty_task_list_uses_the_shared_pattern_and_keeps_help_when_unfiltered(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+        $component = Livewire::test(TaskList::class)
+            ->assertSeeHtml('data-state="empty"')
+            ->assertSee('¿Algo dando vueltas por tu cabeza?');
+        $user->tasks()->create(['title' => 'Una tarea existente']);
+        $component->set('search', 'zzz-ninguna')
+            ->assertSeeHtml('data-state="filtered-empty"')
+            ->assertSee('No hay tareas con los filtros actuales')
+            ->assertDontSee('¿Algo dando vueltas por tu cabeza?');
+    }
+
     public function test_filter_panel_does_not_contain_the_header_menu_or_divider(): void
     {
         $this->actingAs(User::factory()->create());

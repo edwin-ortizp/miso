@@ -3,6 +3,7 @@
 namespace Tests\Feature\Meal;
 
 use App\Livewire\Meal\MealInventoryDocuments;
+use App\Livewire\Meal\InventoryMovementCreate;
 use App\Livewire\Meal\MealInventoryDocumentShow;
 use App\Mcp\Servers\LifeTrackerServer;
 use App\Mcp\Tools\Shopping\GetInventoryDocumentTool;
@@ -24,6 +25,80 @@ use Tests\TestCase;
 class InventoryDocumentsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_inventory_list_records_a_multi_ingredient_count_in_one_web_document_including_explicit_zero(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $rice = ShoppingItem::create(['name' => 'Arroz', 'base_unit' => 'g', 'stock' => 24, 'status' => 'available']);
+        $eggs = ShoppingItem::create(['name' => 'Huevos', 'base_unit' => 'unit', 'stock' => 5, 'status' => 'available']);
+        $form = Livewire::test(InventoryMovementCreate::class, ['mode' => 'count'])->assertSee('Existencias contadas')
+            ->set('movementLines.0.item', $rice->id)
+            ->call('saveMovement')->assertHasErrors(['movementLines.0.quantity' => 'required']);
+        $this->assertSame(24.0, $rice->fresh()->stock);
+        $form->set('movementLines.0.quantity', '0')->call('addMovementLine')
+            ->set('movementLines.1.item', $eggs->id)->set('movementLines.1.quantity', '7.500')
+            ->call('saveMovement')->assertHasNoErrors()->assertRedirect();
+        $document = MealInventoryOperation::where('user_id', $owner->id)->where('document_type', 'count')->sole();
+        $this->assertSame('web', $document->channel);
+        $this->assertCount(2, $document->document_lines);
+        $this->assertSame(0.0, $rice->fresh()->stock);
+        $this->assertSame(7.5, $eggs->fresh()->stock);
+        $this->get(route('meals.inventory.show', $document->id))->assertOk()->assertSee('Arroz')->assertSee('Huevos');
+    }
+
+    public function test_adjustment_validates_reason_foreign_ingredients_duplicates_and_negative_totals(): void
+    {
+        $foreign = User::factory()->create();
+        $this->actingAs($foreign);
+        $foreignItem = ShoppingItem::create(['name' => 'Ajeno', 'base_unit' => 'unit', 'stock' => 3, 'status' => 'available']);
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $own = ShoppingItem::create(['name' => 'Aceite', 'base_unit' => 'ml', 'stock' => 5, 'status' => 'available']);
+        $form = Livewire::test(InventoryMovementCreate::class, ['mode' => 'adjustment'])->assertDontSee('Ajeno')
+            ->set('movementLines.0.item', $foreignItem->id)->set('movementLines.0.quantity', '2')
+            ->call('saveMovement')->assertHasErrors(['movementReason' => 'required'])
+            ->set('movementReason', 'Corrección')
+            ->call('saveMovement')->assertHasErrors(['movementLines.0.item'])
+            ->set('movementLines.0.item', $own->id)->set('movementLines.0.direction', 'out')
+            ->set('movementLines.0.quantity', '6')->call('saveMovement')->assertHasErrors(['movementError']);
+        $this->assertSame(5.0, $own->fresh()->stock);
+        $form->call('addMovementLine')->set('movementLines.1.item', $own->id)->set('movementLines.1.quantity', '2')
+            ->call('saveMovement')->assertHasErrors(['movementLines.1.item' => 'distinct'])
+            ->call('removeMovementLine', 1)->set('movementLines.0.quantity', '2')
+            ->call('saveMovement')->assertHasNoErrors()->assertRedirect();
+        Livewire::test(InventoryMovementCreate::class, ['mode' => 'adjustment'])
+            ->set('movementReason', 'Cantidad encontrada')
+            ->set('movementLines.0.item', $own->id)->set('movementLines.0.quantity', '1')
+            ->call('saveMovement')->assertHasNoErrors()->assertRedirect();
+        $this->assertSame(4.0, $own->fresh()->stock);
+        $this->assertSame(2, MealInventoryOperation::where('user_id', $owner->id)->where('document_type', 'adjustment')->count());
+    }
+
+
+    public function test_purchase_draft_stays_out_of_inventory_and_repeated_confirmation_does_not_duplicate_entry(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $product = ShoppingItem::create(['name' => 'Tomates', 'base_unit' => 'unit', 'stock' => 0, 'status' => 'available']);
+        $store = Store::create(['name' => 'Mercado']);
+        $recorder = app(PurchaseRecorder::class);
+        $purchase = $recorder->saveDraft([
+            'store_id' => $store->id,
+            'purchased_at' => '2026-12-04 09:00:00',
+            'operation_key' => (string) Str::uuid(),
+            'lines' => [['shopping_item_id' => $product->id, 'packages' => 4, 'unit_price' => 1000]],
+        ]);
+        $this->assertSame(0.0, $product->fresh()->stock);
+        $this->assertSame(0, MealInventoryOperation::where('document_type', 'purchase')->count());
+        $recorder->confirm($purchase->id);
+        $recorder->confirm($purchase->id);
+        $this->assertSame(4.0, $product->fresh()->stock);
+        $document = MealInventoryOperation::where('document_type', 'purchase')->sole();
+        $this->assertCount(1, $document->document_lines);
+        $this->get(route('meals.inventory.show', $document->id))->assertOk()->assertSee('Tomates');
+    }
+
 
     public function test_document_load_error_offers_retry_and_recovers(): void
     {

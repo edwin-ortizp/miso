@@ -428,6 +428,7 @@ class InventoryLedger
             'variant_label' => $line['variant_label'], 'unit' => $movement->unit,
             'quantity' => $line['quantity'] ?? self::decimal($this->thousandths($movement->getRawOriginal('delta'))),
             'mode' => $line['mode'] ?? 'opening',
+            ...isset($line['package_count']) ? ['package_count' => $line['package_count']] : [],
             'delta' => self::decimal($this->thousandths($movement->getRawOriginal('delta'))),
             'balance_before' => $movement->balance_before, 'balance_after' => $movement->balance_after,
             'movement_ids' => [$movement->id], 'compensates_movement_id' => $movement->compensates_movement_id,
@@ -546,6 +547,7 @@ class InventoryLedger
             'lines.*.mode' => ['sometimes', Rule::in(['delta', 'count'])],
             'lines.*.line_id' => ['sometimes', 'string', 'max:100', 'distinct'],
             'lines.*.variant_label' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'lines.*.package_count' => ['sometimes', 'array'],
             'lines.*.compensates_movement_id' => ['sometimes', 'nullable', 'uuid'],
         ])->validate();
         $normalized = [];
@@ -563,7 +565,9 @@ class InventoryLedger
             $normalized[] = [
                 'shopping_item_id' => $productId, 'preparation_id' => $preparationId, 'unit' => $line['unit'], 'mode' => $mode,
                 'quantity' => self::decimal($this->thousandths($line['quantity'])), 'line_id' => $line['line_id'] ?? (string) ($index + 1),
-                'variant_label' => $line['variant_label'] ?? null, 'compensates_movement_id' => $line['compensates_movement_id'] ?? null,
+                'variant_label' => $line['variant_label'] ?? null,
+                ...($mode === 'count' && isset($line['package_count']) ? ['package_count' => $line['package_count']] : []),
+                'compensates_movement_id' => $line['compensates_movement_id'] ?? null,
             ];
         }
         if (count(array_unique(array_column($normalized, 'line_id'))) !== count($normalized)) {

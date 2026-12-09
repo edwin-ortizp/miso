@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 
 class StoreCatalogManager
 {
-    public static function rename(string $id, string $name): void
+    public static function rename(string $id, string $name): Store
     {
         $store = Store::where('user_id', auth()->id())->findOrFail($id);
         $name = trim($name);
@@ -19,6 +19,8 @@ class StoreCatalogManager
             throw ValidationException::withMessages(['name' => 'Ya existe una tienda con ese nombre. Puedes fusionarlas.']);
         }
         $store->update(['name' => $name]);
+
+        return $store;
     }
 
     public static function delete(string $id): void

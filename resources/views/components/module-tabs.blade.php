@@ -1,4 +1,4 @@
-@props(['tabs' => [], 'preserve' => [], 'label' => 'Vistas del módulo', 'back' => null, 'routeName' => null, 'navigationQuery' => null])
+@props(['tabs' => [], 'preserve' => [], 'label' => 'Vistas del módulo', 'back' => null, 'routeName' => null, 'navigationQuery' => null, 'revealActive' => false])
 
 @php
     $query = \Illuminate\Support\Arr::only($navigationQuery ?? request()->query(), $preserve);
@@ -13,7 +13,24 @@
         </a>
         <span class="md-module-tabs__divider" aria-hidden="true"></span>
     @endif
-    <div class="md-module-tabs__track">
+    <div class="md-module-tabs__track"
+         @if ($revealActive)
+             x-data
+             x-init="$nextTick(() => {
+                 const rail = $el;
+                 const reveal = () => {
+                     const active = rail.querySelector('[aria-current=page]');
+                     if (!rail.isConnected || !active || rail.scrollWidth <= rail.clientWidth) return;
+                     const track = rail.getBoundingClientRect();
+                     const tab = active.getBoundingClientRect();
+                     if (tab.left < track.left || tab.right > track.right) {
+                         rail.scrollLeft += (tab.left + tab.right - track.left - track.right) / 2;
+                     }
+                 };
+                 requestAnimationFrame(reveal);
+                 document.fonts?.ready.then(reveal);
+             })"
+         @endif>
         @foreach ($tabs as $tab)
             @php
                 $active = \Illuminate\Support\Str::is($tab['active'] ?? [$tab['route']], $routeName ?? request()->route()?->getName() ?? '');

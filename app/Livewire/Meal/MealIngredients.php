@@ -404,10 +404,14 @@ class MealIngredients extends Component
 
             $keptIds = [];
             $preferredSeen = false;
-            foreach ($this->variants as $variant) {
+            $variantKeys = [];
+            foreach ($this->variants as $variantIndex => $variant) {
                 $content = $nullable($variant['content'] ?? null);
                 if ($content !== null) {
-                    $content = UnitConverter::toBase((float) $content, $variant['content_unit'] ?? null, $item->base_unit) ?? (float) $content;
+                    $content = UnitConverter::toBase((float) $content, $variant['content_unit'] ?? null, $item->base_unit);
+                    if ($content === null || $content <= 0) {
+                        throw \Illuminate\Validation\ValidationException::withMessages(["variants.$variantIndex.content" => 'Elige contenido en la unidad del ingrediente.']);
+                    }
                 }
 
                 $isPreferred = ! $preferredSeen && (bool) ($variant['is_preferred'] ?? false);
@@ -423,6 +427,15 @@ class MealIngredients extends Component
                     'is_preferred' => $isPreferred,
                     'kcal' => $nullable($variant['kcal'] ?? null),
                 ];
+
+                // Store and price never identify the presentation. Preserve legacy incomplete records.
+                $identity = array_diff_key($variantData, ['is_preferred' => true, 'kcal' => true]);
+                $identity['units_per_pack'] = $identity['units_per_pack'] === null ? null : (int) $identity['units_per_pack'];
+                $identityKey = serialize($identity);
+                if ($identity['content'] !== null && isset($variantKeys[$identityKey])) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(["variants.$variantIndex.content" => 'Ya tienes esa presentación. Registra los precios de las tiendas en ella.']);
+                }
+                $variantKeys[$identityKey] = true;
 
                 $model = ! empty($variant['id']) ? $item->variants()->whereKey($variant['id'])->first() : null;
                 $model ? $model->update($variantData) : $model = $item->variants()->create($variantData);

@@ -188,18 +188,13 @@
                     </div>
                 </article>
             @empty
-                <div class="health-empty">
-                    @if ($totalCount === 0)
-                        <i class="bi bi-heart-pulse" aria-hidden="true"></i>
-                        <h3 class="md-title-large">Aún no hay registros</h3>
-                        <p>Registra una cita, un síntoma, una vacuna o un próximo control.</p>
-                    @else
-                        <i class="bi bi-funnel" aria-hidden="true"></i>
-                        <h3 class="md-title-large">Ningún evento coincide con los filtros</h3>
-                        <p>Ajusta el rango, el estado o el tipo para ver más registros.</p>
-                        <x-ui.action variant="tonal" wire:click="clearFilters">Limpiar filtros</x-ui.action>
-                    @endif
-                </div>
+                @if ($totalCount === 0)
+                    <x-ui.state variant="empty" icon="bi-heart-pulse" title="Aún no hay registros"
+                                message="Registra una cita, un síntoma, una vacuna o un próximo control." />
+                @else
+                    <x-ui.state variant="filtered-empty" title="Ningún evento coincide con los filtros"
+                                message="Ajusta el rango, el estado o el tipo para ver más registros." />
+                @endif
             @endforelse
         </div>
     </x-ui.management-card>

@@ -175,7 +175,7 @@
 
     <div @class(['md-mcard__body', 'md-mcard__body--flush' => $flush])>{{ $slot }}</div>
 
-    @if ($isLengthAware || isset($footer))
+    @if (isset($footer) || ($isLengthAware && $paginator->total() > 0))
         <footer class="md-mcard__foot">
             @isset($footer)
                 {{ $footer }}

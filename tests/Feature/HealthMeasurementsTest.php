@@ -54,6 +54,8 @@ class HealthMeasurementsTest extends TestCase
         $this->measurement($user, 160, 100);
 
         Livewire::actingAs($user)->test(HealthMeasurements::class)
+            ->assertSeeHtml('class="md-table__nowrap"')
+            ->assertSeeHtml('md-status-badge')
             ->assertSee('Fuera de rango')
             ->assertSee('profesional de salud')
             ->assertDontSee('hipertensión');

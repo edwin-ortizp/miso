@@ -26,4 +26,5 @@ $goal = Goal::create(['title' => 'Completar el proyecto personal con un nombre l
 HabitDefinition::create(['name' => 'Respirar con calma y preparar el siguiente paso del proyecto personal', 'time_of_day' => 'morning', 'base_time' => '08:00', 'goal_duration' => '60 s']);
 HabitDefinition::create(['name' => 'Estirar', 'time_of_day' => 'morning', 'base_time' => '08:10', 'goal_duration' => '20 s']);
 HabitDefinition::create(['name' => 'Leer', 'time_of_day' => 'morning', 'base_time' => '08:20']);
-echo json_encode(['goal' => $goal->id], JSON_THROW_ON_ERROR);
+$vehicle = $user->vehicles()->create(['name' => 'Vehículo de prueba', 'vehicle_type' => 'automovil', 'power_source' => 'gasolina', 'usage_unit' => 'km']);
+echo json_encode(['goal' => $goal->id, 'vehicle' => $vehicle->id], JSON_THROW_ON_ERROR);

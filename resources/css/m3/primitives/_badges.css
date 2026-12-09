@@ -99,3 +99,13 @@
 
 /* Un control con badge en esquina no puede recortar su contenido: el badge sobresale del borde. */
 :is(.md-btn-filled, .md-btn-tonal, .md-btn-outlined, .md-btn-text, .md-btn-icon):has(.md-count-badge--corner) { overflow: visible; }
+
+/* Table status labels, not notification counters. */
+.md-count-badge.md-status-badge {
+  justify-content: center;
+  white-space: nowrap;
+  text-align: center;
+  border-radius: var(--md-sys-shape-corner-small);
+  padding: .2rem .55rem;
+  font-size: .75rem;
+}

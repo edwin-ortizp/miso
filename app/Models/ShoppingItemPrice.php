@@ -51,6 +51,12 @@ class ShoppingItemPrice extends Model
         return $this->belongsTo(Store::class);
     }
 
+    /** El catálogo histórico usa COP para tiendas colombianas; las demás no declaran moneda. */
+    public function comparisonCurrency(): ?string
+    {
+        return $this->store?->country_code === 'CO' ? 'COP' : null;
+    }
+
     public function isStale(): bool
     {
         return $this->observed_on->lt(now()->subDays(self::STALE_AFTER_DAYS)->startOfDay());

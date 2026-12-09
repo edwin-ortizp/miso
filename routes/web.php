@@ -164,7 +164,11 @@ Route::middleware(['auth', \App\Http\Middleware\RequireOnboarding::class])->grou
     Route::get('/meals/suggestions', \App\Livewire\Meal\MealSuggestions::class)->name('meals.suggestions');
     Route::get('/meals/recipes', MealRecipes::class)->name('meals.recipes');
     Route::get('/meals/ingredients', MealIngredients::class)->name('meals.ingredients');
+    Route::get('/meals/ingredients/{item}/prices', \App\Livewire\Meal\MealIngredientShow::class)->name('meals.ingredients.show');
+    Route::get('/meals/ingredients/{item}/movements', \App\Livewire\Meal\MealIngredientShow::class)->name('meals.ingredients.movements');
+    Route::get('/meals/ingredients/{item}/usage', \App\Livewire\Meal\MealIngredientShow::class)->name('meals.ingredients.usage');
     Route::get('/meals/inventory', \App\Livewire\Meal\MealInventoryDocuments::class)->name('meals.inventory');
+    Route::get('/meals/inventory/new/{mode}', \App\Livewire\Meal\InventoryMovementCreate::class)->whereIn('mode', ['count', 'adjustment'])->name('meals.inventory.create');
     Route::get('/meals/inventory/{operation}', \App\Livewire\Meal\MealInventoryDocumentShow::class)->name('meals.inventory.show');
     Route::get('/meals/ingredients/{item}/inventory', \App\Livewire\Meal\MealInventoryHistory::class)->name('meals.inventory.history');
     Route::get('/meals/settings', MealSettings::class)->name('meals.settings');
@@ -172,6 +176,8 @@ Route::middleware(['auth', \App\Http\Middleware\RequireOnboarding::class])->grou
     Route::get('/meals/settings/categories', MealSettings::class)->defaults('section', 'categories')->name('meals.settings.categories');
     Route::get('/meals/settings/locations', MealSettings::class)->defaults('section', 'locations')->name('meals.settings.locations');
     Route::get('/meals/shopping', MealShopping::class)->name('meals.shopping');
+    Route::get('/meals/purchase-thumbnails/{item}/{variant?}', \App\Http\Controllers\PurchaseThumbnailController::class)
+        ->whereUuid(['item', 'variant'])->name('meals.purchase-thumbnails');
     Route::get('/meals/purchases', MealPurchases::class)->name('meals.purchases');
     Route::get('/meals/purchases/new', \App\Livewire\Meal\PurchaseInvoice::class)->name('meals.purchases.create');
     Route::get('/meals/purchases/{purchase}/edit', \App\Livewire\Meal\PurchaseInvoice::class)->name('meals.purchases.edit');

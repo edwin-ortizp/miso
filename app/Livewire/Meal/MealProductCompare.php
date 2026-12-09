@@ -38,15 +38,20 @@ class MealProductCompare extends Component
 
     public bool $pricePaid = true;
 
-    public function mount(ShoppingItem $item): void
+    #[\Livewire\Attributes\Locked]
+    public bool $embedded = false;
+
+    public function mount(ShoppingItem $item, bool $embedded = false): void
     {
         $this->item = $item;
+        $this->embedded = $embedded;
     }
 
     public function openForm(?string $variantId = null): void
     {
         $this->resetValidation();
-        $this->priceVariantId = $variantId ?? (string) $this->item->variants()->value('id');
+        $variants = $this->item->variants()->pluck('id');
+        $this->priceVariantId = $variantId ?? ($variants->count() === 1 ? (string) $variants->first() : '');
         $this->priceStoreId = '';
         $this->priceAmount = null;
         $this->priceDate = now()->toDateString();
@@ -86,6 +91,7 @@ class MealProductCompare extends Component
         $this->showForm = false;
     }
 
+    #[On('ingredient-detail-updated')]
     #[On('stores-updated')]
     public function refreshStores(): void
     {
@@ -118,7 +124,7 @@ class MealProductCompare extends Component
             ->when($this->storeFilter, fn ($offers) => $offers->filter(fn ($offer) => $offer['price']->store_id === $this->storeFilter))
             ->when($this->brandFilter, fn ($offers) => $offers->filter(fn ($offer) => $offer['variant']->brand_id === $this->brandFilter));
 
-        $comparable = $offers->filter(fn ($offer) => $offer['per_base'] !== null)->sortBy('per_base')->values();
+        $comparable = $offers->filter(fn ($offer) => $offer['per_base'] !== null && $offer['price']->comparisonCurrency() !== null)->sortBy('per_base')->values();
         $cheapest = $comparable->first();
         $comparable = $comparable->map(fn ($offer) => $offer + [
             'difference' => $cheapest && $cheapest['per_base'] > 0 ? ($offer['per_base'] / $cheapest['per_base'] - 1) * 100 : 0,
@@ -132,10 +138,24 @@ class MealProductCompare extends Component
             ->sortByDesc(fn ($row) => $row['price']->observed_on->format('Ymd').$row['price']->created_at?->format('YmdHis'))
             ->values();
 
+        $unranked = $offers->reject(fn ($offer) => $offer['per_base'] !== null && $offer['price']->comparisonCurrency() !== null);
+        $latestIds = $offers->pluck('price.id')->all();
+        $otherPrices = $this->embedded ? $history
+            ->reject(fn ($row) => in_array($row['price']->id, $latestIds, true))
+            ->when($this->storeFilter, fn ($rows) => $rows->where('price.store_id', $this->storeFilter))
+            ->when($this->brandFilter, fn ($rows) => $rows->where('variant.brand_id', $this->brandFilter))
+            ->values() : collect();
+        $variantsWithoutPrice = $this->embedded && ! $this->storeFilter ? $item->variants
+            ->filter(fn ($variant) => $variant->prices->isEmpty())
+            ->when($this->brandFilter, fn ($variants) => $variants->where('brand_id', $this->brandFilter)) : collect();
+
         return view('livewire.meal.meal-product-compare', [
             'product' => $item,
             'comparable' => $comparable,
             'pending' => $pending,
+            'unranked' => $unranked,
+            'otherPrices' => $otherPrices,
+            'variantsWithoutPrice' => $variantsWithoutPrice,
             'withoutPrices' => $withoutPrices,
             'history' => $history,
             'comparisonLabel' => $baseUnit ? UnitConverter::comparisonLabel($baseUnit) : null,

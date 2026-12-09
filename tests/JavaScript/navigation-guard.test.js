@@ -47,3 +47,10 @@ test('links with wire:navigate modifiers stay on Livewire navigation', () => {
  assert.equal(isLivewireLink(link('href','wire:navigate.hover')),true);
  assert.equal(isLivewireLink(link('href','class')),false);
 });
+
+test('grouping digits during initialization does not make a formatted amount dirty', () => {
+ const price = {...field('amount','13600'),dataset:{misoDirtyFormat:'digits'}};
+ const before = formSnapshot([price]);
+ price.value = '13.600'; assert.equal(formSnapshot([price]),before);
+ price.value = '13.700'; assert.notEqual(formSnapshot([price]),before);
+});

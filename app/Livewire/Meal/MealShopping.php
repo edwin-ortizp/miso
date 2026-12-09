@@ -2,19 +2,21 @@
 
 namespace App\Livewire\Meal;
 
+use App\Livewire\Concerns\WithCatalogBarcode;
 use App\Livewire\Concerns\WithManagementCard;
 use App\Livewire\Concerns\WithMealCategories;
+use App\Models\MealCategory;
 use App\Models\ShoppingItem;
 use App\Models\ShoppingItemPrice;
 use App\Models\Store;
 use App\Services\Meal\InventoryLedger;
 use App\Services\Meal\MealNeeds;
-use App\Services\Meal\PurchaseRecorder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -24,7 +26,7 @@ use Livewire\Component;
 #[Title('Compras')]
 class MealShopping extends Component
 {
-    use WithManagementCard, WithMealCategories;
+    use WithCatalogBarcode, WithManagementCard, WithMealCategories;
 
     #[Url(as: 'q', history: true, keep: true)]
     public string $search = '';
@@ -41,6 +43,30 @@ class MealShopping extends Component
 
     public bool $showForm = false;
 
+    #[Locked]
+    public ?string $priceItemId = null;
+
+    public function openStorePrices(string $id): void
+    {
+        $this->priceItemId = ShoppingItem::where('user_id', auth()->id())
+            ->where('next_purchase', true)->whereKey($id)->value('id');
+    }
+
+    public function closeStorePrices(): void
+    {
+        $this->reset('priceItemId');
+    }
+
+    public string $marketSearch = '';
+
+    #[Locked]
+    public ?string $marketCategory = null;
+
+    #[Locked]
+    public int $marketLimit = 24;
+
+    public bool $marketCreate = false;
+
     public string $itemName = '';
 
     public $itemQuantity = 1;
@@ -52,22 +78,6 @@ class MealShopping extends Component
     public string $itemStoreId = '';
 
     public $itemPrice = null;
-
-    // Diálogo "Marcar como comprado"
-    public bool $showPurchase = false;
-
-    public ?string $purchaseItemId = null;
-
-    public string $purchaseVariantId = '';
-
-    public string $purchaseStoreId = '';
-
-    public $purchaseQuantity = 1;
-
-    public $purchaseAmount = null;
-
-    #[Locked]
-    public string $purchaseOperationKey = '';
 
     #[On('purchase-saved')]
     public function refreshPurchases(): void
@@ -94,13 +104,164 @@ class MealShopping extends Component
     {
         $this->reset(['itemName', 'itemQuantity', 'itemBaseUnit', 'itemCategory', 'itemStoreId', 'itemPrice']);
         $this->resetValidation();
+        $this->reset(['marketCreate', 'marketBarcode']);
         $this->showForm = true;
     }
 
     public function closeForm(): void
     {
         $this->showForm = false;
+        $this->reset('marketBarcode');
         $this->resetValidation();
+    }
+
+    public function viewMarketList(): void
+    {
+        $this->reset(['search', 'placeFilter']);
+        $this->resetPage();
+        $this->closeForm();
+    }
+
+    public function updatedMarketSearch(): void
+    {
+        $this->marketLimit = 24;
+    }
+
+    public function browseMarket(?string $category = null): void
+    {
+        abort_unless(auth()->id(), 403);
+        if ($category !== null && ! MealCategory::where('user_id', auth()->id())->whereKey($category)->exists()) {
+            return;
+        }
+        $this->reset(['marketSearch', 'marketLimit', 'marketCreate']);
+        $this->marketCategory = $category;
+    }
+
+    protected function barcodeAllowed(): bool
+    {
+        return $this->showForm && ! $this->marketCreate;
+    }
+
+    public function addMarketBarcodeProduct(string $variantId): bool
+    {
+        $item = $this->barcodeVariant($variantId)?->shoppingItem;
+        if (! $item) {
+            return false;
+        }
+        $this->changeMarketQuantity($item->id, null, 1);
+
+        return true;
+    }
+
+    public function moreMarket(): void
+    {
+        $this->marketLimit = min(480, $this->marketLimit + 24);
+    }
+
+    public function newMarketItem(): void
+    {
+        $this->resetValidation();
+        $this->itemName = Str::limit(trim($this->marketSearch), 255, '');
+        $this->itemBaseUnit = 'unit';
+        $this->itemCategory = $this->marketCategory ?? '';
+        $this->marketCreate = true;
+    }
+
+    public function createMarketItem(): void
+    {
+        $owner = auth()->user();
+        abort_unless($owner, 403);
+        $this->itemName = Str::squish($this->itemName);
+        $this->validate([
+            'itemName' => ['required', 'string', 'max:255'],
+            'itemBaseUnit' => ['required', Rule::in(array_keys(ShoppingItem::BASE_UNITS))],
+            'itemCategory' => ['nullable', Rule::exists('meal_categories', 'id')->where('user_id', $owner->id)],
+        ], attributes: ['itemName' => 'nombre', 'itemBaseUnit' => 'unidad base', 'itemCategory' => 'categoría']);
+
+        $item = DB::transaction(function () use ($owner) {
+            $owner->newQuery()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
+            $name = Str::lower($this->itemName);
+            $normalized = Str::ascii($name);
+            $existing = ShoppingItem::where('user_id', $owner->id)
+                ->with('aliases:id,shopping_item_id,normalized_alias')
+                ->get(['id', 'name', 'next_purchase', 'to_buy'])
+                ->first(fn ($item) => Str::ascii(Str::lower(Str::squish($item->name))) === $normalized
+                    || $item->aliases->contains('normalized_alias', $normalized));
+            if ($existing) {
+                $this->addError('itemName', 'Ya hay un producto con ese nombre o alias. Búscalo y agrégalo desde el catálogo.');
+
+                return null;
+            }
+
+            return ShoppingItem::create([
+                'name' => $this->itemName,
+                'base_unit' => $this->itemBaseUnit,
+                'category_id' => $this->itemCategory ?: null,
+                'stock' => 0,
+                'status' => 'available',
+                'next_purchase' => true,
+                'to_buy' => 1,
+            ]);
+        });
+        if ($item) {
+            $this->marketSearch = $item->name;
+            $this->marketCreate = false;
+            $this->resetPage();
+        }
+    }
+
+    public function changeMarketQuantity(string $id, ?float $expected, int $step): void
+    {
+        $userId = auth()->id();
+        abort_unless($userId, 403);
+        if (! in_array($step, [-1, 1], true)) {
+            return;
+        }
+
+        DB::transaction(function () use ($id, $expected, $step, $userId) {
+            $item = ShoppingItem::where('user_id', $userId)->whereKey($id)->lockForUpdate()->first();
+            $current = $item?->next_purchase ? (float) $item->to_buy : null;
+            if (! $item || $current !== $expected || ($current === null && $step < 0)) {
+                return;
+            }
+
+            $next = $current === null ? 1 : min(99999, round($current + $step, 3));
+            $item->update($next > 0
+                ? ['next_purchase' => true, 'to_buy' => $next]
+                : ['next_purchase' => false]);
+        }, 3);
+        $this->resetPage();
+    }
+
+    private function marketData(): array
+    {
+        $owner = auth()->id();
+        abort_unless($owner, 403);
+        $groups = MealCategory::where('user_id', $owner)->orderBy('name')->get();
+        $term = Str::limit(Str::squish($this->marketSearch), 120, '');
+        $active = $groups->firstWhere('id', $this->marketCategory);
+        $catalog = ShoppingItem::where('user_id', $owner);
+        $found = $catalog->select(['id', 'name', 'photo_path', 'category_id', 'next_purchase', 'to_buy'])
+            ->when($term !== '', function ($query) use ($term) {
+                $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], Str::lower($term)).'%';
+                $alias = Str::ascii($pattern);
+                $query->where(fn ($names) => $names->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('aliases', fn ($aliases) => $aliases->whereRaw("normalized_alias LIKE ? ESCAPE '!'", [$alias])));
+            })
+            ->when($term === '' && $active, function ($query) use ($groups, $active) {
+                $query->whereIn('category_id', [$active->id, ...$groups->where('parent_id', $active->id)->pluck('id')->all()]);
+            })
+            ->orderBy('name')->orderBy('id')->limit($this->marketLimit + 1)->get();
+
+        return [
+            'marketGroups' => $groups->where('parent_id', $active?->id),
+            'marketActive' => $active,
+            'marketGroupIndex' => $groups->keyBy('id'),
+            'marketItems' => $found->take($this->marketLimit),
+            'marketHasMore' => $this->marketLimit < 480 && $found->count() > $this->marketLimit,
+            'marketBarcodeMatches' => $this->barcodeMatches(),
+            'marketCount' => ShoppingItem::where('user_id', $owner)->where('next_purchase', true)->count(),
+        ];
     }
 
     /**
@@ -165,66 +326,14 @@ class MealShopping extends Component
         $this->groupBy = $this->groupBy === 'category' ? 'place' : 'category';
     }
 
-    public function toggleNextPurchase(string $id)
+    public function removeFromList(string $id): void
     {
-        $item = ShoppingItem::find($id);
-        if ($item) {
-            $item->update(['next_purchase' => ! $item->next_purchase]);
-        }
-    }
+        ShoppingItem::where('user_id', auth()->id())
+            ->whereKey($id)
+            ->where('next_purchase', true)
+            ->update(['next_purchase' => false]);
 
-    public function openPurchase(string $id): void
-    {
-        $item = ShoppingItem::withOffers()->find($id);
-        if (! $item) {
-            return;
-        }
-
-        $offer = $item->bestOffer($this->placeFilter ?: null);
-        $this->resetValidation();
-        $this->purchaseItemId = $item->id;
-        $this->purchaseOperationKey = (string) Str::uuid();
-        $this->purchaseVariantId = (string) ($offer['variant']->id ?? $item->variants->first()?->id ?? '');
-        $this->purchaseStoreId = (string) ($offer['price']->store_id ?? '');
-        $this->purchaseQuantity = max((float) $item->to_buy, 1);
-        $this->purchaseAmount = $offer ? (float) $offer['price']->amount : null;
-        $this->showPurchase = true;
-    }
-
-    public function closePurchase(): void
-    {
-        $this->showPurchase = false;
-    }
-
-    /**
-     * Marca como comprado: suma al stock el contenido comprado y, si se indica el precio pagado,
-     * lo guarda como precio de ticket verificado para el historial.
-     */
-    public function confirmPurchase(): void
-    {
-        $item = ShoppingItem::with('variants')->find($this->purchaseItemId);
-        if (! $item) {
-            return;
-        }
-
-        $data = $this->validate([
-            'purchaseVariantId' => ['nullable', Rule::in($item->variants->pluck('id'))],
-            'purchaseQuantity' => ['required', 'numeric', 'gt:0'],
-            'purchaseAmount' => ['nullable', 'numeric', 'min:0'],
-            'purchaseStoreId' => ['nullable', 'required_with:purchaseAmount', Rule::in(Store::pluck('id'))],
-        ], attributes: ['purchaseQuantity' => 'cantidad', 'purchaseAmount' => 'precio pagado', 'purchaseStoreId' => 'tienda']);
-
-        $amount = $data['purchaseAmount'] ?? null;
-        app(PurchaseRecorder::class)->record(
-            $item,
-            $item->variants->firstWhere('id', $data['purchaseVariantId']),
-            (float) $data['purchaseQuantity'],
-            $amount === null || $amount === '' ? null : (float) $amount,
-            Store::find($data['purchaseStoreId'] ?? null),
-            $this->purchaseOperationKey,
-        );
-
-        $this->showPurchase = false;
+        $this->resetPage();
     }
 
     public function addSuggested(string $id, $quantity = null): void
@@ -306,10 +415,13 @@ class MealShopping extends Component
             ->orderBy('name')
             ->get();
 
-        $purchaseItem = $this->showPurchase ? ShoppingItem::with('variants.brand')->find($this->purchaseItemId) : null;
+        $priceItem = $this->priceItemId
+            ? ShoppingItem::where('user_id', auth()->id())->where('next_purchase', true)->withOffers()->find($this->priceItemId)
+            : null;
 
-        return view('livewire.meal.meal-shopping', [
+        return view('livewire.meal.meal-shopping', ($this->showForm ? $this->marketData() : []) + [
             'items' => $items,
+            'priceItem' => $priceItem,
             'grouped' => $grouped,
             'neededItems' => $neededItems,
             'neededItemIds' => $neededItemIds,
@@ -320,8 +432,6 @@ class MealShopping extends Component
             'neededCount' => $neededItemIds->count(),
             'estimatedTotal' => $estimatedTotal,
             'unpricedCount' => $unpricedCount,
-            'catalogNames' => ShoppingItem::orderBy('name')->pluck('name'),
-            'purchaseItem' => $purchaseItem,
             'sources' => ShoppingItemPrice::SOURCES,
         ]);
     }

@@ -25,7 +25,9 @@ import { registerRoutineMusic } from './routine-music';
 import { registerCatalogColorSelect } from './catalog-color-select';
 import { registerNavigationGuard } from './navigation-guard';
 import { registerAndroid } from './android';
+import { registerMarketBarcode } from './market-barcode';
 
+registerMarketBarcode(Alpine);
 registerNavigationGuard(Alpine);
 registerAndroid();
 registerGameReveal(Alpine);

@@ -2,20 +2,26 @@
 
 namespace App\Livewire\Meal;
 
+use App\Livewire\Concerns\WithCatalogBarcode;
 use App\Models\Purchase;
 use App\Models\ShoppingItem;
 use App\Models\ShoppingItemVariant;
 use App\Models\Store;
 use App\Models\Tax;
+use App\Services\Meal\CatalogBarcode;
 use App\Services\Meal\CatalogNames;
 use App\Services\Meal\ProductTaxes;
 use App\Services\Meal\PurchaseRecorder;
 use App\Services\Meal\PurchaseTaxCalculator;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
@@ -27,11 +33,16 @@ use Livewire\Component;
 #[Title('Factura de compra')]
 class PurchaseInvoice extends Component
 {
+    use WithCatalogBarcode;
+
     #[Locked]
     public ?string $purchaseId = null;
 
     #[Locked]
     public string $operationKey = '';
+
+    #[Url]
+    public array $history = [];
 
     public string $storeId = '';
 
@@ -44,6 +55,9 @@ class PurchaseInvoice extends Component
     public string $notice = '';
 
     public bool $showQuickProduct = false;
+
+    #[Locked]
+    public ?string $quickProductBarcode = null;
 
     public array $quickProduct = ['line' => null, 'name' => '', 'base_unit' => 'unit', 'tax_ids' => []];
 
@@ -69,6 +83,9 @@ class PurchaseInvoice extends Component
             'tax_ids' => $line->taxes->pluck('tax_id')->filter()->values()->all(),
             'hint' => '',
         ])->all();
+        foreach (array_keys($this->lines) as $index) {
+            $this->applyLastPrice($index, keepPrice: true);
+        }
     }
 
     public function addLine(?int $after = null): void
@@ -77,6 +94,42 @@ class PurchaseInvoice extends Component
         $position = $after === null ? count($this->lines) : $after + 1;
         array_splice($this->lines, $position, 0, [$line]);
         $this->dispatch('purchase-line-added', key: $line['key']);
+    }
+
+    public function addPurchaseBarcodeProduct(string $variantId): ?int
+    {
+        $variant = $this->barcodeVariant($variantId);
+        if (! $variant || ! $variant->shoppingItem->base_unit) {
+            return null;
+        }
+
+        $product = $variant->shopping_item_id.':'.$variant->id;
+        foreach ($this->lines as $index => $line) {
+            if ($line['product'] === $product) {
+                $this->notice = 'La presentación ya está en la factura.';
+                $this->dispatch('purchase-line-added', key: $line['key']);
+
+                return (int) $index;
+            }
+        }
+
+        $index = count($this->lines);
+        foreach ($this->lines as $position => $line) {
+            if ($line['product'] === '' && $line['id'] === null && $line['packages'] === '1'
+                && $line['net'] === '' && $line['gross'] === '' && $line['tax_ids'] === []) {
+                $index = $position;
+                break;
+            }
+        }
+        if (! isset($this->lines[$index])) {
+            $this->addLine();
+        } else {
+            $this->dispatch('purchase-line-added', key: $this->lines[$index]['key']);
+        }
+        $this->lines[$index]['product'] = $product;
+        $this->productChanged($index);
+
+        return $index;
     }
 
     public function duplicateLine(int $index): void
@@ -137,6 +190,7 @@ class PurchaseInvoice extends Component
 
     private function productChanged(int $index): void
     {
+        $this->resetValidation("lines.$index.packages");
         [$itemId, $variantId] = $this->parseProduct($this->lines[$index]['product']);
         $item = $itemId ? ShoppingItem::where('user_id', auth()->id())->with('taxes')->find($itemId) : null;
         if (! $item) {
@@ -206,6 +260,7 @@ class PurchaseInvoice extends Component
 
     public function openQuickProduct(int $line, string $name): void
     {
+        $this->quickProductBarcode = null;
         $this->resetValidation();
         $store = $this->store();
         $this->quickProduct = ['line' => $line, 'name' => trim($name), 'base_unit' => 'unit', 'tax_ids' => []];
@@ -215,14 +270,100 @@ class PurchaseInvoice extends Component
         }
     }
 
+
+    public function prepareBarcodeProduct(): bool
+    {
+        abort_unless(auth()->id(), 403);
+        if (! $this->marketBarcode || CatalogBarcode::equivalents($this->marketBarcode) === []
+            || $this->barcodeMatches()->isNotEmpty()) {
+            return false;
+        }
+
+        $this->openQuickProduct(count($this->lines), '');
+        $this->quickProductBarcode = $this->marketBarcode;
+        $this->quickProduct += ['existing_item' => '', 'content' => '', 'packaging' => ''];
+
+        return true;
+    }
+
+    private function saveBarcodeProduct(): void
+    {
+        $owner = auth()->user();
+        abort_unless($owner, 403);
+        $code = $this->quickProductBarcode;
+        $this->quickProduct['name'] = Str::squish((string) ($this->quickProduct['name'] ?? ''));
+        try {
+            $data = $this->validate([
+                'quickProduct.existing_item' => ['nullable', Rule::exists('shopping_items', 'id')->where('user_id', $owner->id)],
+                'quickProduct.name' => ['required_without:quickProduct.existing_item', 'string', 'max:255'],
+                'quickProduct.base_unit' => ['required', Rule::in(array_keys(ShoppingItem::BASE_UNITS))],
+                'quickProduct.packaging' => ['required', Rule::in(array_keys(ShoppingItemVariant::PACKAGINGS))],
+                'quickProduct.content' => ['required', 'numeric', 'decimal:0,3', 'gt:0', 'max:999999999.999'],
+                'quickProduct.tax_ids' => ['array'],
+                'quickProduct.tax_ids.*' => ['string', 'exists:taxes,id'],
+            ], attributes: [
+                'quickProduct.existing_item' => 'producto del catálogo', 'quickProduct.name' => 'nombre',
+                'quickProduct.base_unit' => 'unidad base', 'quickProduct.packaging' => 'envase',
+                'quickProduct.content' => 'contenido',
+            ])['quickProduct'];
+
+            $variant = DB::transaction(function () use ($owner, $code, $data) {
+                $owner->newQuery()->whereKey($owner->id)->lockForUpdate()->firstOrFail();
+                if (app(CatalogBarcode::class)->find($owner->id, $code)->isNotEmpty()) {
+                    throw ValidationException::withMessages(['quickBarcode' => 'Ese código ya está registrado. Cierra esta ventana y vuelve a escanearlo.']);
+                }
+
+                $catalog = ShoppingItem::where('user_id', $owner->id);
+                if (filled($data['existing_item'] ?? null)) {
+                    $item = (clone $catalog)->findOrFail($data['existing_item']);
+                    if (! $item->base_unit) {
+                        throw ValidationException::withMessages(['quickProduct.existing_item' => 'Define primero la unidad de inventario de este producto.']);
+                    }
+                } else {
+                    $name = CatalogNames::normalize($data['name']);
+                    $duplicate = $catalog->with('aliases:id,shopping_item_id,normalized_alias')->get(['id', 'name'])
+                        ->first(fn ($item) => CatalogNames::normalize($item->name) === $name || $item->aliases->contains('normalized_alias', $name));
+                    if ($duplicate) {
+                        throw ValidationException::withMessages(['quickProduct.name' => 'Ya tienes ese producto. Elígelo en «Producto del catálogo».']);
+                    }
+                    $item = ShoppingItem::create([
+                        'name' => $data['name'], 'base_unit' => $data['base_unit'], 'stock' => 0, 'to_buy' => 0, 'status' => 'available',
+                    ]);
+                    ProductTaxes::sync($item, $data['tax_ids'] ?? []);
+                }
+
+                return $item->variants()->create([
+                    'barcode' => $code, 'packaging' => $data['packaging'], 'content' => $data['content'],
+                ]);
+            }, 3);
+        } catch (ValidationException $exception) {
+            $this->setErrorBag($exception->validator->errors());
+
+            return;
+        }
+
+        $this->clearMarketBarcode();
+        $this->marketBarcode = $code;
+        $this->addPurchaseBarcodeProduct($variant->id);
+        $this->clearMarketBarcode();
+        $this->closeQuickProduct();
+        $this->notice = 'Guardamos la presentación en el catálogo y la agregamos a la factura.';
+    }
+
     public function closeQuickProduct(): void
     {
         $this->showQuickProduct = false;
+        $this->quickProductBarcode = null;
     }
 
     /** Creación rápida de producto desde la factura: queda en el catálogo y seleccionado en la línea. */
     public function saveQuickProduct(): void
     {
+        if ($this->showQuickProduct && $this->quickProductBarcode !== null) {
+            $this->saveBarcodeProduct();
+
+            return;
+        }
         $data = $this->validate([
             'quickProduct.name' => ['required', 'string', 'max:255'],
             'quickProduct.base_unit' => ['required', 'in:'.implode(',', array_keys(ShoppingItem::BASE_UNITS))],
@@ -248,7 +389,7 @@ class PurchaseInvoice extends Component
     {
         $purchase = $this->persist();
         if ($purchase) {
-            $this->redirectRoute('meals.purchases.show', ['purchase' => $purchase->id], navigate: true);
+            $this->redirectRoute('meals.purchases.show', $this->detailParams($purchase->id), navigate: true);
         }
     }
 
@@ -266,7 +407,14 @@ class PurchaseInvoice extends Component
 
             return;
         }
-        $this->redirectRoute('meals.purchases.show', ['purchase' => $purchase->id], navigate: true);
+        $this->redirectRoute('meals.purchases.show', $this->detailParams($purchase->id), navigate: true);
+    }
+
+    private function detailParams(string $purchaseId): array
+    {
+        $history = array_filter(Arr::only($this->history, ['q', 'from', 'to', 'storeId', 'itemId', 'page', 'per_page']), fn ($value) => is_scalar($value));
+
+        return ['purchase' => $purchaseId, 'history' => $history];
     }
 
     private function persist(): ?Purchase
@@ -373,9 +521,11 @@ class PurchaseInvoice extends Component
         $store = $this->store();
         $items = ShoppingItem::where('user_id', auth()->id())->with('variants.brand')->orderBy('name')->get();
         $productOptions = [];
+        $productPhotos = [];
         $units = [];
         foreach ($items as $item) {
             $productOptions[$item->id] = $item->name;
+            $productPhotos[$item->id] = \App\Services\Meal\PurchaseThumbnail::url($item);
             // Misma regla que PurchaseRecorder: sin presentación solo suman los productos por unidad.
             $units[$item->id] = $item->base_unit === 'unit'
                 ? ['label' => 'und', 'content' => 1, 'base' => 'unit']
@@ -383,9 +533,10 @@ class PurchaseInvoice extends Component
             foreach ($item->variants as $variant) {
                 /** @var ShoppingItemVariant $variant */
                 $productOptions[$item->id.':'.$variant->id] = $item->name.' · '.$variant->label($item->base_unit);
+                $productPhotos[$item->id.':'.$variant->id] = \App\Services\Meal\PurchaseThumbnail::url($item, $variant);
                 $units[$item->id.':'.$variant->id] = [
                     'label' => ($variant->packaging === 'suelta' ? 'und' : mb_strtolower(ShoppingItemVariant::PACKAGINGS[$variant->packaging] ?? 'paq.')),
-                    'content' => $variant->isComparable() ? $variant->content : ($item->base_unit === 'unit' ? 1 : null), 'base' => $item->base_unit,
+                    'content' => PurchaseRecorder::inventoryContent($item, $variant), 'base' => $item->base_unit,
                 ];
             }
         }
@@ -400,16 +551,20 @@ class PurchaseInvoice extends Component
         $totals = PurchaseTaxCalculator::totals(array_values(array_filter($computed)));
 
         return view('livewire.meal.purchase-invoice', [
+            'marketBarcodeMatches' => $this->barcodeMatches(),
+            'barcodeProductOptions' => $this->quickProductBarcode ? $items->whereNotNull('base_unit')->pluck('name', 'id')->all() : [],
+            'barcodeExistingUnit' => $this->quickProductBarcode ? $items->firstWhere('id', $this->quickProduct['existing_item'] ?? null)?->baseUnitLabel() : null,
             'store' => $store,
             'stores' => Store::where('user_id', auth()->id())->orderBy('name')->pluck('name', 'id')->all(),
             'productOptions' => $productOptions,
+            'productPhotos' => $productPhotos,
             'units' => $units,
             'taxOptions' => $taxes->mapWithKeys(fn (Tax $tax) => [$tax->id => $tax->code.' · '.$tax->valueLabel()])->all(),
             'taxNames' => $taxes->pluck('code', 'id')->all() + Tax::whereIn('id', collect($this->lines)->pluck('tax_ids')->flatten()->unique())->pluck('code', 'id')->all(),
             'computed' => $computed,
             'totals' => $totals,
             'complete' => ! in_array(null, $computed, true),
-            'backUrl' => $this->purchaseId ? route('meals.purchases.show', $this->purchaseId) : route('meals.purchases'),
+            'backUrl' => $this->purchaseId ? route('meals.purchases.show', $this->detailParams($this->purchaseId)) : route('meals.purchases'),
         ]);
     }
 }

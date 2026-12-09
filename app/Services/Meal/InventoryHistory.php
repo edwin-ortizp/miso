@@ -274,6 +274,7 @@ class InventoryHistory
             return ['position' => $line['position'] ?? $index + 1, 'line_id' => $line['line_id'],
                 'shopping_item_id' => $line['shopping_item_id'] ?? null, 'preparation_id' => $line['preparation_id'] ?? null,
                 'name' => $line['name'], 'variant_label' => $line['variant_label'] ?? null, 'unit' => $line['unit'],
+                ...isset($line['package_count']) ? ['package_count' => $line['package_count']] : [],
                 'delta' => $this->quantity($line['delta']), 'balance_before' => isset($line['balance_before']) ? $this->quantity($line['balance_before']) : null,
                 'balance_after' => isset($line['balance_after']) ? $this->quantity($line['balance_after']) : null,
                 'movement_ids' => array_values(array_filter($line['movement_ids'] ?? [], fn ($id) => isset($owned[$id]))),

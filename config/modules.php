@@ -103,7 +103,7 @@ return [
         'archetype' => 'list',
         'title' => 'Vehículos', 'subtitle' => 'Mantenimiento, consumo y próximos cuidados.', 'icon' => 'bi-car-front',
         'patterns' => ['vehicles*'], 'preserve' => [],
-        // CHG-064: panel lateral con el guardián en la página principal.
+        // Panel contextual: guardián en Planificación y total en Compras.
         'rail' => true,
         'rail_routes' => ['vehicles'],
     ],
@@ -173,9 +173,9 @@ return [
         'archetype' => 'list',
         'title' => 'Comidas', 'subtitle' => 'Planifica la semana sin perder de vista el día.', 'icon' => 'bi-egg-fried',
         'patterns' => ['meals*'], 'preserve' => ['date'],
-        // CHG-064: panel lateral con el guardián en la página principal.
+        // Panel contextual: guardián en Planificación y total en Compras.
         'rail' => true,
-        'rail_routes' => ['meals.weekly'],
+        'rail_routes' => ['meals.weekly', 'meals.shopping'],
         // CHG-139: Planificación e Ingredientes son la base (recetas, plan, preparaciones e inventario dependen de ellos).
         'features' => [
             'recipes' => ['label' => 'Recetas', 'description' => 'Tus recetas con ingredientes y porciones.', 'icon' => 'bi-book'],

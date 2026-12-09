@@ -16,8 +16,8 @@ test.beforeAll(async () => {
     const database = path.join(directory, 'panel-browser.sqlite');
     closeSync(openSync(database, 'a'));
     const env = {
-        ...process.env, APP_ENV: 'testing', DB_CONNECTION: 'sqlite', DB_DATABASE: database, DB_URL: '',
-        VIEW_COMPILED_PATH: compiledViews, CACHE_STORE: 'array', SESSION_DRIVER: 'file', DEBUGBAR_ENABLED: 'false', TELESCOPE_ENABLED: 'false',
+        ...process.env, APP_ENV: 'testing', APP_URL: 'http://127.0.0.1:' + PORT, DB_CONNECTION: 'sqlite', DB_DATABASE: database, DB_URL: '',
+        VIEW_COMPILED_PATH: compiledViews, CACHE_STORE: 'array', SESSION_DRIVER: 'file', SESSION_COOKIE: 'miso_panel_browser_session', SESSION_SECURE_COOKIE: 'false', DEBUGBAR_ENABLED: 'false', TELESCOPE_ENABLED: 'false',
         NIGHTWATCH_ENABLED: 'false', APP_CONFIG_CACHE: path.join(directory, 'unused-panel-config.php'),
     };
     execFileSync('php', ['tests/Browser/support/panel-fixture.php'], { env, stdio: 'pipe' });
@@ -78,7 +78,7 @@ async function login(page) {
  await page.goto('/login');
  await page.locator('input[type=email]').fill('panel-browser@example.test');
  await page.locator('input[type=password]').fill('browser-test-password');
- await page.locator('button[type=submit]').click();
+ await page.locator('[data-login-submit]').click();
  await page.waitForURL(url => !url.pathname.includes('/login'));
  await page.goto('/panel');
  await expect(page.locator('.wall-clock strong')).toHaveText(/\d{2}:\d{2}/);
@@ -160,8 +160,10 @@ test('all isolated editors work and drafts survive parent refresh',async({page})
  await fab('Agregar hábito');dialog=page.getByRole('dialog',{name:'Nuevo hábito',exact:true});await expect(dialog).toBeVisible();
  await dialog.getByRole('textbox',{name:'Nombre',exact:true}).fill('Hábito creado en panel');await dialog.getByRole('button',{name:'Crear hábito',exact:true}).click();await expect(dialog).toBeHidden();
  await page.getByRole('button',{name:'1 compras pendientes',exact:true}).click();dialog=page.getByRole('dialog',{name:'Lista de compras',exact:true});
- await dialog.getByRole('button',{name:'Marcar comprado',exact:true}).click();dialog=page.getByRole('dialog',{name:'Comprado: Pan del panel',exact:true});await expect(dialog).toBeVisible();
- await dialog.getByRole('button',{name:'Marcar comprado',exact:true}).click();await expect(dialog).toBeHidden();
+ await expect(dialog.getByText('Pan del panel')).toBeVisible();
+ await expect(dialog.getByRole('button',{name:'Marcar comprado',exact:true})).toHaveCount(0);
+ await expect(dialog.getByRole('link',{name:'Registrar compra',exact:true})).toHaveAttribute('href', new RegExp('/meals/purchases/new$'));
+ await dialog.getByRole('button',{name:'Cerrar',exact:true}).filter({hasText:'Cerrar'}).click();await expect(dialog).toBeHidden();
  await page.getByRole('button',{name:'Aprender del panel'}).click();dialog=page.getByRole('dialog',{name:'Registrar avance',exact:true});
  await dialog.getByRole('textbox',{name:'¿Qué avanzaste?'}).fill('Avance narrativo desde panel');await dialog.getByRole('button',{name:'Guardar',exact:true}).click();await expect(dialog).toBeHidden();
  await page.getByRole('button',{name:'Hábitos a evitar',exact:true}).click();dialog=page.getByRole('dialog',{name:'Hábitos a evitar',exact:true});
@@ -465,5 +467,33 @@ test('mi día opens with the glance on mobile and keeps desktop as before', asyn
  await page.goto('/');
  await expect(page.getByRole('region', {name:'Tu día de un vistazo', exact:true})).toBeHidden();
  await expect(page.locator('.home-summary')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
+test('shopping list only removes a pending item at desktop and mobile widths', async ({ page }) => {
+ const errors = [];
+ page.on('pageerror', error => errors.push(error.message));
+ await login(page);
+ for (const width of [1440, 390]) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('/meals/shopping');
+  const remove = page.getByRole('button', { name: 'Quitar Pan del panel de la lista', exact: true });
+  await expect(remove).toBeVisible();
+  await expect(page.getByRole('button', { name: /Marcar .*como comprado/ })).toHaveCount(0);
+  expect(await page.locator('.shopping-row__main').evaluate(row => row.scrollWidth <= row.clientWidth)).toBe(true);
+  await page.screenshot({ path: 'storage/framework/testing/playwright/panel/shopping-no-individual-' + width + 'px.png', fullPage: true });
+ }
+ const remove = page.getByRole('button', { name: 'Quitar Pan del panel de la lista', exact: true });
+ page.once('dialog', async dialog => {
+  expect(dialog.message()).toContain('No cambia el inventario');
+  await dialog.dismiss();
+ });
+ await remove.click();
+ await expect(remove).toBeVisible();
+ page.once('dialog', async dialog => { await dialog.accept(); });
+ await remove.click();
+ await expect(remove).toHaveCount(0);
+ await page.reload();
+ await expect(remove).toHaveCount(0);
  expect(errors).toEqual([]);
 });

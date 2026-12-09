@@ -86,11 +86,11 @@
                                 {{ $measurement->displayValue() }} {{ $measurement->unit }}
                                 @if ($measurement->pulse) <span class="md-body-small">· {{ $measurement->pulse }} lpm</span> @endif
                             </td>
-                            <td>
+                            <td class="md-table__nowrap">
                                 @if ($measurement->isOutOfRange())
-                                    <x-ui.badge tone="warning"><i class="bi bi-info-circle" aria-hidden="true"></i> Fuera de rango</x-ui.badge>
+                                    <x-ui.badge tone="warning" class="md-status-badge"><i class="bi bi-info-circle" aria-hidden="true"></i> Fuera de rango</x-ui.badge>
                                 @else
-                                    <x-ui.badge tone="neutral">En rango</x-ui.badge>
+                                    <x-ui.badge tone="neutral" class="md-status-badge">En rango</x-ui.badge>
                                 @endif
                             </td>
                             <td class="md-table__actions">

@@ -3,7 +3,7 @@ const stack = [];
 const forms = new Map();
 let confirming = false;
 const fieldName = e => e.name || e.id || [...(e.attributes ?? [])].find(a => a.name.startsWith('wire:model'))?.value;
-export const formSnapshot = (fields) => JSON.stringify([...fields].filter(fieldName).filter(e => !['submit','button'].includes(e.type)).map(e => [fieldName(e), e.type === 'file' ? [...e.files].map(f => [f.name,f.size,f.lastModified]) : e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.multiple ? [...e.selectedOptions].map(o => o.value) : e.value]));
+export const formSnapshot = (fields) => JSON.stringify([...fields].filter(fieldName).filter(e => !['submit','button'].includes(e.type)).map(e => [fieldName(e), e.type === 'file' ? [...e.files].map(f => [f.name,f.size,f.lastModified]) : e.type === 'checkbox' || e.type === 'radio' ? e.checked : e.multiple ? [...e.selectedOptions].map(o => o.value) : e.dataset?.misoDirtyFormat === 'digits' ? e.value.replace(/\D/g, '') : e.value]));
 const visible = el => el.isConnected && el.getClientRects().length > 0;
 export const isTopSurface = el => [...stack].reverse().find(s => visible(s.el))?.el === el;
 export const surfaceFor = target => [...stack].reverse().find(s => visible(s.el) && s.el.contains(target))?.el;

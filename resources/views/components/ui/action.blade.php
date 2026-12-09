@@ -2,6 +2,8 @@
     'variant' => 'filled',
     'tone' => 'neutral',
     'size' => 'md',
+    'shape' => 'default',
+    'accent' => 'default',
     'icon' => null,
     'trailingIcon' => null,
     'href' => null,
@@ -19,10 +21,16 @@
     abort_unless(in_array($tone, $tones, true), 500, "Tono de acción no soportado: {$tone}");
     abort_unless(in_array($size, $sizes, true), 500, "Tamaño de acción no soportado: {$size}");
 
+    abort_unless(in_array($shape, ['default', 'rectangle'], true), 500, "Forma de acción no soportada: {$shape}");
+
+    abort_unless(in_array($accent, ['default', 'module'], true), 500, "Acento de acción no soportado: {$accent}");
+
     $classes = [
         "md-btn-{$variant}",
         'md-btn--'.$tone => $tone !== 'neutral',
         'md-btn--'.$size => $size !== 'md',
+        'md-btn--rectangle' => $shape === 'rectangle',
+        'md-btn--module-accent' => $accent === 'module',
     ];
 
     $unavailable = $disabled || $loading;

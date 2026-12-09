@@ -22,8 +22,11 @@
                 </x-ui.menu>
             </article>
         @empty
-            <p class="plans-muted">Aún no hay visitas registradas.</p>
-            <x-ui.action variant="outlined" icon="bi-check2-circle" wire:click="openVisitForm('{{ $plan->id }}')">Registrar visita</x-ui.action>
+            <x-ui.state variant="empty" class="py-3" icon="bi-clock-history" title="Aún no hay visitas registradas.">
+                <x-slot:actions>
+                    <x-ui.action variant="outlined" icon="bi-check2-circle" wire:click="openVisitForm('{{ $plan->id }}')">Registrar visita</x-ui.action>
+                </x-slot:actions>
+            </x-ui.state>
         @endforelse
     </div>
 </section>

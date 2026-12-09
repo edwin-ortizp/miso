@@ -32,6 +32,7 @@ class ShoppingItemVariant extends Model
         'units_per_pack',
         'is_preferred',
         'barcode',
+        'photo_path',
         'kcal',
         'protein',
         'carbs',

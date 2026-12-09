@@ -1,70 +1,53 @@
 @php
-    $offers = $item->offers($placeFilter ?: null)->sortBy(fn ($offer) => $offer['per_base'] ?? PHP_FLOAT_MAX);
+    $offers = $item->offers($placeFilter ?: null);
     $subtotal = $item->estimatedSubtotal($placeFilter ?: null);
+    $storeCount = $offers->pluck('price.store_id')->filter()->unique()->count();
 @endphp
-<div x-data="{ detailsOpen: false }"
-     wire:key="shopping-item-{{ $rowKey ?? $item->id }}"
-     class="shopping-row">
-    <div class="shopping-row__main">
-        <button wire:click="openPurchase('{{ $item->id }}')"
-                class="shopping-row__check"
-                title="Marcar como comprado"
-                aria-label="Marcar {{ $item->name }} como comprado">
-            <i class="bi bi-check-lg"></i>
-        </button>
-
-        <div class="shopping-row__content">
-            <span class="shopping-row__name">{{ $item->name }}</span>
-            @if ($item->base_unit)
-                <span class="shopping-row__unit">{{ $item->baseUnitLabel() }}</span>
-            @endif
-        </div>
-
-        <div class="shopping-row__trailing">
-            @if ($item->to_buy > 0)
-                <span class="shopping-row__quantity">×{{ rtrim(rtrim(number_format($item->to_buy, 3, ',', ''), '0'), ',') }}</span>
-            @endif
-
-            @if ($subtotal !== null)
-                <span class="shopping-row__price" title="Subtotal estimado">${{ number_format($subtotal, 0, ',', '.') }}</span>
+<tr wire:key="shopping-item-{{ $rowKey ?? $item->id }}">
+    <td class="md-table__title">
+        <span class="shopping-table__name">{{ $item->name }}</span>
+        @if ($item->base_unit)
+            <span class="md-table__meta">{{ $item->baseUnitLabel() }}</span>
+        @endif
+        @if ($neededItemIds->contains($item->id))
+            <i class="bi bi-calendar-week" role="img" title="Necesario por una receta" aria-label="Necesario por una receta"></i>
+        @endif
+    </td>
+    <td class="text-end md-table__nowrap">
+        <span class="shopping-table__mobile-label" aria-hidden="true">Cantidad:</span>
+        {{ $item->to_buy > 0 ? rtrim(rtrim(number_format($item->to_buy, 3, ',', ''), '0'), ',') : '—' }}
+    </td>
+    <td class="text-end md-table__nowrap">
+        <span class="shopping-table__subtotal">
+            <span>
+                <span class="shopping-table__mobile-label" aria-hidden="true">Estimado:</span>
+                {{ $subtotal !== null ? '$'.number_format($subtotal, 0, ',', '.') : 'Sin precio' }}
+            </span>
+            @if ($storeCount > 0)
+                @php($storeLabel = $storeCount.' '.($storeCount === 1 ? 'tienda' : 'tiendas'))
+                <x-ui.action variant="text" size="sm" class="shopping-table__store-count"
+                    aria-haspopup="dialog" :aria-label="'Ver precios de '.$item->name.' en '.$storeLabel"
+                    :title="'Ver precios en '.$storeLabel" wire:click="openStorePrices('{{ $item->id }}')">
+                    <x-ui.badge class="shopping-table__store-badge" tone="primary" aria-hidden="true">{{ $storeCount }}</x-ui.badge>
+                </x-ui.action>
             @else
-                <span class="shopping-row__price is-missing" title="Sin precio registrado">sin precio</span>
+                <span class="shopping-table__store-count-space" aria-hidden="true"></span>
             @endif
-
-            @if ($neededItemIds->contains($item->id))
-                <span class="shopping-row__recipe" title="Necesario por una receta" aria-label="Necesario por una receta">
-                    <i class="bi bi-calendar-week"></i>
-                </span>
+        </span>
+    </td>
+    <td class="md-table__actions">
+        <x-ui.menu size="sm" :label="'Acciones de '.$item->name">
+            @if ($storeCount === 0 && $offers->isNotEmpty())
+                <x-ui.menu-item icon="bi-tags" aria-haspopup="dialog" :aria-label="'Ver precios de '.$item->name"
+                    wire:click="openStorePrices('{{ $item->id }}')">
+                    Ver precios
+                </x-ui.menu-item>
             @endif
-
-            @if ($offers->isNotEmpty())
-                <button type="button"
-                        @click="detailsOpen = !detailsOpen"
-                        class="shopping-row__details-toggle"
-                        :class="{ 'is-open': detailsOpen }"
-                        :aria-expanded="detailsOpen"
-                        title="Ver tiendas y precios">
-                    <i class="bi bi-shop"></i>
-                    <span>{{ $offers->count() }}</span>
-                    <i class="bi bi-chevron-down"></i>
-                </button>
-            @endif
-        </div>
-    </div>
-
-    @if ($offers->isNotEmpty())
-        <div x-show="detailsOpen" x-transition.opacity.duration.150ms x-cloak class="shopping-row__details">
-            @foreach ($offers as $offer)
-                <span class="shopping-variant">
-                    <strong>{{ $offer['price']->store?->name }}</strong>
-                    <span>{{ $offer['variant']->label($item->base_unit) }}</span>
-                    <span>${{ number_format($offer['price']->amount, 0, ',', '.') }}</span>
-                    @if ($offer['per_base'] !== null)
-                        <span>${{ number_format($offer['per_base'], 0, ',', '.') }}/{{ \App\Services\Meal\UnitConverter::comparisonLabel($item->base_unit) }}</span>
-                    @endif
-                </span>
-            @endforeach
-            <a href="{{ route('meals.compare', $item) }}" wire:navigate.hover class="md-link md-label-medium">Comparar</a>
-        </div>
-    @endif
-</div>
+            <x-ui.menu-item icon="bi-x-lg" :aria-label="'Quitar '.$item->name.' de la lista'"
+                wire:click="removeFromList('{{ $item->id }}')"
+                wire:confirm="¿Quitar {{ $item->name }} de la lista? No cambia el inventario.">
+                Quitar de la lista
+            </x-ui.menu-item>
+        </x-ui.menu>
+    </td>
+</tr>

@@ -20,7 +20,6 @@
                 <p class="plan-notes">{{ $plan->notes }}</p>
             @else
                 <p class="plans-muted">Aún no hay imágenes ni notas.</p>
-                <x-ui.action variant="outlined" icon="bi-pencil" wire:click="openPlanForm('{{ $plan->id }}')">Editar plan</x-ui.action>
             @endif
         </div>
     </section>

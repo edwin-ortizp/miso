@@ -2,11 +2,11 @@
     $createAction = ['label' => 'Registrar compra', 'icon' => 'bi-receipt', 'href' => route('meals.purchases.create')];
 @endphp
 
-<x-module-shell module="meals">
+<x-module-shell module="meals" active-route="meals.purchases">
     <x-slot:actions>
         <x-module-actions :primary="$createAction" />
     </x-slot:actions>
-    <x-ui.management-card id="purchase-history" :create-actions="[$createAction]" title="Compras realizadas" icon="bi-receipt" :count="'('.$purchases->total().' / '.$totalPurchases.')'" search="search" search-placeholder="Buscar compras" :paginator="$purchases" noun="compras" :active-filters="(int) filled($from) + (int) filled($to) + (int) filled($storeId) + (int) filled($itemId)">
+    <x-ui.management-card id="purchase-history" :create-actions="[$createAction]" title="Compras" icon="bi-receipt" :count="'('.$purchases->total().' / '.$totalPurchases.')'" search="search" search-placeholder="Buscar compras" :paginator="$purchases" noun="compras" :active-filters="(int) filled($from) + (int) filled($to) + (int) filled($storeId) + (int) filled($itemId)">
         <x-slot:filters>
             <div class="d-flex flex-column gap-3">
                 <div class="md-field-pair">
@@ -30,18 +30,74 @@
                 <x-ui.applied-filters :filters="$appliedChips" />
             </x-slot:strip>
         @endif
-        <div class="purchase-history-list">
-            @forelse ($purchases as $purchase)
-                <a class="purchase-history-row" href="{{ route('meals.purchases.show', ['purchase' => $purchase->id, 'history' => $historyState]) }}" wire:navigate.hover wire:key="purchase-{{ $purchase->id }}">
-                    <span class="purchase-history-row__icon" aria-hidden="true"><i class="bi bi-receipt"></i></span>
-                    <span class="purchase-history-row__body"><strong>{{ $purchase->store?->name ?? 'Sin tienda' }}</strong><span>{{ $purchase->purchased_at->translatedFormat('j M Y') }} · {{ $purchase->lines_count }} {{ $purchase->lines_count === 1 ? 'ítem' : 'ítems' }}@if (! $purchase->isConfirmed()) · {{ \App\Models\Purchase::STATUS_LABELS[$purchase->status] }}@endif</span></span>
-                    @php($rowTotal = $purchase->total_paid ?? $purchase->total)
-                    <strong class="purchase-history-row__total">{{ $rowTotal === null ? 'Sin registrar' : '$ '.number_format((float) $rowTotal, 2, ',', '.') }}</strong>
-                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                </a>
-            @empty
-                <p class="md-body-medium p-3">No hay compras registradas para estos filtros.</p>
-            @endforelse
-        </div>
+        @if ($purchases->isEmpty())
+            <x-ui.state variant="empty" title="No hay compras registradas para estos filtros." />
+        @else
+            <div x-data="{
+                clipboardOpen: false, clipboardMessage: '', clipboardTimer: null,
+                async copy(value) {
+                    clearTimeout(this.clipboardTimer);
+                    this.clipboardOpen = false;
+                    try {
+                        await navigator.clipboard.writeText(value);
+                        this.clipboardMessage = 'Copiado al portapapeles';
+                    } catch {
+                        this.clipboardMessage = 'No se pudo copiar';
+                    }
+                    this.clipboardOpen = true;
+                    this.clipboardTimer = setTimeout(() => this.clipboardOpen = false, 2400);
+                }
+            }">
+                <table class="md-table md-table--stack">
+                    <caption class="visually-hidden">Compras registradas</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Tienda / referencia</th>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col" class="text-end">Total</th>
+                            <th scope="col" class="md-table__actions">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($purchases as $purchase)
+                            @php
+                                $storeName = $purchase->store?->name ?? 'Sin tienda';
+                                $rowTotal = $purchase->total_paid ?? $purchase->total;
+                                $rowDate = $purchase->purchased_at->translatedFormat('j M Y');
+                                $params = ['purchase' => $purchase->id, 'history' => $historyState];
+                                $detailUrl = route('meals.purchases.show', $params);
+                                $reference = $purchase->ticket_reference;
+                                $statusLabel = \App\Models\Purchase::STATUS_LABELS[$purchase->status] ?? $purchase->status;
+                                $statusTone = ['draft' => 'warning', 'confirmed' => 'success', 'voided' => 'neutral'][$purchase->status] ?? 'neutral';
+                            @endphp
+                            <tr wire:key="purchase-{{ $purchase->id }}">
+                                <td class="md-table__title">
+                                    <a href="{{ $detailUrl }}" wire:navigate.hover>{{ $storeName }}</a>
+                                    <span class="md-table__meta">
+                                        @if (filled($reference)){{ $reference }} · @endif{{ $purchase->lines_count }} {{ $purchase->lines_count === 1 ? 'ítem' : 'ítems' }}
+                                    </span>
+                                </td>
+                                <td class="md-table__date"><time datetime="{{ $purchase->purchased_at->toDateString() }}">{{ $rowDate }}</time></td>
+                                <td class="md-table__nowrap"><x-ui.badge context="status" :tone="$statusTone">{{ $statusLabel }}</x-ui.badge></td>
+                                <td class="md-table__nowrap text-end fw-semibold">{{ $rowTotal === null ? 'Sin registrar' : '$ '.number_format((float) $rowTotal, 2, ',', '.') }}</td>
+                                <td class="md-table__actions">
+                                    <x-ui.row-actions :label="'Más acciones de compra en '.$storeName.', '.$rowDate.(filled($reference) ? ', '.$reference : '')" floating>
+                                        <x-slot:primary :href="$detailUrl" wire:navigate.hover>Abrir</x-slot:primary>
+                                        @if ($purchase->isDraft())
+                                            <x-ui.menu-item icon="bi-pencil" :href="route('meals.purchases.edit', $params)" wire:navigate.hover>Editar borrador</x-ui.menu-item>
+                                        @endif
+                                        <x-ui.menu-item icon="bi-copy" :data-copy="filled($reference) ? $reference : $purchase->id" x-on:click="copy($el.dataset.copy)">
+                                            {{ filled($reference) ? 'Copiar referencia' : 'Copiar ID' }}
+                                        </x-ui.menu-item>
+                                    </x-ui.row-actions>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                <x-ui.snackbar state="clipboardOpen"><span x-text="clipboardMessage"></span></x-ui.snackbar>
+            </div>
+        @endif
     </x-ui.management-card>
 </x-module-shell>

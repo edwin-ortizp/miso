@@ -31,9 +31,19 @@ CHG-001 conserva la evidencia del motor; CHG-002 la consulta desde la web y MCP,
 
 En **Comidas → Movimientos de inventario** (`/meals/inventory`) se listan los documentos del usuario. Cada fila corresponde a una operación o revisión y muestra referencia, fecha/hora de registro, fecha efectiva, tipo, canal, motivo y contadores separados de productos y líneas. Las operaciones internas sin evidencia de inventario y la planificación sin movimiento quedan fuera.
 
+El FAB de **Movimientos de inventario** abre pantallas de documento independientes, siguiendo **Nueva compra**. **Registrar conteo** guarda el total físico de uno o varios ingredientes (dejar vacío no registra un cero). **Registrar ajuste** suma o resta cantidades y exige un motivo. Al confirmar, toda la operación se guarda en un solo documento web y se abre su consulta. Un ingrediente no se repite en el mismo documento. El buscador admite el nombre y la ubicación habitual; la ubicación es parte del catálogo, no un saldo independiente. Confirmar una factura de compra registra la entrada en el flujo de Compras; guardar su borrador no mueve existencias.
+
+**Conteo por grupo (CHG-217).** Debajo de las líneas, «Agregar por grupo» abre el selector de categoría, ubicación habitual o ambas; no hay controles de grupo encima de la grilla. Al combinar los criterios, deben cumplirse los dos. Las categorías y ubicaciones padres incluyen sus subgrupos activos; agregar otro grupo no duplica ingredientes ni pisa cantidades ya ingresadas. Una fila en blanco no se registra; cero explícito sí fija el saldo a cero. El conteo admite hasta 150 filas; si el grupo no cabe, pide acotar la selección y no agrega un subconjunto en silencio.
+
+**Lista de compras (CHG-216).** Quitar de la lista no registra una compra ni cambia stock o precios. Para registrar una compra en web se abre el documento. Las nuevas integraciones MCP deben crear un borrador con la herramienta de compras. La compatibilidad antigua de compra rápida solo confirma cuando existe cantidad positiva y conversión válida.
+
+
+
 **Abrir** lleva a `/meals/inventory/{operation}`: ID UUID completo copiable, cabecera, origen disponible, documento corregido/correcciones y líneas originales. Una compra de 32 productos muestra un documento con sus 32 líneas completas, incluso si el registro se filtró por un solo ingrediente. Las variantes cuentan como líneas distintas del mismo producto; no se suman unidades incompatibles. Editar una compra no reescribe el documento original. Las correcciones y compensaciones permanecen enlazadas.
 
-**Ver Kardex**, desde cada línea o el menú de Ingredientes, abre `/meals/ingredients/{item}/inventory`. Muestra stock actual separado del historial, inicio de cobertura, tramos por unidad y saldos antes/después persistidos. Filtrar o paginar nunca recalcula esos saldos. Los movimientos anteriores a la apertura conservan saldo `null` y se identifican como legado. Una identidad fusionada conserva su historia y enlaza al ingrediente actual; el destino permite consultar sus predecesores por separado, sin mezclar saldos.
+En **Ingredientes**, el nombre abre una ficha con Precios y tiendas, Movimientos y Recetas y comidas. **Editar** abre el mismo formulario del catálogo, incluidas las variantes. Volver a Ingredientes conserva los filtros y la página. El menú del catálogo también permite entrar directamente a la sección de Movimientos.
+
+**Ver Kardex**, desde una línea de documento, abre `/meals/ingredients/{item}/inventory`. Muestra stock actual separado del historial, inicio de cobertura, tramos por unidad y saldos antes/después persistidos. Filtrar o paginar nunca recalcula esos saldos. Los movimientos anteriores a la apertura conservan saldo `null` y se identifican como legado. Una identidad fusionada conserva su historia y enlaza al ingrediente actual; el destino permite consultar sus predecesores por separado, sin mezclar saldos.
 
 El registro admite búsqueda por ID, referencia, motivo o nombre histórico, fechas efectivas inclusivas (con fecha de registro como respaldo), tipo, canal e ingrediente. El Kardex admite fechas, tipo y canal. Registro/Kardex muestran 50 filas por defecto; detalle muestra 100 líneas y paginación explícita si hay más. Volver conserva los filtros y la página de origen mediante rutas locales permitidas. Un origen eliminado conserva su referencia histórica sin ofrecer un enlace inexistente.
 
@@ -119,3 +129,16 @@ Orden de momentos: Desayuno, Onces (mañana), Almuerzo, Merienda (tarde), Cena. 
 El registro general muestra un documento por fila, con fechas, tipo, origen, canal y contadores. El detalle utiliza una hoja documental con cabecera, ID copiable, líneas y observaciones/correcciones; la referencia estructural es el ajuste de inventario emitido de Siigo X, adaptado a MiSo.
 
 Las líneas y el kárdex separan entrada y salida y muestran unidad, saldo anterior y saldo posterior persistidos. «—» indica que no hay entrada o salida; una diferencia cero conserva ambos saldos. «Saldo no disponible» identifica saldos históricos desconocidos. Los tramos de unidad y el historial anterior a la apertura siguen separados; no se suman cantidades entre unidades. En móvil las filas se apilan con etiquetas, manteniendo todos los campos. Los filtros y el retorno conservan su comportamiento.
+
+
+### Conteo físico por envases
+
+En el documento de conteo, la cantidad directa sigue disponible. Con una presentación de contenido conocido, **Contar por envase** permite registrar envases individuales completos y el porcentaje restante de uno abierto. Si hay varios tamaños, se agregan al mismo ingrediente. Un paquete de seis latas con 1.980 ml de contenido total equivale a 330 ml por lata: dos latas completas y una al 50 % registran aproximadamente 825 ml. El documento conserva la captura, la equivalencia y el carácter estimado; una línea vacía no cambia el saldo y un cero explícito sí lo ajusta.
+
+En MCP, `update-shopping-item-tool` acepta `item_id` y `count_packages` (lista de `variant_id`, `whole` y/o `percent`) como operación independiente y opcionalmente `operation_key` para reintentos. No se envía `stock` junto con esa lista; no se elige una presentación por defecto. Para un precio de tienda, puede enviarse `variant_id` sin repetir la descripción.
+
+### Imágenes del mercado (CHG-219)
+
+Las categorías tienen ilustraciones estáticas de respaldo. Una imagen asignada usa una referencia de almacenamiento de MiSo: categoría `image_path`, producto genérico `photo_path` y tienda `logo_path`. El navegador recibe una URL, no los bytes incrustados en la base. Usar imágenes autorizadas y comprobar la coincidencia de cada archivo con su categoría, producto o tienda; no asociar una marca ni presentación a una foto genérica.
+
+`php artisan market:image product <id-cuenta> <id-producto> <archivo-local>` valida y previsualiza dimensiones/tamaño. También acepta `category` y `store`. Solo `--apply` publica la imagen como WebP y la vincula al registro exacto. Si ya existe otra imagen, no la cambia sin `--replace`. En cualquier entorno, verificar el destino y que funcione la URL de almacenamiento antes de cargar un lote. No acepta enlaces remotos.

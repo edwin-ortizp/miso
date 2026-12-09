@@ -7,8 +7,8 @@
         </x-slot:filters>
         @php
             $appliedChips = array_values(array_filter([
-                $from !== '' ? ['key' => 'from', 'value' => null, 'label' => 'Desde: '.\Carbon\Carbon::parse($from)->translatedFormat('j M Y'), 'icon' => 'bi-calendar-event'] : null,
-                $to !== '' ? ['key' => 'to', 'value' => null, 'label' => 'Hasta: '.\Carbon\Carbon::parse($to)->translatedFormat('j M Y'), 'icon' => 'bi-calendar-event'] : null,
+                $from !== '' ? ['key' => 'from', 'value' => null, 'label' => 'Desde: '.($errors->has('from') ? 'fecha no válida' : \Carbon\Carbon::parse($from)->translatedFormat('j M Y')), 'icon' => 'bi-calendar-event'] : null,
+                $to !== '' ? ['key' => 'to', 'value' => null, 'label' => 'Hasta: '.($errors->has('to') ? 'fecha no válida' : \Carbon\Carbon::parse($to)->translatedFormat('j M Y')), 'icon' => 'bi-calendar-event'] : null,
                 ...array_map(fn ($person) => ['key' => 'people', 'value' => $person, 'label' => 'Acompañante: '.($peopleOptions[$person] ?? '—'), 'icon' => 'bi-person'], $people),
             ]));
         @endphp

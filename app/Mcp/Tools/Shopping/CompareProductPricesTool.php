@@ -36,10 +36,10 @@ class CompareProductPricesTool extends Tool
         }
 
         $offers = $item->offers()
-            ->filter(fn ($offer) => $offer['per_base'] !== null)
             ->when(filled($data['store'] ?? null), fn ($offers) => $offers->filter(fn ($offer) => str_contains(mb_strtolower((string) $offer['price']->store?->name), mb_strtolower($data['store']))))
-            ->sortBy('per_base')
             ->values();
+        [$ranked, $unranked] = $offers->partition(fn ($offer) => $offer['per_base'] !== null && $offer['price']->comparisonCurrency() !== null);
+        $offers = $ranked->sortBy('per_base')->values();
 
         return Response::structured([
             'product' => $item->name,
@@ -51,6 +51,8 @@ class CompareProductPricesTool extends Tool
                 'variant' => $offer['variant']->label($item->base_unit),
                 'store' => $offer['price']->store?->name,
                 'price' => (float) $offer['price']->amount,
+                'currency' => $offer['price']->comparisonCurrency(),
+                'paid' => $offer['price']->paid,
                 'price_per_base' => round($offer['per_base'], 2),
                 'price_per_piece' => $offer['variant']->pricePerPiece($offer['price']),
                 'date' => $offer['price']->observed_on->toDateString(),
@@ -58,6 +60,17 @@ class CompareProductPricesTool extends Tool
                 'verified' => $offer['price']->isVerified(),
                 'stale' => $offer['price']->isStale(),
             ])->all(),
+            'unranked_offers' => $unranked->map(fn ($offer) => [
+                'variant_id' => $offer['variant']->id,
+                'variant' => $offer['variant']->label($item->base_unit),
+                'store' => $offer['price']->store?->name,
+                'price' => (float) $offer['price']->amount,
+                'currency' => $offer['price']->comparisonCurrency(),
+                'date' => $offer['price']->observed_on->toDateString(),
+                'source' => $offer['price']->source,
+                'paid' => $offer['price']->paid,
+                'reason' => $offer['price']->comparisonCurrency() ? 'missing_content' : 'unknown_currency',
+            ])->values()->all(),
             'pending_variants' => $item->variants->reject->isComparable()->map(fn ($variant) => [
                 'variant_id' => $variant->id,
                 'label' => $variant->label($item->base_unit),

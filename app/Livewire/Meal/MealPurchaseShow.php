@@ -4,6 +4,8 @@ namespace App\Livewire\Meal;
 
 use App\Models\Purchase;
 use App\Models\ShoppingItem;
+use App\Models\ShoppingItemVariant;
+use App\Services\Meal\PurchaseThumbnail;
 use Illuminate\Support\Arr;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -58,6 +60,14 @@ class MealPurchaseShow extends Component
         $purchase = Purchase::where('user_id', auth()->id())->with('store', 'lines.taxes')->findOrFail($this->purchaseId);
         $history = array_filter(Arr::only($this->history, ['q', 'from', 'to', 'storeId', 'itemId', 'page', 'per_page']), fn ($value) => is_scalar($value));
 
+        $ingredients = ShoppingItem::where('user_id', auth()->id())
+            ->whereIn('id', $purchase->lines->pluck('shopping_item_id')->filter())->get()->keyBy('id');
+        $presentations = ShoppingItemVariant::where('user_id', auth()->id())
+            ->whereIn('id', $purchase->lines->pluck('shopping_item_variant_id')->filter())->get()->keyBy('id');
+        $linePhotos = $purchase->lines->mapWithKeys(fn ($line) => [$line->id => PurchaseThumbnail::url(
+            $ingredients->get($line->shopping_item_id), $presentations->get($line->shopping_item_variant_id),
+        )]);
+
         return view('livewire.meal.meal-purchase-show', [
             'purchase' => $purchase,
             'summary' => $purchase->summary(),
@@ -65,9 +75,10 @@ class MealPurchaseShow extends Component
             'subtotal' => $purchase->lines->sum(fn ($line) => (float) ($line->line_net ?? 0)),
             'taxTotal' => $purchase->lines->sum(fn ($line) => (float) $line->line_tax),
             'total' => $purchase->lines->sum(fn ($line) => (float) ($line->line_total ?? 0)),
-            'ingredientIds' => ShoppingItem::where('user_id', auth()->id())->whereIn('id', $purchase->lines->pluck('shopping_item_id'))->pluck('id')->all(),
+            'ingredientIds' => $ingredients->keys()->all(),
+            'linePhotos' => $linePhotos,
             'backUrl' => route('meals.purchases', $history),
-            'detailTabs' => [['label' => 'Historial de compras', 'route' => 'meals.purchases', 'params' => $history, 'icon' => 'bi-receipt', 'active' => ['meals.purchases.show']]],
+            'editUrl' => route('meals.purchases.edit', ['purchase' => $purchase->id, 'history' => $history]),
         ]);
     }
 }

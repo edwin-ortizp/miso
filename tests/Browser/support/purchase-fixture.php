@@ -106,4 +106,14 @@ foreach (['Pan de prueba', 'Leche de prueba'] as $name) {
     $item = ShoppingItem::create(['name' => $name, 'base_unit' => 'unit', 'stock' => 0, 'status' => 'available', 'next_purchase' => true]);
     $item->variants()->create(['content' => 5, 'packaging' => 'paquete']);
 }
+if (($argv[1] ?? '') === '--ingredient-show') {
+    $store = Store::create(['name' => 'D1 de prueba', 'country_code' => 'CO']);
+    $item = ShoppingItem::where('name', 'Pan de prueba')->sole();
+    $variant = $item->variants()->create([]);
+    $base = ['store_id' => $store->id, 'source' => 'ticket', 'paid' => true, 'verified_at' => now()];
+    $variant->prices()->create($base + ['observed_on' => today()->subDays(2), 'amount' => 12300]);
+    $variant->prices()->create($base + ['observed_on' => today()->subDay(), 'amount' => 13600]);
+    ShoppingItem::create(['name' => 'Pan con stock', 'base_unit' => 'unit', 'stock' => 5, 'status' => 'available']);
+    ShoppingItem::create(['name' => 'Pan que se agota', 'base_unit' => 'unit', 'stock' => 1, 'min_stock' => 2, 'status' => 'available']);
+}
 echo "Purchase browser fixture ready.\n";

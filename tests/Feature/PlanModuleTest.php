@@ -20,7 +20,6 @@ use App\Models\PlanVisit;
 use App\Models\Relationship;
 use App\Models\Task;
 use App\Models\User;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -507,12 +506,8 @@ class PlanModuleTest extends TestCase
         $this->assertSame('done', $plan->fresh()->status);
         $this->assertSame(0, Plan::query()->withVisitStats()->find($plan->id)->visits_count);
         foreach (['deleteVisit', 'showVisit'] as $method) {
-            try {
-                Livewire::test(PlanHistory::class)->call($method, $foreign->id);
-                $this->fail('Foreign visit accessible');
-            } catch (ModelNotFoundException) {
-                $this->assertTrue(true);
-            }
+            Livewire::test(PlanHistory::class)->call($method, $foreign->id)->assertNotFound();
+            $this->assertDatabaseHas('plan_visits', ['id' => $foreign->id, 'user_id' => $otherPlan->user_id]);
         }
     }
 
@@ -558,12 +553,8 @@ class PlanModuleTest extends TestCase
         $tag = PlanTag::forceCreate(['user_id' => $other->id, 'name' => 'Privado', 'icon' => 'bi-tag']);
         $this->actingAs($user);
         foreach ([['categories', 'openForm', $foreign->id], ['categories', 'delete', $foreign->id], ['tags', 'delete', $tag->id]] as [$section,$method,$id]) {
-            try {
-                Livewire::test(PlanSettings::class, ['section' => $section])->call($method, $id);
-                $this->fail('Foreign catalog accessible');
-            } catch (ModelNotFoundException) {
-                $this->assertTrue(true);
-            }
+            Livewire::test(PlanSettings::class, ['section' => $section])->call($method, $id)->assertNotFound();
+            $this->assertDatabaseHas($section === 'tags' ? 'plan_tags' : 'plan_categories', ['id' => $id, 'user_id' => $other->id]);
         }
         Livewire::test(PlanIndex::class)->call('openPlanForm')->set('planTitle', 'Prueba')->set('planCategoryId', $foreign->id)->call('savePlan')->assertHasErrors('planCategoryId');
     }

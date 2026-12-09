@@ -8,6 +8,7 @@
     abort_unless(isset($primary), 500, 'Las acciones de fila necesitan una acción principal (slot primary).');
 
     $primaryAttributes = $primary->attributes;
+    $primaryHref = $primaryAttributes->get('href');
 @endphp
 
 {{--
@@ -42,7 +43,11 @@
      @endif
      @click.outside="open = false"
      @keydown.escape.stop="if (open) { open = false; $refs.trigger.focus() }">
-    <button type="button" {{ $primaryAttributes->class(['md-btn-outlined', 'md-row-actions__main']) }}>{{ $primary }}</button>
+    @if ($primaryHref)
+        <a {{ $primaryAttributes->class(['md-btn-outlined', 'md-row-actions__main']) }}>{{ $primary }}</a>
+    @else
+        <button type="button" {{ $primaryAttributes->class(['md-btn-outlined', 'md-row-actions__main']) }}>{{ $primary }}</button>
+    @endif
     <button type="button"
             x-ref="trigger"
             class="md-btn-outlined md-row-actions__more"
@@ -60,9 +65,15 @@
          @else
              x-cloak x-show="open" x-transition.opacity.duration.120ms @click="open = false"
          @endif>
-        <button type="button" role="menuitem" {{ $primaryAttributes->except(['x-optimistic-toggle', 'class'])->class(['md-menu__item', 'md-row-actions__primary-item']) }}>
-            <span>{{ $primary }}</span>
-        </button>
+        @if ($primaryHref)
+            <a role="menuitem" {{ $primaryAttributes->except(['class'])->class(['md-menu__item', 'md-row-actions__primary-item']) }}>
+                <span>{{ $primary }}</span>
+            </a>
+        @else
+            <button type="button" role="menuitem" {{ $primaryAttributes->except(['x-optimistic-toggle', 'class'])->class(['md-menu__item', 'md-row-actions__primary-item']) }}>
+                <span>{{ $primary }}</span>
+            </button>
+        @endif
         {{ $slot }}
     </div>
 </div>

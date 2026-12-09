@@ -8,6 +8,7 @@ use App\Models\ShoppingItem;
 use App\Services\Meal\IngredientImportService;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 class BulkIngredientAssistant extends Component
@@ -32,6 +33,7 @@ class BulkIngredientAssistant extends Component
         $this->context = $context;
     }
 
+    #[On('open-bulk-ingredient-assistant')]
     public function open(): void
     {
         $this->resetValidation();

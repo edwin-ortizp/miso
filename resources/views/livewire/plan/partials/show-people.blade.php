@@ -17,8 +17,11 @@
                 <i class="bi bi-chevron-right plan-mini__trail" aria-hidden="true"></i>
             </a>
         @empty
-            <p class="plans-muted">Aún no está asociado a nadie.</p>
-            <x-ui.action variant="outlined" icon="bi-people" wire:click="openPlanForm('{{ $plan->id }}', 'people')">Asociar personas</x-ui.action>
+            <x-ui.state variant="empty" class="py-3" icon="bi-people" title="Aún no está asociado a nadie.">
+                <x-slot:actions>
+                    <x-ui.action variant="outlined" icon="bi-people" wire:click="openPlanForm('{{ $plan->id }}', 'people')">Asociar personas</x-ui.action>
+                </x-slot:actions>
+            </x-ui.state>
         @endforelse
     </div>
 </section>

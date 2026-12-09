@@ -16,8 +16,8 @@
 /* ===== Marco ===== */
 
 .lt-frame { min-height: 100vh; background: var(--md-sys-color-surface); }
-.lt-frame__body { margin-left: var(--lt-sidebar-width); transition: margin-left var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized); }
-@media (min-width: 768px) { .lt-frame.is-rail .lt-frame__body { margin-left: var(--lt-sidebar-rail); } }
+.lt-frame__body { --lt-frame-content-left: var(--lt-sidebar-width); margin-left: var(--lt-frame-content-left); transition: margin-left var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized); }
+@media (min-width: 768px) { .lt-frame.is-rail .lt-frame__body { --lt-frame-content-left: var(--lt-sidebar-rail); } }
 .lt-main { width: min(100%, var(--lt-content-max)); margin-inline: auto; padding: 20px 24px 48px; }
 
 /* ===== Barra lateral ===== */
@@ -401,7 +401,7 @@
 @media (min-width: 768px) and (max-width: 1023.98px) {
   /* Entre 768 y 1024 la barra lateral se queda siempre en modo raíl:
    * la navegación nunca desaparece, pero tampoco se come el contenido. */
-  .lt-frame__body { margin-left: var(--lt-sidebar-rail); }
+  .lt-frame__body { --lt-frame-content-left: var(--lt-sidebar-rail); }
   .lt-sidebar { width: var(--lt-sidebar-rail); }
   .lt-sidebar__brand { justify-content: center; padding: 0; }
   .lt-sidebar__name, .lt-nav-group__label, .lt-nav-sub { display: none; }
@@ -420,7 +420,7 @@
   .lt-scrim { display: block; }
   .lt-bottom { display: flex; }
 
-  .lt-frame__body { margin-left: 0; }
+  .lt-frame__body { --lt-frame-content-left: 0px; }
   .lt-sidebar {
     width: var(--lt-sidebar-width);
     padding-left: var(--lt-safe-left);

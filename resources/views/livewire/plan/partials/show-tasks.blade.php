@@ -19,9 +19,12 @@
                 </x-ui.menu>
             </article>
         @empty
-            <p class="plans-muted">Aún no hay tareas vinculadas.</p>
-            <x-ui.action variant="outlined" icon="bi-plus-lg" x-on:click="$dispatch('task-editor', { action: 'openForm' })">Crear tarea</x-ui.action>
-            <x-ui.action variant="outlined" icon="bi-link-45deg" wire:click="openTaskLinks">Vincular tareas</x-ui.action>
+            <x-ui.state variant="empty" class="py-3" icon="bi-list-check" title="Aún no hay tareas vinculadas.">
+                <x-slot:actions>
+                    <x-ui.action variant="outlined" icon="bi-plus-lg" x-on:click="$dispatch('task-editor', { action: 'openForm' })">Crear tarea</x-ui.action>
+                    <x-ui.action variant="outlined" icon="bi-link-45deg" wire:click="openTaskLinks">Vincular tareas</x-ui.action>
+                </x-slot:actions>
+            </x-ui.state>
         @endforelse
     </div>
 </section>

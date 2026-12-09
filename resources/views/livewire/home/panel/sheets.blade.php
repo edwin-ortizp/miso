@@ -46,8 +46,15 @@
     <x-slot:actions><x-ui.action class="wall-control" variant="text" @click="goalsOpen = false">Cerrar</x-ui.action></x-slot:actions>
 </x-ui.dialog>
 <x-ui.dialog standard expanded state="shoppingOpen" title="Lista de compras" size="lg" icon="bi-cart3">
-    @forelse ($shopping as $item)<div class="wall-sheet-row"><span>{{ $item->name }} · {{ $item->to_buy }}</span><x-ui.action class="wall-control" variant="text" @click="shoppingOpen = false; $dispatch('panel-shopping', {id: {{ \Illuminate\Support\Js::from($item->id) }}})">Marcar comprado</x-ui.action></div>@empty<p>Sin compras pendientes.</p>@endforelse
-    <x-slot:actions><x-ui.action class="wall-control" variant="text" @click="shoppingOpen = false">Cerrar</x-ui.action></x-slot:actions>
+    @forelse ($shopping as $item)
+        <div class="wall-sheet-row"><span>{{ $item->name }} × {{ $item->to_buy }}</span></div>
+    @empty
+        <p>Sin compras pendientes.</p>
+    @endforelse
+    <x-slot:actions>
+        <x-ui.action class="wall-control" variant="text" @click="shoppingOpen = false">Cerrar</x-ui.action>
+        <x-ui.action class="wall-control" variant="text" :href="route('meals.purchases.create')" wire:navigate>Registrar compra</x-ui.action>
+    </x-slot:actions>
 </x-ui.dialog>
 <x-ui.dialog standard expanded state="avoidOpen" title="Hábitos a evitar" size="lg" icon="bi-shield-check">
     @forelse ($negativeHabits as $habit)

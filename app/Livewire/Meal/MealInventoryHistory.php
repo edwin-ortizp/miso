@@ -18,10 +18,14 @@ class MealInventoryHistory extends MealInventoryDocuments
     #[Url(as: 'return')]
     public array $returnTo = [];
 
-    public function mount(?string $item = null): void
+    #[Locked]
+    public bool $embedded = false;
+
+    public function mount(?string $item = null, bool $embedded = false): void
     {
         parent::mount();
         $this->productId = (string) $item;
+        $this->embedded = $embedded;
     }
 
     protected function filterProperties(): array

@@ -65,7 +65,7 @@ class IngredientImportTest extends TestCase
             ->assertSet('viewMode', 'compact');
     }
 
-    public function test_store_variants_are_collapsed_by_default_in_the_dense_row(): void
+    public function test_store_prices_open_in_a_separate_dialog_from_the_shopping_list(): void
     {
         $user = User::factory()->create();
         $this->actingAs($user);
@@ -77,11 +77,19 @@ class IngredientImportTest extends TestCase
         $item->variants()->create([])->prices()->create([
             'store_id' => Store::firstOrCreate(['name' => 'D1'])->id, 'amount' => 4200, 'observed_on' => now()->toDateString(), 'source' => 'manual',
         ]);
+        $item->variants()->create(['packaging' => 'bolsa'])->prices()->create([
+            'store_id' => Store::where('name', 'D1')->sole()->id, 'amount' => 5000, 'observed_on' => now()->toDateString(), 'source' => 'manual',
+        ]);
 
         Livewire::test(MealShopping::class)
-            ->assertSeeHtml('shopping-row__details-toggle')
-            ->assertSeeHtml('x-show="detailsOpen"')
-            ->assertSee('D1');
+            ->assertSeeHtml('aria-label="Ver precios de Arroz en 1 tienda"')
+            ->assertDontSee('Comparar precios')
+            ->call('openStorePrices', $item->id)
+            ->assertSee('Precios de Arroz')
+            ->assertSee('D1')
+            ->assertSee('Comparar precios')
+            ->call('closeStorePrices')
+            ->assertSet('priceItemId', null);
     }
 
     public function test_meal_dialogs_are_teleported_outside_the_module_header(): void

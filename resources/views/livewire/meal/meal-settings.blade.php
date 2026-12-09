@@ -6,7 +6,7 @@
     ][$section];
     $createAction = ['label' => $labels['create'], 'icon' => 'bi-plus-lg', 'action' => 'openForm'];
 @endphp
-<x-module-shell module="meals" title="Ajustes de Comidas" archetype="settings">
+<x-module-shell module="meals" title="Ajustes de Comidas" archetype="settings" :active-route="\App\Livewire\Meal\MealSettings::SECTIONS[$section]['route']">
     <x-slot:actions>
         <x-module-actions :primary="$createAction" />
     </x-slot:actions>
@@ -24,7 +24,10 @@
                 @if ($records->isEmpty())
                     <x-ui.state variant="empty" :icon="$labels['icon']" title="No hay resultados" :message="$section === 'locations' && ! $showArchived && $search === '' ? 'Crea lugares como Cocina o Patio y, dentro de ellos, la nevera o las alacenas.' : 'Prueba otra búsqueda o crea un registro desde el botón flotante.'" />
                 @else
-                    <x-ui.list :label="$labels['title'].' del catálogo'">
+                    <table class="md-table md-table--stack meal-settings-table">
+                        <caption class="visually-hidden">{{ $labels['title'] }} del catálogo</caption>
+                        <thead><tr><th scope="col">Nombre</th><th scope="col" class="md-table__actions"><span class="visually-hidden">Acciones</span></th></tr></thead>
+                        <tbody>
                         @foreach ($records as $record)
                             @php
                                 $supporting = match ($section) {
@@ -34,9 +37,13 @@
                                 };
                                 $archivedLocation = $section === 'locations' && $record->isArchived();
                             @endphp
-                            <x-ui.list-item :headline="$section === 'stores' ? $record->name : $record->path_label" :supporting="$supporting" wire:key="meal-setting-{{ $record->id }}">
-                                <x-slot:trailing>
-                                    <x-ui.row-actions :label="'Acciones de '.$record->name">
+                            <tr wire:key="meal-setting-{{ $record->id }}">
+                                <td class="md-table__title">
+                                    {{ $section === 'stores' ? $record->name : $record->path_label }}
+                                    <span class="md-table__meta">{{ $supporting }}</span>
+                                </td>
+                                <td class="md-table__actions">
+                                    <x-ui.row-actions floating :label="'Acciones de '.$record->name">
                                         <x-slot:primary wire:click="{{ $archivedLocation ? 'restore' : 'openForm' }}('{{ $record->id }}')">{{ $archivedLocation ? 'Restaurar' : 'Editar' }}</x-slot:primary>
                                         @if ($section === 'stores')<x-ui.menu-item icon="bi-intersect" wire:click="openMerge('{{ $record->id }}')">Fusionar con otra tienda</x-ui.menu-item>@endif
                                         @if ($section === 'locations')
@@ -47,10 +54,11 @@
                                             <x-ui.menu-item icon="bi-trash" tone="danger" wire:click="delete('{{ $record->id }}')" wire:confirm="¿Eliminar «{{ $record->path_label ?? $record->name }}»?">Eliminar</x-ui.menu-item>
                                         @endif
                                     </x-ui.row-actions>
-                                </x-slot:trailing>
-                            </x-ui.list-item>
+                                </td>
+                            </tr>
                         @endforeach
-                    </x-ui.list>
+                        </tbody>
+                    </table>
                 @endif
             </x-ui.management-card>
         </div>
@@ -58,7 +66,10 @@
     </div>
     <x-ui.form-dialog :open="$showForm" close="closeForm" submit-action="save" id="meal-settings-form" :title="($editingId ? 'Editar ' : 'Crear ').$labels['one']" :icon="$labels['icon']" :submit="$confirmSimilar ? 'Crear de todos modos' : 'Guardar'">
         <x-ui.field name="name" label="Nombre" :required="true" maxlength="255" wire:model.live.debounce.300ms="name" />
-        @if ($section === 'categories')
+        @if ($section === 'stores' && $showForm)
+        <x-ui.select name="storeCountry" label="País" :options="$countries" :selected="$storeCountry" wire:model="storeCountry" help="Define los impuestos disponibles en sus facturas." />
+        <x-ui.field name="storeLogo" label="Logo" type="file" accept="image/*" wire:model="storeLogo" help="Opcional. Imagen de hasta 1 MB." />
+        @elseif ($section === 'categories')
         <x-ui.category-parent model="MealCategory" :editing-id="$editingId" />
         @elseif ($section === 'locations')
         <x-ui.category-select name="parent_id" label="Dentro de" placeholder="Ninguna (ubicación principal)" :options="$locationParents" wire:model="parent_id" help="Por ejemplo, la Nevera va dentro de Cocina. Solo se permiten dos niveles." />

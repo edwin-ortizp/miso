@@ -10,7 +10,12 @@ class MealCategory extends Model
 {
     use BelongsToUser, HasUuids, \App\Models\Traits\HasCategoryHierarchy;
 
-    protected $fillable = ['parent_id', 'key', 'name', 'normalized_name'];
+    protected $fillable = ['parent_id', 'key', 'name', 'normalized_name', 'image_path'];
+
+    public function marketPhotoUrl(): ?string
+    {
+        return $this->image_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->image_path) : null;
+    }
 
     public static function options(): array
     {

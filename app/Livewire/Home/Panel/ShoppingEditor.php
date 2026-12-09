@@ -15,9 +15,9 @@ class ShoppingEditor extends MealShopping
     }
 
     #[On('panel-shopping')]
-    public function openPanelShopping(?string $id = null): void
+    public function openPanelShopping(): void
     {
-        $id ? $this->openPurchase(ShoppingItem::findOrFail($id)->id) : $this->openForm();
+        $this->openForm();
     }
 
     public function save(): void
@@ -28,23 +28,14 @@ class ShoppingEditor extends MealShopping
         }
     }
 
-    public function confirmPurchase(): void
-    {
-        parent::confirmPurchase();
-        if (! $this->showPurchase) {
-            $this->dispatch('panel-changed');
-        }
-    }
-
     public function render()
     {
         // CHG-136: el panel abre con una petición (`panel-shopping`); las listas solo hacen falta con el formulario abierto.
-        $open = $this->showForm || $this->showPurchase;
+        $open = $this->showForm;
 
         return view('livewire.home.panel.shopping-editor', [
             'places' => $open ? Store::orderBy('name')->pluck('name', 'id') : collect(),
             'catalogNames' => $open ? ShoppingItem::orderBy('name')->pluck('name') : collect(),
-            'purchaseItem' => $this->showPurchase ? ShoppingItem::with('variants.brand')->find($this->purchaseItemId) : null,
         ]);
     }
 }

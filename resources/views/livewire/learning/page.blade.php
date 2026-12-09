@@ -179,7 +179,9 @@
             @endif
         </x-ui.management-card>
     @elseif (! $academic)
-        <p>{{ $unit ? $vocab->demonstrative($uid, $ftype, $unit->kind) : 'Esta formación' }} todavía no tiene registros adicionales.</p>
+        <x-ui.management-card id="learning-terminal-records" title="Registros" icon="bi-mortarboard" :refreshable="false">
+            <x-ui.state variant="empty" icon="bi-mortarboard" title="Sin registros adicionales" />
+        </x-ui.management-card>
     @endif
     @include('livewire.learning.editor')
     @if ($academic)

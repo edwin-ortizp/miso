@@ -10,6 +10,7 @@ use App\Models\MealInventoryOperation;
 use App\Models\ShoppingItem;
 use App\Models\User;
 use App\Services\Meal\InventoryLedger;
+use App\Services\Meal\PackageCount;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -31,6 +32,7 @@ class UpdateShoppingItemTool extends Tool
             'name' => ['nullable', 'string'],
             'quantity' => ['sometimes', 'numeric', 'min:0'],
             'category_id' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(MealCategory::options()))],
+            'count_packages' => ['sometimes', 'array', 'min:1', 'max:12'],
             'stock' => ['sometimes', 'numeric', 'min:0', 'max:999999999.999'],
             ...$this->inventoryWriteRules(),
             'min_stock' => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -50,6 +52,32 @@ class UpdateShoppingItemTool extends Tool
         $item = $this->resolveShoppingItem($data['item_id'] ?? null, $data['name'] ?? null);
         if ($item instanceof Response) {
             return $item;
+        }
+
+        if (isset($data['count_packages'])) {
+            if (array_diff(array_keys($request->all()), ['item_id', 'name', 'count_packages', 'operation_key', 'reason'])) {
+                return Response::error('Envía el conteo por envases por separado, sin stock ni cambios al catálogo.');
+            }
+            if (empty($data['item_id'])) {
+                return Response::error('Para contar por envases, envía el item_id exacto.');
+            }
+
+            $owner = (int) auth()->id();
+            $result = DB::transaction(function () use ($owner, $item, $data) {
+                User::whereKey($owner)->lockForUpdate()->firstOrFail();
+                $current = ShoppingItem::where('user_id', $owner)->findOrFail($item->id);
+                $count = app(PackageCount::class)->resolve($current, $data['count_packages']);
+
+                return app(InventoryLedger::class)->record($owner, 'count', [[
+                    'shopping_item_id' => $current->id,
+                    'quantity' => $count['quantity'],
+                    'unit' => $current->base_unit,
+                    'mode' => 'count',
+                    'package_count' => $count,
+                ]], ['channel' => 'mcp', 'reason' => $data['reason'] ?? 'Conteo físico'], $data['operation_key'] ?? null);
+            });
+
+            return Response::structured(['item' => $this->inventorySummary($item->refresh()), 'count' => $result]);
         }
 
         $locationData = $request->validate(['storage_location_id' => $this->storageLocationRules($item)]);
@@ -102,6 +130,11 @@ class UpdateShoppingItemTool extends Tool
             'category_id' => $schema->string()
                 ->description('Identificador de categoría del usuario. Consulta category_options en ListShoppingItemsTool.'),
             'storage_location_id' => $schema->string()->nullable()->description('UUID de ubicación activa propia; null para quitarla. Omitir conserva la actual, incluso archivada.'),
+            'count_packages' => $schema->array()->items($schema->object([
+                'variant_id' => $schema->string()->required(),
+                'whole' => $schema->integer()->description('Envases individuales completos, no paquetes comerciales.'),
+                'percent' => $schema->number()->description('Porcentaje restante de un envase individual abierto, de 0 a 100.'),
+            ]))->description('Conteo total por envases, en lugar de stock. Requiere item_id exacto, usa el contenido del catálogo y guarda la estimación. Envía por separado de otras ediciones.'),
             'stock' => $schema->number()->description('Total contado en casa en la unidad base. Reemplaza el stock, no suma ni registra compras. Omitir lo conserva.'),
             'min_stock' => $schema->number()->description('Stock mínimo, en la unidad base.'),
             'grams_per_piece' => $schema->number()->description('Gramos por pieza para productos por peso que se cuentan por pieza.'),

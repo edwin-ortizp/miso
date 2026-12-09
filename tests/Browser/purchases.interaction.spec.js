@@ -76,7 +76,7 @@ for (const width of [390, 768, 1440]) {
         await expect(registry.locator('td[data-label="Líneas"]')).toContainText('32');
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await page.screenshot({ path: `storage/framework/testing/purchase-previews/kardex-registry-${width}.png` });
-        await registry.getByRole('link', { name: `Abrir documento ${state.id}` }).focus();
+        await registry.getByRole('link', { name: 'Compra · KARDEX-32', exact: true }).focus();
         await page.keyboard.press('Enter');
         await expect(page.getByLabel('ID del documento', { exact: true })).toHaveValue(state.id);
         await expect(page.locator('#inventory-document-lines').getByRole('link', { name: 'Ver Kardex', exact: true })).toHaveCount(32);
@@ -485,5 +485,58 @@ for (const width of [390, 768, 1440]) {
         expect(state).toEqual({ stock: 10, documents: 1 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         await expect(page.locator('#meal-ingredients')).toContainText('10');
+    });
+}
+
+for (const width of [390, 1440]) {
+    test('web inventory count and adjustment at ' + width + 'px', async ({ page }) => {
+        test.setTimeout(90_000);
+        await page.setViewportSize({width, height: 900});
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        await page.goto('/login');
+        await page.getByLabel('Correo electrónico').fill('purchase-browser@example.test');
+        await page.locator('#login-pw').fill('browser-test-password');
+        await page.locator('[data-login-submit]').click();
+        await page.waitForURL(url => !url.pathname.includes('/login'));
+        await page.goto('/meals/inventory');
+        if (width === 390) {
+            await page.getByRole('button', { name: 'Registrar conteo', exact: true }).click();
+            await page.getByRole('menuitem', { name: 'Registrar conteo', exact: true }).click();
+        } else await page.getByRole('link', { name: 'Registrar conteo', exact: true }).click();
+        await expect(page).toHaveURL(/\/meals\/inventory\/new\/count/);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        let dialog = page.getByRole('form', {name:'Conteo físico'});
+        await expect(dialog).toBeVisible();
+        if (width === 390) await expect(dialog.locator('.inventory-editor__heading')).toBeHidden();
+        else await expect(dialog.locator('.inventory-editor__heading')).toBeVisible();
+        await dialog.getByRole('combobox', {name:'Buscar ingrediente 1'}).fill('Pan de prueba');
+        await dialog.getByRole('option', {name:/Pan de prueba/}).click();
+        await expect(dialog.locator('.inventory-editor__balance')).toContainText(/\d+ unidades?/);
+        await dialog.getByLabel('Existencias contadas').fill('0');
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await page.screenshot({path:'storage/framework/testing/purchase-previews/web-inventory-count-'+width+'.png'});
+        await dialog.getByRole('button', {name:'Registrar conteo', exact:true}).click();
+        await page.waitForURL(/\/meals\/inventory\/[^/?]+(?:[?]|$)/, {timeout:15_000});
+        await expect(page.locator('#inventory-document-lines')).toContainText('Pan de prueba');
+        await expect(page.locator('#inventory-document-lines')).toContainText('0.000');
+        await page.goto('/meals/inventory');
+        const trigger = width === 390 ? 'Registrar conteo' : 'Más acciones de creación';
+        await page.getByRole('button', {name:trigger, exact:true}).click();
+        await page.getByRole('menuitem', {name:'Registrar ajuste', exact:true}).click();
+        await expect(page).toHaveURL(/\/meals\/inventory\/new\/adjustment/);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        dialog = page.getByRole('form', {name:'Ajuste de inventario'});
+        await dialog.getByRole('combobox', {name:'Buscar ingrediente 1'}).fill('Pan de prueba');
+        await dialog.getByRole('option', {name:/Pan de prueba/}).click();
+        await expect(dialog.locator('.inventory-editor__balance')).toContainText(/\d+ unidades?/);
+        await dialog.getByLabel('Cantidad', {exact:true}).fill('2');
+        await dialog.getByLabel(/^Motivo del ajuste/).fill('Prueba web '+width);
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await page.screenshot({path:'storage/framework/testing/purchase-previews/web-inventory-adjustment-'+width+'.png'});
+        await dialog.getByRole('button', {name:'Registrar ajuste', exact:true}).click();
+        await page.waitForURL(/\/meals\/inventory\/[^/?]+(?:[?]|$)/, {timeout:15_000});
+        await expect(page.locator('#inventory-document-lines')).toContainText('2.000');
+        expect(errors).toEqual([]);
     });
 }

@@ -13,6 +13,19 @@ class TaskCalendarUnscheduledTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_unscheduled_empty_states_use_the_shared_pattern(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+        $component = Livewire::test(TaskCalendar::class)
+            ->assertSeeHtml('data-state="empty"')
+            ->assertSee('No hay tareas sin fecha.');
+        $user->tasks()->create(['title' => 'Sin fecha']);
+        $component->set('unscheduledSearch', 'zzz-ninguna')
+            ->assertSeeHtml('data-state="filtered-empty"')
+            ->assertSee('No hay tareas que coincidan con la búsqueda.')
+            ->assertDontSeeHtml('<td colspan="5">');
+    }
+
     public function test_search_is_scoped_and_excludes_scheduled_and_completed_tasks(): void
     {
         $user = User::factory()->create();
