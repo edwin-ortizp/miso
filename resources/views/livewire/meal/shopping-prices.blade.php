@@ -26,7 +26,10 @@
                         @php($price = $offer['price'])
                         <div class="shopping-price-store__offer">
                             <dt>
-                                {{ $offer['variant']->label($priceItem->base_unit) }}
+                                <span class="purchase-product-thumbnail-row">
+                                    @include('livewire.meal.purchase-thumbnail', ['photo' => \App\Services\Meal\PurchaseThumbnail::url($priceItem, $offer['variant'])])
+                                    <span>{{ $offer['variant']->label($priceItem->base_unit) }}</span>
+                                </span>
                                 <span class="md-table__meta">
                                     {{ $price->paid ? 'Pagado' : 'Registrado' }} · {{ $price->observed_on->format('d/m/Y') }}
                                 </span>

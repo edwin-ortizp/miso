@@ -61,7 +61,7 @@
                                 $detailParams = ['item' => $item->id, 'return' => ['screen' => 'ingredients', 'filters' => ['q' => $search, 'ingredient' => $ingredientId, 'categories' => $categoryFilter, 'locations' => $locationFilter, 'store' => $storeFilter, 'price' => $priceFilter, 'cart' => $cartFilter, 'data' => $dataFilter, 'usage' => $usageFilter, 'page' => $this->getPage(), 'per_page' => $perPage]]];
                             @endphp
                             <span class="purchase-product-thumbnail-row">
-                            @include('livewire.meal.purchase-thumbnail', ['photo' => \App\Services\Meal\PurchaseThumbnail::url($item)])
+                            @include('livewire.meal.purchase-thumbnail', ['photo' => \App\Services\Meal\PurchaseThumbnail::catalogUrl($item)])
                             <a class="ingredient-detail-link miso-entity-link" href="{{ route('meals.ingredients.show', $detailParams) }}" wire:navigate.hover>{{ $item->name }}</a>
                             </span>
                             @if ($item->next_purchase)<i class="bi bi-cart-check-fill ingredient-in-cart" title="En la lista de compras" aria-label="En la lista de compras"></i>@endif

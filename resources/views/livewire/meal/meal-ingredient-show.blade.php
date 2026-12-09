@@ -2,7 +2,7 @@
                 :active-route="$currentRoute" :reveal-active="true" :back="['href' => $backUrl, 'label' => 'Volver a ingredientes']">
     <x-ui.card variant="outlined" class="ingredient-summary mb-3" aria-label="Resumen del ingrediente" role="region">
         <div class="d-flex align-items-center flex-wrap gap-3">
-            @include('livewire.meal.purchase-thumbnail', ['photo' => \App\Services\Meal\PurchaseThumbnail::url($item)])
+            @include('livewire.meal.purchase-thumbnail', ['photo' => \App\Services\Meal\PurchaseThumbnail::catalogUrl($item)])
             <dl class="d-flex flex-wrap align-items-center gap-3 me-auto mb-0">
                 <div>
                     <dt class="md-label-medium">Stock actual</dt>

@@ -5,7 +5,10 @@
 @endphp
 <tr wire:key="shopping-item-{{ $rowKey ?? $item->id }}">
     <td class="md-table__title">
-        <span class="shopping-table__name">{{ $item->name }}</span>
+        <span class="purchase-product-thumbnail-row">
+            @include('livewire.meal.purchase-thumbnail', ['photo' => \App\Services\Meal\PurchaseThumbnail::catalogUrl($item)])
+            <span class="shopping-table__name">{{ $item->name }}</span>
+        </span>
         @if ($item->base_unit)
             <span class="md-table__meta">{{ $item->baseUnitLabel() }}</span>
         @endif

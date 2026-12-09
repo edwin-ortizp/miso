@@ -1,5 +1,5 @@
 # CHG-213 · Fotos del catálogo y miniaturas en documentos de compra
-**Estado:** En verificación
+**Estado:** En desarrollo
 **Nivel:** S
 **Modelo sugerido:** estandar
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
@@ -47,6 +47,8 @@ Una sola miniatura junto al nombre. Si no hay foto, no reservar un hueco ni inve
 
 - [x] T2 · Permitir el enlace de foto del ingrediente y de cada variante desde el editor existente, con vista previa y miniatura en catálogo y documentos.
 
+- [x] T3 · Mostrar la foto representativa junto al ingrediente en el listado, ficha 360, catálogo para agregar al mercado y lista de compras.
+
 ## 8. Bitácora de implementación (developer)
 - Miniaturas implementadas en Nuevo documento, edición de borrador y detalle. Validación: 19 pruebas PHP con 157 aserciones, build y dos pruebas Chromium (390 y 1440 px) con imagen simulada. Se probó la entrega WebP real, prioridad de presentación, ausencia/archivo roto, coherencia entre formulario y detalle, y aislamiento de cuenta. Nada desplegado.
 - D1: fuente del empaque de [Tocineta sándwich Viandé 200 g](https://www.d1.com.co/tocineta-sandwich-viande-200g-12000770/p), PLU 12000770 y EAN-13 7700304407996 visible en el empaque (dígito verificado). WebP de 480 × 480 preparado en almacenamiento local no público. Se encontró Tocineta como ingrediente general, sin esa presentación en la copia local. No se creó la variante ni se vinculó/publicó la imagen; el PLU del comercio no sustituye al código de barras.
@@ -56,6 +58,8 @@ Una sola miniatura junto al nombre. Si no hay foto, no reservar un hueco ni inve
 
 - Verificación del editor: 32 pruebas PHP (216 aserciones) y Chromium a 390, 768 y 1440 px, con vista previa antes de guardar y comprobación de que la foto vuelve a cargar al recargar la ficha. Build correcto. Migración aplicada únicamente a la base restaurada de Laragon; la publicación requiere incluir la migración.
 
+- Las vistas generales usan la foto del ingrediente; si falta, la foto de su presentación preferida o de la única presentación que tenga foto. Si hay varias fotos y no hay preferida, no se elige al azar. Las filas de oferta/documento conservan la foto de la presentación exacta, con la foto general como respaldo. No hay migración adicional ni cambios a datos de producción.
+
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-08 — Creado en to-do/ (Borrador, nivel S)
 - 2026-12-08 — Aprobado por el usuario (Compuerta 2)
@@ -63,3 +67,4 @@ Una sola miniatura junto al nombre. Si no hay foto, no reservar un hueco ni inve
 - 2026-12-08 — Implementación terminada → En verificación
 - 2026-12-08 — Reabierto: Completar el alta de fotos desde el editor del catálogo y verificarla en Laragon
 - 2026-12-08 — Implementación terminada → En verificación
+- 2026-12-08 — Reabierto: Mostrar la foto del producto en listado, ficha y carrito

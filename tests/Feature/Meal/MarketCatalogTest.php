@@ -15,6 +15,29 @@ class MarketCatalogTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_list_detail_and_cart_show_the_same_representative_photo_without_affecting_exact_variant(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $item = ShoppingItem::create(['status' => 'available', 'name' => 'Aceite con foto', 'base_unit' => 'ml', 'stock' => 50, 'next_purchase' => true, 'to_buy' => 1]);
+        $preferred = '/images/market/productos/preferida.webp';
+        $other = '/images/market/productos/otra.webp';
+        $variant = $item->variants()->create(['is_preferred' => true, 'photo_url' => $preferred]);
+        $another = $item->variants()->create(['photo_url' => $other]);
+        $url = asset(ltrim($preferred, '/'));
+        $this->get(route('meals.ingredients'))->assertOk()->assertSee($url);
+        $this->get(route('meals.ingredients.show', $item))->assertOk()->assertSee($url);
+        $this->get(route('meals.shopping'))->assertOk()->assertSee($url);
+        Livewire::test(MealShopping::class)->call('openForm')->set('marketSearch', 'Aceite con foto')->assertSee($url);
+        $this->assertSame(asset(ltrim($other, '/')), \App\Services\Meal\PurchaseThumbnail::url($item, $another));
+        $variant->update(['is_preferred' => false]);
+        $this->assertNull(\App\Services\Meal\PurchaseThumbnail::catalogUrl($item->load('variants')));
+        $another->update(['photo_url' => null]);
+        $this->assertSame($url, \App\Services\Meal\PurchaseThumbnail::catalogUrl($item->load('variants')));
+        $item->update(['photo_url' => '/images/market/productos/general.webp']);
+        $this->assertSame(asset('images/market/productos/general.webp'), \App\Services\Meal\PurchaseThumbnail::catalogUrl($item->load('variants')));
+        $this->assertSame(50.0, $item->fresh()->stock);
+    }
+
     public function test_cart_updates_only_list_and_ignores_repeated_or_foreign_actions(): void
     {
         $this->actingAs(User::factory()->create());

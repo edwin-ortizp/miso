@@ -294,3 +294,42 @@ test('the document scanner selects a count ingredient or the exact invoice prese
     await expect(create).not.toBeVisible();
     await expect(page.locator('[id^=invoice-line-]')).toHaveCount(1);
 });
+
+
+for (const width of [390, 1440]) {
+    test('foto de presentación visible en catálogo, ficha y carrito a ' + width, async ({page}, info) => {
+        await page.setViewportSize({width, height: 850});
+        await page.goto('/login');
+        await page.locator('input[type=email]').fill('market-catalog@example.test');
+        await page.locator('#login-pw').fill('browser-test-password');
+        await page.locator('[data-login-submit]').click();
+        await page.waitForURL(url => !url.pathname.endsWith('/login'));
+        await page.goto('/meals/ingredients?q=Mermelada');
+        const link = page.getByRole('link', {name: 'Mermelada de prueba', exact: true});
+        const catalogRow = page.getByRole('row').filter({has: link});
+        const loaded = async element => {
+            await expect(element).toBeVisible();
+            await expect.poll(() => element.evaluate(e => e.complete && e.naturalWidth === 480)).toBe(true);
+        };
+        await loaded(catalogRow.locator('img.purchase-product-thumbnail'));
+        await page.screenshot({path: info.outputPath('foto-listado-' + width + '.png')});
+        await link.click();
+        await loaded(page.getByRole('region', {name: 'Resumen del ingrediente'}).locator('img.purchase-product-thumbnail'));
+        await page.screenshot({path: info.outputPath('foto-ficha-' + width + '.png')});
+        await page.goto('/meals/shopping');
+        await page.getByRole('button', {name: 'Agregar al mercado', exact: true}).filter({visible: true}).first().click();
+        const menuItem = page.getByRole('menuitem', {name: 'Agregar al mercado', exact: true});
+        if (await menuItem.isVisible()) await menuItem.click();
+        const dialog = page.getByRole('dialog', {name: 'Agregar al mercado'});
+        await dialog.getByRole('searchbox', {name: 'Buscar en el catálogo'}).fill('Mermelada');
+        const tile = dialog.locator('.market-products .market-tile').filter({hasText: 'Mermelada de prueba'});
+        await loaded(tile.locator('img'));
+        const quantity = tile.getByRole('button', {name: 'Agregar Mermelada de prueba', exact: true});
+        if (await quantity.isVisible()) await quantity.click();
+        await dialog.getByRole('button', {name: /Ver lista/}).click();
+        const cart = page.locator('#meal-shopping table.shopping-table').getByRole('row').filter({hasText: 'Mermelada de prueba'});
+        await loaded(cart.locator('img.purchase-product-thumbnail'));
+        await page.screenshot({path: info.outputPath('foto-carrito-' + width + '.png')});
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    });
+}

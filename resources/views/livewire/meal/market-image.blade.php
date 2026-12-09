@@ -28,6 +28,6 @@
 <span class="market-image market-image--{{ $tone }}" aria-hidden="true">
     <i class="bi {{ $icon }}"></i>
     @if ($image)
-        <img src="{{ $image }}" alt="" loading="lazy" decoding="async" width="148" height="76" x-on:error="$el.hidden = true">
+        <img src="{{ $image }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="148" height="76" x-on:error="$el.hidden = true">
     @endif
 </span>

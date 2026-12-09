@@ -36,7 +36,7 @@ class MealIngredientShow extends Component
 
     public function render()
     {
-        $item = ShoppingItem::where('user_id', auth()->id())->with('storageLocation')->findOrFail($this->itemId);
+        $item = ShoppingItem::where('user_id', auth()->id())->with(['storageLocation', 'variants:id,user_id,shopping_item_id,is_preferred,photo_url,photo_path'])->findOrFail($this->itemId);
         $returnTo = ['screen' => 'ingredients', 'filters' => $this->returnTo['filters'] ?? []];
         $params = ['item' => $item->id, 'return' => $returnTo];
         $tabs = [

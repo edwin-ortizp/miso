@@ -38,3 +38,9 @@ $oil->variants()->create(['content' => 500, 'packaging' => 'botella'])->prices()
 
 $scan = ShoppingItem::create(['status' => 'available', 'name' => 'Leche del escáner', 'base_unit' => 'ml', 'stock' => 300]);
 $scan->variants()->create(['content' => 1000, 'packaging' => 'botella', 'barcode' => '5099900000000']);
+
+$jam = ShoppingItem::create(['status' => 'available', 'name' => 'Mermelada de prueba', 'base_unit' => 'g', 'stock' => 300]);
+$jam->variants()->create([
+    'content' => 300, 'packaging' => 'frasco', 'is_preferred' => true,
+    'photo_url' => '/images/market/productos/d1-mermelada-frutos-rojos-ainoa-300-g-plu-12007613.webp',
+]);

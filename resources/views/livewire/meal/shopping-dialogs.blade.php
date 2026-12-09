@@ -54,7 +54,7 @@
                         @foreach ($marketItems as $product)
                             @php($amount = $product->next_purchase ? (float) $product->to_buy : null)
                             <li class="market-tile" wire:key="market-product-{{ $product->id }}">
-                                @include('livewire.meal.market-image', ['image' => $product->marketPhotoUrl(), 'key' => $marketGroupIndex->get($product->category_id)?->key])
+                                @include('livewire.meal.market-image', ['image' => \App\Services\Meal\PurchaseThumbnail::catalogUrl($product), 'key' => $marketGroupIndex->get($product->category_id)?->key])
                                 <strong>{{ $product->name }}</strong>
                                 <div class="market-quantity" role="group" aria-label="Cantidad de {{ $product->name }}">
                                     @if ($amount !== null)

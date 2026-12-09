@@ -241,7 +241,8 @@ class MealShopping extends Component
         $term = Str::limit(Str::squish($this->marketSearch), 120, '');
         $active = $groups->firstWhere('id', $this->marketCategory);
         $catalog = ShoppingItem::where('user_id', $owner);
-        $found = $catalog->select(['id', 'name', 'photo_path', 'photo_url', 'category_id', 'next_purchase', 'to_buy'])
+        $found = $catalog->select(['id', 'user_id', 'name', 'photo_path', 'photo_url', 'category_id', 'next_purchase', 'to_buy'])
+            ->with('variants:id,user_id,shopping_item_id,is_preferred,photo_url,photo_path')
             ->when($term !== '', function ($query) use ($term) {
                 $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], Str::lower($term)).'%';
                 $alias = Str::ascii($pattern);
