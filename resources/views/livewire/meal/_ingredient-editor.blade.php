@@ -1,8 +1,8 @@
-    <x-ui.form-dialog :open="$showForm" close="closeForm" submit-action="save" id="ingredient-dialog"
+    <x-ui.form-dialog :open="$showForm" close="closeForm" submit-action="save" id="ingredient-dialog" :initial-section="$initialSection ?? 'basic'"
                       :title="$editingId ? 'Editar ingrediente' : 'Agregar ingrediente'" icon="bi-basket"
                       :submit="$editingId ? 'Actualizar' : 'Guardar'"
                       :sections="[
-                          'basic' => ['label' => 'Información básica', 'icon' => 'bi-basket', 'error' => $errors->hasAny(['name', 'baseUnit', 'gramsPerPiece'])],
+                          'basic' => ['label' => 'Información básica', 'icon' => 'bi-basket', 'error' => $errors->hasAny(['name', 'baseUnit', 'gramsPerPiece', 'photoUrl'])],
                           'inventory' => ['label' => 'Inventario', 'icon' => 'bi-box-seam', 'error' => $errors->hasAny(['stock', 'stockReason', 'inventory', 'minStock', 'toBuy'])],
                           'nutrition' => ['label' => 'Nutrición', 'icon' => 'bi-fire', 'error' => $errors->hasAny(['kcal', 'protein', 'carbs', 'fat'])],
                           'variants' => ['label' => 'Variantes', 'icon' => 'bi-box', 'error' => $errors->has('variants') || $errors->has('variants.*')],
@@ -32,6 +32,10 @@
                 <x-ui.multi-select name="taxIds" label="Impuestos habituales (opcional)" :live="false" allLabel="Sin impuestos"
                                    :options="\App\Services\Meal\ProductTaxes::options($taxIds)" icon="bi-percent" />
                 <p class="md-supporting-text">Se precargan en tus facturas; puedes cambiarlos en cada compra.</p>
+                <div class="catalog-photo-field">
+                    <x-ui.field name="photoUrl" label="Enlace de la foto" help="Pega la URL de una imagen. Si una variante no tiene foto propia, se usa esta." wire:model.live.blur="photoUrl" />
+                    @include('livewire.meal.catalog-photo-preview', ['url' => $photoUrl])
+                </div>
                 @if ($baseUnit === 'g')
                     <x-ui.field name="gramsPerPiece" label="Gramos por pieza (opcional)" type="number" step="0.001" min="0"
                                 help="Para productos que se compran por peso pero se cuentan por pieza, como el aguacate." wire:model="gramsPerPiece" />
@@ -98,11 +102,15 @@
                                          wire:model="variants.{{ $index }}.content_unit" />
                         </div>
                         <button wire:click="removeVariant({{ $index }})" type="button" class="md-btn-icon md-btn-icon--small md-btn-danger ingredient-row__remove" aria-label="Quitar variante {{ $index + 1 }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
-                        <x-ui.inline-fields class="ingredient-row__meta" :open="$errors->hasAny(['variants.'.$index.'.units_per_pack', 'variants.'.$index.'.barcode', 'variants.'.$index.'.kcal'])"
-                                            :summary="['Unidades: '.($variant['units_per_pack'] ?: 'Sin definir'), 'Kcal: '.(filled($variant['kcal']) ? $variant['kcal'] : 'Sin definir'), 'Código: '.($variant['barcode'] ?: 'Sin definir')]">
+                        <x-ui.inline-fields class="ingredient-row__meta" :open="$errors->hasAny(['variants.'.$index.'.units_per_pack', 'variants.'.$index.'.barcode', 'variants.'.$index.'.kcal', 'variants.'.$index.'.photo_url'])"
+                                            :summary="['Unidades: '.($variant['units_per_pack'] ?: 'Sin definir'), 'Kcal: '.(filled($variant['kcal']) ? $variant['kcal'] : 'Sin definir'), 'Código: '.($variant['barcode'] ?: 'Sin definir'), filled($variant['photo_url'] ?? null) ? 'Foto: con enlace' : 'Agregar foto']">
                             <x-ui.field name="variants.{{ $index }}.units_per_pack" label="Unidades por paquete" type="number" min="1" id="var-units-{{ $index }}" wire:model.blur="variants.{{ $index }}.units_per_pack" />
                             <x-ui.field name="variants.{{ $index }}.kcal" label="Kcal propias ({{ $nutritionBasis ?: 'por unidad base' }})" type="number" step="0.01" min="0" id="var-kcal-{{ $index }}" wire:model.blur="variants.{{ $index }}.kcal" />
                             <x-ui.field name="variants.{{ $index }}.barcode" label="Código de barras" id="var-barcode-{{ $index }}" wire:model.blur="variants.{{ $index }}.barcode" />
+                            <div class="catalog-photo-field">
+                                <x-ui.field name="variants.{{ $index }}.photo_url" label="Enlace de la foto de esta variante" id="var-photo-{{ $index }}" wire:model.live.blur="variants.{{ $index }}.photo_url" />
+                                @include('livewire.meal.catalog-photo-preview', ['url' => $variant['photo_url'] ?? null])
+                            </div>
                             <x-slot:aside><label class="ingredient-row__check"><input type="checkbox" class="md-checkbox" wire:model="variants.{{ $index }}.is_preferred"> Preferida</label></x-slot:aside>
                         </x-ui.inline-fields>
                     </article>
@@ -128,14 +136,15 @@
                         <p class="md-body-small ingredient-ticket-price" wire:key="price-{{ $price['id'] }}"><i class="bi bi-receipt" aria-hidden="true"></i> Ticket: ${{ number_format((float) $price['amount'], 0, ',', '.') }} · {{ $variantOptions[$price['variant_key']] ?? '' }} · {{ $stores[$price['store_id']] ?? 'Sin tienda' }} · {{ \Carbon\Carbon::parse($price['observed_on'])->format('d/m/Y') }}. Se corrige desde el historial de compras.</p>
                         @continue
                     @endif
-                    <article class="ingredient-row" wire:key="price-{{ $price['id'] ?? 'new-'.$priceIndex }}">
+                    @php($targetPrice = ($priceTarget ?? null) === (string) ($price['id'] ?? 'new-'.$priceIndex))
+                    <article @class(['ingredient-row', 'ingredient-row--price-target' => $targetPrice]) wire:key="price-{{ $price['id'] ?? 'new-'.$priceIndex }}">
                         <div class="ingredient-row__fields ingredient-row__fields--price">
                             <x-ui.select name="prices.{{ $priceIndex }}.variant_key" label="Variante" id="price-variant-{{ $priceIndex }}" placeholder="Elige la variante"
                                          :options="$variantOptions" :selected="$price['variant_key']" wire:model="prices.{{ $priceIndex }}.variant_key" />
                             <x-ui.select name="prices.{{ $priceIndex }}.store_id" label="Tienda" id="price-store-{{ $priceIndex }}" placeholder="Elige la tienda"
                                          :options="$stores->all()" :selected="$price['store_id']" wire:model="prices.{{ $priceIndex }}.store_id" />
                             {{-- Muestra el precio con separador de miles mientras se escribe; el componente quita los puntos al guardar. --}}
-                            <x-ui.field name="prices.{{ $priceIndex }}.amount" label="Precio" inputmode="numeric" autocomplete="off" data-miso-dirty-format="digits" id="price-amount-{{ $priceIndex }}"
+                            <x-ui.field name="prices.{{ $priceIndex }}.amount" label="Precio" inputmode="numeric" autocomplete="off" :autofocus="$targetPrice ?: null" data-miso-dirty-format="digits" id="price-amount-{{ $priceIndex }}"
                                         x-data="{
                                             format(input) {
                                                 const after = input.value.slice(input.selectionStart).replace(/\D/g, '').length;

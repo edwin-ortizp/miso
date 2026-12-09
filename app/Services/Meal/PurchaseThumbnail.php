@@ -17,6 +17,14 @@ final class PurchaseThumbnail
             return null;
         }
 
+        $exact = CatalogPhotoUrl::display($variant?->photo_url);
+        if ($exact !== null) {
+            return $exact;
+        }
+        if (! $variant?->photo_path && ($generic = CatalogPhotoUrl::display($item->photo_url)) !== null) {
+            return $generic;
+        }
+
         return ($item->photo_path || $variant?->photo_path)
             ? route('meals.purchase-thumbnails', ['item' => $item->id, 'variant' => $variant?->id])
             : null;

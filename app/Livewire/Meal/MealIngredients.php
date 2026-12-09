@@ -195,6 +195,8 @@ class MealIngredients extends Component
         }
     }
 
+    public ?string $photoUrl = null;
+
     public function openForm(?string $id = null)
     {
         $this->resetValidation();
@@ -210,6 +212,7 @@ class MealIngredients extends Component
 
             $this->editingId = $item->id;
             $this->name = $item->name;
+            $this->photoUrl = $item->photo_url;
             $this->baseUnit = $item->base_unit ?? '';
             $this->baseUnitLocked = $item->base_unit !== null;
             $this->gramsPerPiece = $item->grams_per_piece;
@@ -249,6 +252,7 @@ class MealIngredients extends Component
                 'barcode' => $v->barcode ?? '',
                 'is_preferred' => $v->is_preferred,
                 'kcal' => $v->kcal,
+                'photo_url' => $v->photo_url,
             ])->toArray();
             $this->taxIds = $item->taxes->pluck('id')->all();
             $this->aliases = $item->aliases->map(fn ($alias) => [
@@ -256,7 +260,7 @@ class MealIngredients extends Component
                 'alias' => $alias->alias,
             ])->toArray();
         } else {
-            $this->reset(['editingId', 'name', 'baseUnit', 'baseUnitLocked', 'gramsPerPiece', 'stock', 'minStock', 'toBuy', 'categoryId', 'storageLocationId', 'consumeBy', 'status', 'nextPurchase', 'kcal', 'protein', 'carbs', 'fat', 'variants', 'prices', 'aliases', 'taxIds']);
+            $this->reset(['editingId', 'name', 'photoUrl', 'baseUnit', 'baseUnitLocked', 'gramsPerPiece', 'stock', 'minStock', 'toBuy', 'categoryId', 'storageLocationId', 'consumeBy', 'status', 'nextPurchase', 'kcal', 'protein', 'carbs', 'fat', 'variants', 'prices', 'aliases', 'taxIds']);
         }
 
         $this->showForm = true;
@@ -272,7 +276,7 @@ class MealIngredients extends Component
     {
         $this->variants[] = [
             'id' => null, 'key' => 'new-'.Str::uuid(), 'brand' => '', 'flavor' => '', 'packaging' => '', 'content' => null, 'content_unit' => $this->defaultContentUnit(),
-            'units_per_pack' => null, 'barcode' => '', 'is_preferred' => false, 'kcal' => null,
+            'units_per_pack' => null, 'barcode' => '', 'is_preferred' => false, 'kcal' => null, 'photo_url' => null,
         ];
     }
 
@@ -326,6 +330,12 @@ class MealIngredients extends Component
             }
         }
 
+        $photoRule = static function (string $attribute, mixed $value, \Closure $fail): void {
+            if (is_string($value) && ! \App\Services\Meal\CatalogPhotoUrl::allowed(trim($value))) {
+                $fail('Usa un enlace https:// o una imagen de /images/market/.');
+            }
+        };
+
         $this->validate([
             'name' => 'required|string|max:255',
             'categoryId' => ['nullable', Rule::in(array_keys($this->categoryOptions))],
@@ -342,6 +352,8 @@ class MealIngredients extends Component
             'fat' => 'nullable|numeric|min:0',
             'taxIds' => 'array',
             'taxIds.*' => ['string', \Illuminate\Validation\Rule::exists('taxes', 'id')],
+            'photoUrl' => ['nullable', 'string', 'max:2048', $photoRule],
+            'variants.*.photo_url' => ['nullable', 'string', 'max:2048', $photoRule],
             'variants.*.brand' => 'nullable|string|max:255',
             'variants.*.flavor' => 'nullable|string|max:60',
             'variants.*.packaging' => ['nullable', Rule::in(array_keys(ShoppingItemVariant::PACKAGINGS))],
@@ -372,6 +384,7 @@ class MealIngredients extends Component
         $nullable = fn ($value) => $value === '' || $value === null ? null : $value;
         $data = [
             'name' => trim($this->name),
+            'photo_url' => $nullable(trim((string) $this->photoUrl)),
             'grams_per_piece' => $this->baseUnit === 'g' ? $nullable($this->gramsPerPiece) : null,
             'stock' => $this->stock,
             'min_stock' => $nullable($this->minStock),
@@ -438,6 +451,7 @@ class MealIngredients extends Component
                 $variantKeys[$identityKey] = true;
 
                 $model = ! empty($variant['id']) ? $item->variants()->whereKey($variant['id'])->first() : null;
+                $variantData['photo_url'] = $nullable(trim((string) ($variant['photo_url'] ?? '')));
                 $model ? $model->update($variantData) : $model = $item->variants()->create($variantData);
                 $keptIds[] = $model->id;
 
@@ -470,7 +484,8 @@ class MealIngredients extends Component
                 $model->prices()->whereNull('purchase_line_id')->whereNotIn('id', $keptPriceIds)->delete();
             }
 
-            if (PurchaseLine::where('shopping_item_id', $item->id)->whereNotIn('shopping_item_variant_id', $keptIds)->exists()) {
+            if (PurchaseLine::where('shopping_item_id', $item->id)
+                ->whereNotNull('shopping_item_variant_id')->whereNotIn('shopping_item_variant_id', $keptIds)->exists()) {
                 throw ValidationException::withMessages(['variants' => 'No puedes eliminar una presentación con compras registradas.']);
             }
             $item->variants()->whereNotIn('id', $keptIds)->delete();

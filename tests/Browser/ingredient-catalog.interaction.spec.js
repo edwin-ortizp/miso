@@ -137,6 +137,32 @@ for (const width of [390, 768, 1440]) {
         await expect(page.locator('#meal-compare')).toContainText('Falta contenido');
         await expect(page.locator('#ingredient-price-history')).toContainText('$12.300');
         await expect(page.locator('#ingredient-price-history')).not.toContainText('$13.600');
+        const best = page.locator('#meal-compare .ingredient-unit-price--best');
+        await expect(best).toContainText('$400');
+        await expect(best).toContainText('Menor registrado');
+        const bestRow = best.locator('xpath=ancestor::tr');
+        const editPrice = bestRow.getByRole('button', {name: 'Editar precio', exact: true});
+        if (width === 1440) {
+            await expect(editPrice).toBeVisible();
+            const newPrice = page.locator('#meal-compare .ingredient-price-action').filter({hasText: 'Nuevo precio'}).first();
+            const editBox = await editPrice.boundingBox();
+            const newBox = await newPrice.boundingBox();
+            expect(editBox.height).toBe(newBox.height);
+            await editPrice.click();
+        } else {
+            const more = bestRow.getByRole('button', {name: /Más acciones del precio/});
+            if (await editPrice.isVisible()) await editPrice.click();
+            else {
+                await more.click();
+                await bestRow.getByRole('menuitem', {name: 'Editar precio', exact: true}).click();
+            }
+        }
+        const priceEditor = page.getByRole('dialog', {name: 'Editar ingrediente'});
+        await expect(priceEditor.getByRole('button', {name: 'Precios por tienda', exact: true})).toHaveAttribute('aria-current', 'true');
+        const selectedPrice = priceEditor.locator('.ingredient-row--price-target').getByRole('textbox', {name: 'Precio', exact: true});
+        await expect(selectedPrice).toHaveValue(/(?:2[.]?000)/);
+        await priceEditor.getByRole('button', {name: 'Cerrar', exact: true}).click();
+        await expect(priceEditor).toBeHidden();
         await page.screenshot({path: 'storage/framework/testing/purchase-previews/ingredient-prices-' + width + '.png', fullPage:true});
         await expect(page.getByRole('button', {name: 'Editar', exact: true})).toHaveClass(/md-btn--rectangle/);
         await expect(page.getByRole('button', {name: 'Editar', exact: true})).toHaveClass(/md-btn--module-accent/);
@@ -146,7 +172,19 @@ for (const width of [390, 768, 1440]) {
         await page.getByRole('button', {name: 'Editar', exact: true}).click();
         const editor = page.getByRole('dialog', {name: 'Editar ingrediente'});
         await expect(editor).toBeVisible();
-        await editor.getByRole('button', {name: 'Cerrar', exact: true}).click();
+        const imagePath = '/images/market/productos/d1-mermelada-frutos-rojos-ainoa-300-g-plu-12007613.webp';
+        const imageField = editor.getByRole('textbox', {name: 'Enlace de la foto', exact: true});
+        await imageField.fill(imagePath);
+        await imageField.press('Tab');
+        const preview = editor.getByRole('img', {name: 'Vista previa de la foto'});
+        await expect.poll(() => preview.evaluate(el => el.naturalWidth)).toBe(480);
+        await page.screenshot({path: 'storage/framework/testing/purchase-previews/ingredient-photo-editor-' + width + '.png'});
+        await editor.getByRole('button', {name: 'Actualizar', exact: true}).click();
+        await expect(editor).toBeHidden();
+        await page.reload();
+        const savedPhoto = page.getByRole('region', {name: 'Resumen del ingrediente'}).locator('img');
+        await expect(savedPhoto).toHaveAttribute('src', new RegExp(imagePath));
+        await expect.poll(() => savedPhoto.evaluate(el => el.naturalWidth)).toBe(480);
         await expect(editor).not.toBeVisible();
         await page.getByRole('link', {name: 'Movimientos', exact: true}).click();
         await expect(page.locator('#inventory-history [data-state=empty]')).toContainText('Aún no se ha registrado el saldo de apertura.');

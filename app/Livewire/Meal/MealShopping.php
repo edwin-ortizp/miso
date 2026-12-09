@@ -233,7 +233,7 @@ class MealShopping extends Component
         $this->resetPage();
     }
 
-    private function marketData(): array
+    protected function marketData(): array
     {
         $owner = auth()->id();
         abort_unless($owner, 403);
@@ -241,7 +241,7 @@ class MealShopping extends Component
         $term = Str::limit(Str::squish($this->marketSearch), 120, '');
         $active = $groups->firstWhere('id', $this->marketCategory);
         $catalog = ShoppingItem::where('user_id', $owner);
-        $found = $catalog->select(['id', 'name', 'photo_path', 'category_id', 'next_purchase', 'to_buy'])
+        $found = $catalog->select(['id', 'name', 'photo_path', 'photo_url', 'category_id', 'next_purchase', 'to_buy'])
             ->when($term !== '', function ($query) use ($term) {
                 $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], Str::lower($term)).'%';
                 $alias = Str::ascii($pattern);

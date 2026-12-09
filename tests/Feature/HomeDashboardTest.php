@@ -46,12 +46,13 @@ class HomeDashboardTest extends TestCase
         ]);
         $meal->items()->create(['name' => 'Lentejas con arroz', 'position' => 0]);
 
-        $this->get('/')->assertOk()->assertSee('md-module-shell', false);
+        $this->get('/')->assertOk()->assertSee('data-module="home"', false);
 
         Livewire::test(Dashboard::class)
             ->assertSee('Registro rápido')
+            ->assertSee('Lunes 13 de julio')
             ->assertSee('Hábitos')
-            ->assertSee('Tareas de hoy')
+            ->assertSee('Tareas por atender')
             ->assertSee('Comidas de hoy')
             ->assertSee('Lentejas con arroz')
             ->assertSee('Tendencia semanal')
@@ -240,8 +241,8 @@ class HomeDashboardTest extends TestCase
         Livewire::test(Dashboard::class)
             ->assertViewHas('todayTaskCount', 7)
             ->assertViewHas('laterHabits', 1)
-            ->assertSeeInOrder(['Tu día de un vistazo', 'Hábitos: 1 de 2', 'Tareas: 7 para hoy', 'Agua: ', 'litros', 'Ánimo: sin registrar'])
-            ->assertSee('7 para hoy')
+            ->assertSeeInOrder(['Tu día de un vistazo', 'Hábitos: 1 de 2', 'Tareas: 7 por atender', 'Agua: ', 'litros', 'Ánimo: sin registrar'])
+            ->assertSee('7 pendientes')
             ->assertSee('Se muestran las 5 más importantes de 7.')
             ->assertSee('7 pendientes en total')
             ->assertSeeHtml('href="#home-habits"')
@@ -269,6 +270,7 @@ class HomeDashboardTest extends TestCase
             ->assertViewHas('places', fn ($places) => $places->isEmpty())
             ->call('openPanelShopping')
             ->assertSet('showForm', true)
+            ->assertSee('Buscar en el catálogo')
             ->assertViewHas('places', fn ($places) => $places->values()->all() === ['D1']);
 
         Livewire::test(\App\Livewire\Home\Panel\PlanEditor::class)
@@ -310,6 +312,6 @@ class HomeDashboardTest extends TestCase
         Livewire::withQueryParams(['date' => today()->subDay()->toDateString()])
             ->test(Dashboard::class)
             ->assertViewHas('glance', null)
-            ->assertDontSeeHtml('aria-label="Tu día de un vistazo"');
+            ->assertDontSeeHtml('class="day-glance day-glance--home"');
     }
 }

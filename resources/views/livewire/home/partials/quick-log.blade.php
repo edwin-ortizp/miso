@@ -12,7 +12,7 @@
         <div class="md-progress-linear mb-2">
             <div class="md-progress-linear-bar" style="width: {{ $waterGoal > 0 ? min(($waterTotal / $waterGoal) * 100, 100) : 0 }}%"></div>
         </div>
-        <div class="home-quick-row">
+        <div class="home-quick-row home-quick-row--hydration">
             @foreach ($drinkTypes->take(4) as $type)
                 <button type="button" class="home-chip"
                         wire:click="quickAddWater('{{ $type->id }}', 250)"

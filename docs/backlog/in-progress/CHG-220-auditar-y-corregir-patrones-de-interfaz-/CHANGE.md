@@ -33,6 +33,8 @@ Verificar reglas comunes, rutas representativas y los flujos modificados en la c
 - [x] T2 · Corregir estados, paginación vacía y controles fuera de su encabezado — Resp: developer — Hecho cuando: los casos representativos usan componentes canónicos.
 - [x] T3 · Alinear pantallas de detalle prioritarias — Resp: developer — Hecho cuando: acciones y títulos cumplen el patrón sin alterar la navegación.
 
+- [x] T4 · Unificar cabeceras y enlaces de Comidas y corregir Mi día — Resp: developer — Hecho cuando: historial y documento funcionan en escritorio y móvil, sin cambiar datos.
+
 ## 8. Bitácora de implementación (developer)
 - Hallazgos y cobertura en [Revisión de interfaz antes de producción](revision-ux-previa-a-produccion.md).
 
@@ -41,8 +43,18 @@ Verificar reglas comunes, rutas representativas y los flujos modificados en la c
 - Planes: fecha inválida ya no rompe el historial; pruebas de aislamiento verifican 404 y que no se borre el registro ajeno. Suite de Planes 28/29; queda una prueba de vencimiento sin resolver. No certifica producción.
 - PHP enfocado de ficha y componentes, Formación, Vehículos, Objetivos/Planes y casos nuevos de Tareas/Salud. Build y diff correctos. El barrido de arnés sigue encontrando deuda previa; no se relajó su línea base.
 
+- Seguimiento posdespliegue: cabecera documental con ruta, estado y acciones, enlaces de entidades con acento en reposo y Mi día con rotulado neutral, fechas en español y accesos de hidratación sin recorte. Se reparó también la apertura del catálogo desde Mi día: el diálogo ya recibe sus datos al abrirse. Navegador de historial y compra 2/2 a 390 y 1440 px; PHP 68/68. Sin publicar.
+
+- El menú compartido separa acciones destructivas sin duplicar divisores explícitos (Chromium 390/1440). Para el bloqueo observado al categorizar, una compra histórica sin presentación no cuenta como eliminación: se conserva el validador para presentaciones vinculadas. Pruebas de historial de compras: 25/25, incluida la regresión de categoría, historial y stock. Solo en local.
+
 ## 9. Historial
 - Revisión local de preparación para salida.
 - 2026-12-08 — Aprobado por el usuario (Compuerta 2)
 - 2026-12-08 — Movido a in-progress/ (En desarrollo)
+- 2026-12-08 — Implementación terminada → En verificación
+- 2026-12-08 — Reabierto: Ajustes de cabeceras y enlaces detectados en la revisión posterior al despliegue
+- 2026-12-08 — Implementación terminada → En verificación
+- 2026-12-08 — Reabierto: Separar las acciones destructivas en los menús
+- 2026-12-08 — Implementación terminada → En verificación
+- 2026-12-08 — Reabierto: Permitir categorizar con compras históricas sin presentación
 - 2026-12-08 — Implementación terminada → En verificación

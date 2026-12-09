@@ -14,6 +14,8 @@
     display: none;
 }
 
+.home-quick-row--hydration { flex-wrap: wrap; overflow: visible; }
+
 .home-chip {
     flex: 0 0 auto;
     display: inline-flex;

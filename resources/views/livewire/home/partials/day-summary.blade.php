@@ -9,7 +9,7 @@
         ] : null,
         $showModule('tasks') ? [
             'href' => '#home-tasks', 'icon' => 'bi-list-task', 'tone' => 'info', 'label' => 'Tareas',
-            'value' => (string) $todayTaskCount, 'unit' => 'para hoy', 'spoken' => $todayTaskCount.' para hoy',
+            'value' => (string) $todayTaskCount, 'unit' => 'por atender', 'spoken' => $todayTaskCount.' por atender',
             'progress' => ($todayTaskCount + $completedTasksToday) > 0 ? $completedTasksToday / ($todayTaskCount + $completedTasksToday) : null,
         ] : null,
         $showModule('water') ? [

@@ -8,7 +8,7 @@
 @endphp
 
 <div class="md-card-elevated">
-    <x-home.card-head icon="bi-list-task" tone="info" title="Tareas de hoy" :count="$todayTaskCount.' para hoy'"
+    <x-home.card-head icon="bi-list-task" tone="info" title="Tareas por atender" :count="$todayTaskCount.' pendientes'"
         :href="route('tasks.list')" action="Ver todas" />
 
     @forelse ($todayTasks as $task)
@@ -37,9 +37,9 @@
                     <x-ui.task-code :code="$task->code" />
                     <x-ui.task-schedule-lock :locked="$task->schedule_locked && (bool) $task->end_date" />
                     @if ($isOverdue)
-                        <span class="home-tone-text--error">Vencida · {{ $task->end_date->translatedFormat('d M') }}</span>
+                        <span class="home-tone-text--error">Vencida · {{ $task->end_date->locale('es')->translatedFormat('j M') }}</span>
                     @elseif ($task->end_date)
-                        Vence {{ $task->end_date->translatedFormat('d M') }}
+                        Vence {{ $task->end_date->locale('es')->translatedFormat('j M') }}
                     @endif
                     @if ($task->category)
                         · {{ ucfirst($task->category) }}

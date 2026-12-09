@@ -51,3 +51,5 @@ Actualizar la guía de Comidas y la navegación del catálogo cuando exista la f
 - 2026-12-08 — Contexto confirmado: en la aplicación actual no existe una ruta para la ficha 360. No se reemplaza por un enlace engañoso.
 - 2026-12-08 — Aprobado por el usuario (Compuerta 2)
 - 2026-12-08 — Movido a in-progress/ (En desarrollo)
+
+- Ficha 360: acciones de precio alineadas, menor importe registrado junto al valor por unidad y acceso al editor canónico en Precios por tienda. Los importes de tickets no se ofrecen para editar; el guardado de un observado conserva el ticket, el stock y el resto de precios. No se amplió el alcance de métricas económicas.

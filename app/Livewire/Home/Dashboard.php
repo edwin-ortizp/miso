@@ -327,7 +327,7 @@ class Dashboard extends Component
         for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
             $key = $day->toDateString();
             $trend[] = [
-                'date' => $day->translatedFormat('D d'),
+                'date' => $day->copy()->locale('es')->translatedFormat('D d'),
                 'water' => $waterGoal > 0 ? min(100, (int) round(($waterByDay[$key] ?? 0) / $waterGoal * 100)) : 0,
                 'habits' => $totalHabits > 0 ? (int) round(($habitsByDay[$key] ?? 0) / $totalHabits * 100) : 0,
             ];

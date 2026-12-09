@@ -59,7 +59,7 @@
                         <td data-label="Documento">
                             <span class="inventory-table__label" aria-hidden="true">Documento</span>
                             <div class="md-table__title">
-                                <a href="{{ $detailUrl }}" wire:navigate.hover>{{ $documentLabel }}</a>
+                                <a class="miso-entity-link" href="{{ $detailUrl }}" wire:navigate.hover>{{ $documentLabel }}</a>
                                 @if ($document['reason'] !== 'Sin motivo registrado')
                                     <span class="md-table__meta">{{ $document['reason'] }}</span>
                                 @endif

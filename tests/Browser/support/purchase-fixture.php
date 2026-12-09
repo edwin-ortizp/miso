@@ -113,6 +113,11 @@ if (($argv[1] ?? '') === '--ingredient-show') {
     $base = ['store_id' => $store->id, 'source' => 'ticket', 'paid' => true, 'verified_at' => now()];
     $variant->prices()->create($base + ['observed_on' => today()->subDays(2), 'amount' => 12300]);
     $variant->prices()->create($base + ['observed_on' => today()->subDay(), 'amount' => 13600]);
+    $otherStore = Store::create(['name' => 'Otra tienda de prueba', 'country_code' => 'CO']);
+    $pack = $item->variants()->where('content', 5)->firstOrFail();
+    $pack->prices()->create(['store_id' => $store->id, 'source' => 'web', 'paid' => false, 'observed_on' => today(), 'amount' => 2000]);
+    $pack->prices()->create(['store_id' => $otherStore->id, 'source' => 'web', 'paid' => false, 'observed_on' => today(), 'amount' => 3000]);
+    $item->variants()->create(['content' => 10, 'packaging' => 'caja']);
     ShoppingItem::create(['name' => 'Pan con stock', 'base_unit' => 'unit', 'stock' => 5, 'status' => 'available']);
     ShoppingItem::create(['name' => 'Pan que se agota', 'base_unit' => 'unit', 'stock' => 1, 'min_stock' => 2, 'status' => 'available']);
 }

@@ -47,12 +47,18 @@ class MealProductCompare extends Component
         $this->embedded = $embedded;
     }
 
-    public function openForm(?string $variantId = null): void
+    public function openForm(?string $variantId = null, ?string $storeId = null): void
     {
+        if ($this->embedded) {
+            $this->dispatch('ingredient-price-form-requested', variantId: $variantId, storeId: $storeId)->to(MealIngredientEditor::class);
+
+            return;
+        }
+
         $this->resetValidation();
         $variants = $this->item->variants()->pluck('id');
         $this->priceVariantId = $variantId ?? ($variants->count() === 1 ? (string) $variants->first() : '');
-        $this->priceStoreId = '';
+        $this->priceStoreId = $storeId ?? '';
         $this->priceAmount = null;
         $this->priceDate = now()->toDateString();
         $this->priceSource = 'ticket';
@@ -89,6 +95,13 @@ class MealProductCompare extends Component
         ]);
 
         $this->showForm = false;
+    }
+
+    public function editPrice(string $priceId): void
+    {
+        abort_unless($this->embedded, 404);
+        $this->item->prices()->whereNull('purchase_line_id')->findOrFail($priceId);
+        $this->dispatch('ingredient-price-form-requested', priceId: $priceId)->to(MealIngredientEditor::class);
     }
 
     #[On('ingredient-detail-updated')]

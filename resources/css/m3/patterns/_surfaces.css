@@ -176,6 +176,12 @@
 .md-menu__item:hover, .md-menu__item:focus-visible { background: var(--md-sys-color-surface-container); outline: none; }
 .md-menu__item--danger, .md-menu__item--danger i { color: var(--md-sys-color-error); }
 .md-menu__item--success, .md-menu__item--success i { color: var(--md-custom-color-success); }
+/* Distingue el bloque destructivo cuando lo preceden acciones de uso normal.
+   Un separador explícito existente o un segundo elemento destructivo no se duplica. */
+.md-menu__surface > .md-menu__item:not(.md-menu__item--danger) + .md-menu__item--danger {
+  border-block-start: 1px solid var(--md-sys-color-outline-variant);
+  margin-block-start: 4px;
+}
 .md-menu__divider { margin: 4px 0; border: 0; border-top: 1px solid var(--md-sys-color-outline-variant); opacity: 1; }
 
 /* ===== Acciones por fila (x-ui.row-actions) =====

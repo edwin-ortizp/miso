@@ -43,6 +43,26 @@ class PurchaseHistoryTest extends TestCase
         $this->assertSame(-25.0, $operation->movements()->sole()->delta);
     }
 
+    public function test_category_can_be_changed_with_a_legacy_purchase_line_without_a_variant(): void
+    {
+        $item = ShoppingItem::create(['name' => 'Flor de Jamaica', 'base_unit' => 'g', 'stock' => 50, 'status' => 'available']);
+        $category = \App\Models\MealCategory::create(['key' => 'infusiones-prueba', 'name' => 'Infusiones de prueba', 'normalized_name' => 'infusiones de prueba']);
+        $input = $this->input;
+        $input['lines'] = [['shopping_item_id' => $item->id, 'packages' => 1]];
+        $purchase = $this->save($input);
+        $line = $purchase->lines()->sole();
+        $this->assertNull($line->shopping_item_variant_id);
+        $before = MealInventoryMovement::count();
+
+        Livewire::test(MealIngredients::class)->call('openForm', $item->id)
+            ->set('categoryId', $category->id)->call('save')->assertHasNoErrors();
+
+        $this->assertSame($category->id, $item->fresh()->category_id);
+        $this->assertSame(50.0, $item->fresh()->stock);
+        $this->assertNull($line->fresh()->shopping_item_variant_id);
+        $this->assertSame($before, MealInventoryMovement::count());
+    }
+
     public function test_inventory_document_retains_32_lines_and_void_history(): void
     {
         $input = $this->input;
@@ -359,7 +379,7 @@ class PurchaseHistoryTest extends TestCase
     public function test_invoice_route_is_owned_and_requires_authentication(): void
     {
         $purchase = $this->save();
-        $this->get(route('meals.purchases.show', $purchase->id))->assertOk()->assertSee('Comprobante de compra');
+        $this->get(route('meals.purchases.show', $purchase->id))->assertOk()->assertSee('Ruta del documento')->assertSee('Fecha de compra');
         $this->get(route('meals.purchases.show', (string) Str::uuid()))->assertNotFound();
         $this->actingAs(User::factory()->create());
         $this->get(route('meals.purchases.show', $purchase->id))->assertNotFound();
@@ -394,7 +414,7 @@ class PurchaseHistoryTest extends TestCase
         Livewire::test(MealPurchaseShow::class, ['purchase' => $purchase->id])
             ->assertSee('Leche')->assertDontSee('Nombre nuevo')->assertSee('1,5 paquetes')
             ->assertSee('$ 15,00')->assertSee('$ 999,00')
-            ->assertSee(route('meals.ingredients', ['ingredient' => $this->item->id]), false);
+            ->assertSee(route('meals.ingredients.show', ['item' => $this->item->id]), false);
         $purchase->lines()->first()->update(['unit_price' => null, 'unit_price_net' => null, 'unit_price_gross' => null, 'line_net' => null, 'line_total' => null]);
         $purchase->update(['total_paid' => null]);
         Livewire::test(MealPurchaseShow::class, ['purchase' => $purchase->id])

@@ -19,8 +19,8 @@
         </x-slot:filters>
         @php
             $appliedChips = array_values(array_filter([
-                $from !== '' ? ['key' => 'from', 'value' => null, 'label' => 'Desde: '.\Carbon\Carbon::parse($from)->translatedFormat('j M Y'), 'icon' => 'bi-calendar-event'] : null,
-                $to !== '' ? ['key' => 'to', 'value' => null, 'label' => 'Hasta: '.\Carbon\Carbon::parse($to)->translatedFormat('j M Y'), 'icon' => 'bi-calendar-event'] : null,
+                $from !== '' ? ['key' => 'from', 'value' => null, 'label' => 'Desde: '.\Carbon\Carbon::parse($from)->locale('es')->translatedFormat('j M Y'), 'icon' => 'bi-calendar-event'] : null,
+                $to !== '' ? ['key' => 'to', 'value' => null, 'label' => 'Hasta: '.\Carbon\Carbon::parse($to)->locale('es')->translatedFormat('j M Y'), 'icon' => 'bi-calendar-event'] : null,
                 $storeId !== '' ? ['key' => 'storeId', 'value' => null, 'label' => 'Tienda: '.($stores[$storeId] ?? $storeId), 'icon' => 'bi-shop'] : null,
                 $itemId !== '' ? ['key' => 'itemId', 'value' => null, 'label' => 'Producto: '.($products[$itemId] ?? $itemId), 'icon' => 'bi-basket'] : null,
             ]));
@@ -64,7 +64,7 @@
                             @php
                                 $storeName = $purchase->store?->name ?? 'Sin tienda';
                                 $rowTotal = $purchase->total_paid ?? $purchase->total;
-                                $rowDate = $purchase->purchased_at->translatedFormat('j M Y');
+                                $rowDate = $purchase->purchased_at->locale('es')->translatedFormat('j M Y');
                                 $params = ['purchase' => $purchase->id, 'history' => $historyState];
                                 $detailUrl = route('meals.purchases.show', $params);
                                 $reference = $purchase->ticket_reference;
@@ -73,7 +73,7 @@
                             @endphp
                             <tr wire:key="purchase-{{ $purchase->id }}">
                                 <td class="md-table__title">
-                                    <a href="{{ $detailUrl }}" wire:navigate.hover>{{ $storeName }}</a>
+                                    <a class="miso-entity-link" href="{{ $detailUrl }}" wire:navigate.hover>{{ $storeName }}</a>
                                     <span class="md-table__meta">
                                         @if (filled($reference)){{ $reference }} · @endif{{ $purchase->lines_count }} {{ $purchase->lines_count === 1 ? 'ítem' : 'ítems' }}
                                     </span>

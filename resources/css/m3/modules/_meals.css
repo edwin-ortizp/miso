@@ -415,7 +415,6 @@
 /* El registro conserva el ancho de las acciones al compartir la tabla en pantallas anchas. */
 .inventory-registry { table-layout: auto; }
 .inventory-registry .md-table__title { min-width: 0; overflow-wrap: anywhere; }
-.inventory-registry .md-table__title a { text-decoration: underline; text-underline-offset: 2px; }
 .inventory-registry .inventory-registry__row-actions { width: 1%; text-align: right; }
 @container md-mcard (max-width: 640px) {
     .inventory-registry .inventory-registry__row-actions { width: auto; align-items: center; }
@@ -587,14 +586,51 @@ button.market-tile:hover { background: var(--md-sys-color-surface-container); }
 .purchase-product-control { flex: 1; min-width: 0; }
 .purchase-product-thumbnail { display: block; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 4px; object-fit: contain; }
 .purchase-product-thumbnail[hidden] { display: none; }
+.catalog-photo-field { display: flex; align-items: flex-start; gap: .75rem; }
+.catalog-photo-field > .md-text-field { flex: 1; min-width: 0; }
+.catalog-photo-field > [aria-live] { flex: 0 0 4.5rem; }
+.catalog-photo-preview { width: 72px; height: 72px; }
 .purchase-line__summary .purchase-product-thumbnail { display: none; }
 .purchase-line:not(.is-open):not(.has-error) .purchase-line__summary .purchase-product-thumbnail:not([hidden]) { display: block; }
 
 .meal-barcode-video { max-height: 15rem; object-fit: contain; }
 
-.md-table__title .ingredient-detail-link {
-  color: color-mix(in srgb, var(--md-module-accent) 78%, var(--md-sys-color-on-surface));
+[data-module="meals"] a.miso-entity-link {
+  color: color-mix(in srgb, var(--md-module-accent, var(--md-sys-color-primary)) 78%, var(--md-sys-color-on-surface));
+  text-decoration: none;
   text-underline-offset: .15em;
+}
+[data-module="meals"] a.miso-entity-link:hover,
+[data-module="meals"] a.miso-entity-link:focus-visible { text-decoration: underline; }
+
+.md-document-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px 20px; padding: 14px 20px; margin-block-end: 12px;
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+}
+.md-document-header__identity { flex: 1 1 16rem; min-width: 0; }
+.md-document-header__identity h2 { margin: 5px 0 0; overflow-wrap: anywhere; }
+.md-document-header__trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; list-style: none; padding: 0; margin: 0; font-size: .8rem; }
+.md-document-header__trail li { display: inline-flex; gap: 8px; align-items: center; }
+.md-document-header__trail li + li::before { content: ""; width: .35rem; height: .35rem; border-block-start: 1px solid currentColor; border-inline-end: 1px solid currentColor; transform: rotate(45deg); margin-inline-end: 2px; }
+.md-document-header__actions, .md-document-header__split { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+.md-document-header__status { white-space: nowrap; }
+.md-document-header__split { gap: 0; }
+.md-document-header__split > a { border-start-end-radius: 0; border-end-end-radius: 0; }
+.md-document-header__split .md-menu__trigger {
+  height: 40px; width: 40px; border-start-start-radius: 0; border-end-start-radius: 0;
+  border-start-end-radius: var(--md-sys-shape-corner-small); border-end-end-radius: var(--md-sys-shape-corner-small);
+  border-inline-start: 1px solid color-mix(in srgb, var(--md-module-accent) 35%, white);
+  background: color-mix(in srgb, var(--md-module-accent) 75%, var(--md-sys-color-on-surface));
+  color: var(--md-sys-color-surface-container-lowest);
+}
+.purchase-document .md-document-header { position: relative; z-index: 1; }
+@media (max-width: 640px) {
+  .md-document-header { padding: 12px 14px; }
+  .md-document-header__actions { justify-content: space-between; flex-wrap: wrap; flex: 1 0 100%; }
+  .md-document-header__split > a, .md-document-header__split .md-menu__trigger { min-height: 44px; }
 }
 
 .ingredient-summary .purchase-product-thumbnail {
@@ -615,4 +651,25 @@ button.market-tile:hover { background: var(--md-sys-color-surface-container); }
   caption-side: top;
   padding: .5rem .75rem;
   color: var(--md-sys-color-on-surface-variant);
+}
+
+.ingredient-price-table .ingredient-price-action { height: 36px; min-height: 36px; font-size: .82rem; }
+.ingredient-unit-price { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .4rem; font-variant-numeric: tabular-nums; }
+.ingredient-unit-price:not(.ingredient-unit-price--best) strong { font-weight: inherit; }
+.ingredient-unit-price--best {
+  padding: 4px 7px; border-radius: var(--md-sys-shape-corner-small);
+  background: color-mix(in srgb, var(--md-module-accent) 12%, var(--md-sys-color-surface));
+  color: var(--md-sys-color-on-surface);
+}
+.ingredient-unit-price--best small { font-size: .72rem; }
+@container md-mcard (max-width: 640px) {
+  .ingredient-price-table .ingredient-price-action { height: 40px; min-height: 40px; }
+}
+@media (max-width: 767.98px) {
+  .ingredient-price-table .ingredient-price-action { height: 40px; min-height: 40px; }
+}
+
+.ingredient-row--price-target {
+  order: -1;
+  border-color: var(--md-module-accent);
 }

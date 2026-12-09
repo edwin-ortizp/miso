@@ -17,7 +17,8 @@ class ShoppingItem extends Model
 
     public function marketPhotoUrl(): ?string
     {
-        return $this->photo_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->photo_path) : null;
+        return \App\Services\Meal\CatalogPhotoUrl::display($this->photo_url)
+            ?? ($this->photo_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->photo_path) : null);
     }
 
     public const BASE_UNITS = UnitConverter::BASE_UNITS;
@@ -42,6 +43,7 @@ class ShoppingItem extends Model
     protected $fillable = [
         'name',
         'photo_path',
+        'photo_url',
         'base_unit',
         'grams_per_piece',
         'stock',

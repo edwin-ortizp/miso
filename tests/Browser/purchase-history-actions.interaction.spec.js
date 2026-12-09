@@ -37,7 +37,7 @@ test.beforeAll(async () => {
 test.afterAll(() => { server?.kill(); });
 
 for (const width of [390, 1440]) {
-    test('history row actions and navigation preserve filters at ' + width + 'px', async ({ page, context }) => {
+    test('history row actions and navigation preserve filters at ' + width + 'px', async ({ page, context }, testInfo) => {
         test.setTimeout(120_000);
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         const errors = [];
@@ -63,6 +63,11 @@ for (const width of [390, 1440]) {
             expect(new URL(page.url()).searchParams.get('per_page')).toBe('10');
         };
         await assertHistory();
+        const detailLink = confirmed.locator('a.miso-entity-link');
+        await expect(detailLink).toBeVisible();
+        const style = await detailLink.evaluate(el => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine]);
+        expect(style[0]).not.toBe(await confirmed.locator('.md-table__title').evaluate(el => getComputedStyle(el).color));
+        expect(style[1]).toBe('none');
         const activeTab = page.locator('.md-module-tabs__track a[href$=\"/meals/purchases\"]');
         await expect(activeTab).toHaveAttribute('aria-current', 'page');
         const search = history.getByRole('searchbox', { name: 'Buscar compras' });
@@ -88,6 +93,27 @@ for (const width of [390, 1440]) {
             await trigger.click();
             await confirmed.getByRole('menuitem', { name: 'Abrir', exact: true }).click();
         } else await open.click();
+        const header = page.locator('.md-document-header');
+        await expect(header.getByRole('heading', { name: /^Compra/ })).toBeVisible();
+        await expect(header.getByRole('navigation', { name: 'Ruta del documento' })).toBeVisible();
+        await expect(header.getByText('Confirmada', { exact: true })).toBeVisible();
+        await expect(header.getByText('Anular compra', { exact: true })).toBeHidden();
+        await page.evaluate(() => navigator.clipboard.writeText(''));
+        const more = header.getByRole('button', { name: 'Más acciones de la compra' });
+        await more.click();
+        await header.getByRole('menuitem', { name: 'Copiar referencia' }).click();
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('FOLIO-CONFIRMADA');
+        await more.click();
+        const destructive = header.getByRole('menuitem', { name: 'Anular compra' });
+        await expect(destructive).toHaveCSS('border-top-width', '1px');
+        await expect(destructive).toHaveCSS('border-top-style', 'solid');
+        await header.screenshot({ path: testInfo.outputPath('cabecera-con-menu-' + width + '.png') });
+        await destructive.click();
+        const confirmation = page.getByRole('dialog', { name: 'Anular compra' });
+        await expect(confirmation).toBeVisible();
+        await confirmation.getByRole('button', { name: 'Cancelar' }).click();
+        await expect(confirmation).toBeHidden();
+        await header.screenshot({ path: testInfo.outputPath('cabecera-compra-' + width + '.png') });
         const back = page.getByRole('link', { name: 'Volver al historial de compras' });
         await expect(page.locator('.purchase-document')).toBeVisible();
         await expect(back).toBeVisible();

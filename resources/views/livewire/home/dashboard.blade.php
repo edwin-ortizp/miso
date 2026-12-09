@@ -18,7 +18,7 @@
     {{-- CHG-075: bienvenida con el compañero, la fecha y el check-in de 20 s (CHG-069) como su pedido. --}}
     @if ($showModule('game'))
     <x-game.daily-buddy variant="hero" id="home-detail" class="mb-3" :buddy="$buddy"
-        :date="ucfirst(\Carbon\Carbon::parse($selectedDate)->translatedFormat('l d \d\e F'))"
+        :date="ucfirst(\Carbon\Carbon::parse($selectedDate)->locale('es')->translatedFormat('l j \d\e F'))"
         :checkin-done="$lastMood && $lastEnergy" :streak="$streak" :challenge="$challenge"
         :checkin-available="$showModule('mood')" :night="$isNight" :close-href="$dayCloseHref" />
     @else

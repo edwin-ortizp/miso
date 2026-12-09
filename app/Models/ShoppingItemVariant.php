@@ -33,6 +33,7 @@ class ShoppingItemVariant extends Model
         'is_preferred',
         'barcode',
         'photo_path',
+        'photo_url',
         'kcal',
         'protein',
         'carbs',

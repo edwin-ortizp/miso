@@ -1,18 +1,49 @@
 <x-module-shell module="meals" title="Detalle de compra" :tabs="[]" :back="['href' => $backUrl, 'label' => 'Volver al historial de compras']">
-    @php($money = fn ($value) => '$ '.number_format((float) $value, 2, ',', '.'))
-    @php($hasTaxDetail = $purchase->lines->contains(fn ($line) => $line->taxes->isNotEmpty() || (float) $line->line_tax !== 0.0 || ($line->unit_price_net !== null && $line->unit_price_gross !== null && (float) $line->unit_price_net !== (float) $line->unit_price_gross)))
-    <div class="purchase-document">
+    @php
+        $money = fn ($value) => '$ '.number_format((float) $value, 2, ',', '.');
+        $hasTaxDetail = $purchase->lines->contains(fn ($line) => $line->taxes->isNotEmpty() || (float) $line->line_tax !== 0.0 || ($line->unit_price_net !== null && $line->unit_price_gross !== null && (float) $line->unit_price_net !== (float) $line->unit_price_gross));
+        $documentTitle = 'Compra · '.($purchase->store?->name ?? 'Sin tienda');
+        $statusLabel = \App\Models\Purchase::STATUS_LABELS[$purchase->status] ?? $purchase->status;
+    @endphp
+    <div class="purchase-document" x-data="{ confirming: false, copyMessage: '' }" @purchase-confirmation="confirming = true">
+        <x-ui.document-header :title="$documentTitle" heading-id="purchase-invoice-title"
+            :trail="[['label' => 'Comidas', 'href' => route('meals.weekly')], ['label' => 'Historial de compras', 'href' => $backUrl]]"
+            :status="$statusLabel" :status-tone="['draft' => 'warning', 'confirmed' => 'success', 'voided' => 'neutral'][$purchase->status] ?? 'neutral'">
+            @if ($purchase->isDraft() || $purchase->isConfirmed())
+                <x-slot:actions>
+                    @if ($purchase->isDraft())
+                        <div class="md-document-header__split">
+                            <x-ui.action variant="filled" shape="rectangle" accent="module" :href="$editUrl" wire:navigate.hover>Editar borrador</x-ui.action>
+                            <x-ui.menu label="Más acciones del borrador" icon="bi-chevron-down">
+                                @if ($purchase->ticket_reference)
+                                    <x-ui.menu-item icon="bi-copy" :data-copy-value="$purchase->ticket_reference" @click="navigator.clipboard?.writeText($el.dataset.copyValue).then(() => copyMessage = 'Referencia copiada').catch(() => copyMessage = 'No se pudo copiar la referencia')">Copiar referencia</x-ui.menu-item>
+                                @endif
+                                <x-ui.menu-item tone="danger" icon="bi-trash" @click="$dispatch('purchase-confirmation')">Eliminar borrador</x-ui.menu-item>
+                            </x-ui.menu>
+                        </div>
+                    @else
+                        <x-ui.menu label="Más acciones de la compra">
+                            @if ($purchase->ticket_reference)
+                                <x-ui.menu-item icon="bi-copy" :data-copy-value="$purchase->ticket_reference" @click="navigator.clipboard?.writeText($el.dataset.copyValue).then(() => copyMessage = 'Referencia copiada').catch(() => copyMessage = 'No se pudo copiar la referencia')">Copiar referencia</x-ui.menu-item>
+                            @endif
+                            <x-ui.menu-item tone="danger" icon="bi-x-circle" @click="$dispatch('purchase-confirmation')">Anular compra</x-ui.menu-item>
+                        </x-ui.menu>
+                    @endif
+                    <span class="visually-hidden" role="status" x-text="copyMessage"></span>
+                </x-slot:actions>
+            @endif
+        </x-ui.document-header>
         @if ($purchase->isDraft() || $purchase->isConfirmed())
-            <div class="purchase-invoice__actions purchase-document__actions" role="group" aria-label="Acciones de la compra">
-                @if ($purchase->isDraft())
-                    <x-ui.action variant="filled" icon="bi-pencil" :href="$editUrl" wire:navigate.hover>Editar borrador</x-ui.action>
-                    <x-ui.destructive-action label="Eliminar borrador" variant="outlined" action="deleteDraft" title="Eliminar borrador" message="El borrador se elimina. No afecta tu inventario." />
-                @elseif ($purchase->isConfirmed())
-                    <x-ui.destructive-action label="Anular compra" icon="bi-x-circle" variant="outlined" action="void" title="Anular compra" message="Se revertirá el inventario que sumó esta compra. ¿Anularla?" />
-                @endif
-            </div>
+            @php($destructiveLabel = $purchase->isDraft() ? 'Eliminar borrador' : 'Anular compra')
+            <x-ui.dialog state="confirming" :title="$destructiveLabel" icon="bi-exclamation-triangle">
+                <p class="md-body-medium">{{ $purchase->isDraft() ? 'El borrador se elimina. No afecta tu inventario.' : 'Se revertirá el inventario que sumó esta compra. ¿Anularla?' }}</p>
+                <x-slot:actions>
+                    <x-ui.action variant="text" @click="confirming = false">Cancelar</x-ui.action>
+                    <x-ui.action variant="filled" tone="danger" wire:click="{{ $purchase->isDraft() ? 'deleteDraft' : 'void' }}" @click="confirming = false">{{ $destructiveLabel }}</x-ui.action>
+                </x-slot:actions>
+            </x-ui.dialog>
         @endif
-            @error('purchase')<p class="purchase-invoice__notice purchase-invoice__notice--error" role="alert">{{ $message }}</p>@enderror
+        @error('purchase')<p class="purchase-invoice__notice purchase-invoice__notice--error" role="alert">{{ $message }}</p>@enderror
         <article @class(['purchase-invoice', 'purchase-invoice--voided' => $purchase->status === 'voided']) aria-labelledby="purchase-invoice-title">
             <header class="purchase-invoice__header">
                 @if ($purchase->store?->logoUrl())
@@ -20,7 +51,7 @@
                 @else
                     <span class="purchase-invoice__mark" aria-hidden="true"><i class="bi bi-receipt"></i></span>
                 @endif
-                <div class="purchase-invoice__identity"><p class="md-label-large">Comprobante de compra <x-ui.chip variant="tonal" class="purchase-invoice__status" :tone="['draft' => 'warning', 'confirmed' => 'success', 'voided' => 'neutral'][$purchase->status] ?? 'neutral'">{{ \App\Models\Purchase::STATUS_LABELS[$purchase->status] ?? $purchase->status }}</x-ui.chip></p><h2 id="purchase-invoice-title" class="md-headline-small">{{ $purchase->store?->name ?? 'Sin tienda' }}</h2><p>{{ $purchase->purchased_at->format('d/m/Y H:i') }}</p></div>
+                <div class="purchase-invoice__identity"><p class="md-label-large">Fecha de compra</p><p>{{ $purchase->purchased_at->format('d/m/Y H:i') }}</p></div>
                 <dl class="purchase-invoice__meta"><div><dt>Referencia</dt><dd>{{ $purchase->ticket_reference ?: 'Sin referencia' }}</dd></div><div><dt>Medio de pago</dt><dd>{{ $purchase->payment_method ?: 'Sin registrar' }}</dd></div></dl>
             </header>
             <div class="purchase-invoice__table" role="region" aria-label="Ítems de la compra">
@@ -31,7 +62,7 @@
                         <tr wire:key="invoice-line-{{ $line->id }}"><th scope="row" class="purchase-document__product">
                             <span class="purchase-product-thumbnail-row">
                                 @include('livewire.meal.purchase-thumbnail', ['photo' => $linePhotos[$line->id] ?? null])
-                                @if (in_array($line->shopping_item_id, $ingredientIds, true))<a href="{{ route('meals.ingredients', ['ingredient' => $line->shopping_item_id]) }}" wire:navigate.hover>{{ $line->product_name }} <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>@else<span>{{ $line->product_name }}</span>@endif
+                                @if (in_array($line->shopping_item_id, $ingredientIds, true))<a class="miso-entity-link" href="{{ route('meals.ingredients.show', ['item' => $line->shopping_item_id]) }}" wire:navigate.hover>{{ $line->product_name }}</a>@else<span>{{ $line->product_name }}</span>@endif
                             </span>
                             <small>Stock añadido: {{ number_format($line->stock_added, 3, ',', '.') }} {{ $line->base_unit }}</small>
                             @if ($line->ticket_text)<small>{{ $line->ticket_text }}</small>@endif

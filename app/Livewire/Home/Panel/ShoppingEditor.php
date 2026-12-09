@@ -36,6 +36,7 @@ class ShoppingEditor extends MealShopping
         return view('livewire.home.panel.shopping-editor', [
             'places' => $open ? Store::orderBy('name')->pluck('name', 'id') : collect(),
             'catalogNames' => $open ? ShoppingItem::orderBy('name')->pluck('name') : collect(),
+            ...($open ? $this->marketData() : []),
         ]);
     }
 }

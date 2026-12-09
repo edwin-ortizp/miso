@@ -216,14 +216,14 @@ _Última actualización: 2026-12-08_
 | CHG-210 | XS | Anclar la barra de estado al borde inferior | in-progress | En verificación | 1/1 |
 | CHG-211 | XS | Validar inventario y mejorar las líneas de la factura de compra | in-progress | En verificación | 1/1 |
 | CHG-212 | XS | Alinear el detalle de compra al documento de MiSo | in-progress | En verificación | 1/1 |
-| CHG-213 | S | Fotos del catálogo y miniaturas en documentos de compra | in-progress | En verificación | 1/1 |
+| CHG-213 | S | Fotos del catálogo y miniaturas en documentos de compra | in-progress | En verificación | 2/2 |
 | CHG-214 | XS | Estandarizar movimientos, historial y ajustes de Comidas | in-progress | En verificación | 3/3 |
 | CHG-215 | M | Ficha 360 de ingrediente con acceso desde el catálogo de Comidas | in-progress | En desarrollo | 1/2 |
 | CHG-216 | XS | Retirar la compra individual de la lista y proteger la compatibilidad | in-progress | En verificación | 1/1 |
 | CHG-217 | XS | Preparar el conteo físico por ubicación o categoría | in-progress | En verificación | 1/1 |
 | CHG-218 | M | Asegurar la identidad de presentaciones, tiendas y conversiones del catálogo | in-progress | En desarrollo | 1/4 |
 | CHG-219 | M | Explorar el catálogo y armar el mercado desde el celular | in-progress | En verificación | 7/7 |
-| CHG-220 | S | Auditar y corregir patrones de interfaz antes de producción | in-progress | En verificación | 3/3 |
+| CHG-220 | S | Auditar y corregir patrones de interfaz antes de producción | in-progress | En verificación | 4/4 |
 <!-- team:table:end -->
 
 ## Prioridades y dependencias
