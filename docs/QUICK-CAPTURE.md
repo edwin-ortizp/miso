@@ -19,6 +19,8 @@ Registrar algo en un solo renglón: `Llamar a @ana mañana 3pm #trabajo !1 ~30m`
 
 ### Prioridad
 
+Decidido: se aceptan números y palabras.
+
 | Token | Valor |
 |---|---|
 | `!1`, `!urgente` | `urgent-important` |
@@ -29,6 +31,15 @@ Registrar algo en un solo renglón: `Llamar a @ana mañana 3pm #trabajo !1 ~30m`
 ### Fechas y horas
 
 - Zona horaria `America/Bogota`. Español neutro, con o sin tildes (`miercoles` y `miércoles`).
+- **Un número solo nunca es una hora.** Solo cuenta como hora con un marcador explícito:
+  - `9am`, `3pm`, `3 p. m.`
+  - `15:30`, `9h`
+  - `a las 9`, `a la 1`
+  - `de 3 a 5` (precedido de «de»)
+  - Un día seguido de una hora con marcador (`vie 3pm`)
+- **Hora sin a. m./p. m.** (`a las 3`, `de 3 a 5`): del 1 al 7 se lee p. m. y del 8 al 12 a. m. (12 es mediodía). El chip muestra la hora completa («3:00 p. m.») con un botón para cambiar a a. m. o p. m. Así la suposición queda a la vista y se corrige en un toque.
+- **Números que no son fecha ni hora:** después de «tarea», «número», «nº», «#», «capítulo», «cap», «punto», «paso», «versión», «v» o «x», el número nunca se interpreta como fecha ni hora.
+- `el 9` es un día del mes. Siempre sale como chip, así que se puede descartar.
 - Una hora sin fecha cae hoy si aún no pasó y mañana si ya pasó.
 - Un día de la semana es su próxima ocurrencia. Si es hoy, se toma hoy.
 - `15 dic` o `15/12` sin año toman el año en curso, o el siguiente si la fecha ya pasó.
@@ -65,6 +76,12 @@ Para sumar un módulo nuevo basta con escribir su esquema (`CaptureSchema`) y ag
 - **Personas:** `app/Support/Relationships/ContactMatcher.php`, extraído de la búsqueda que ya usa el MCP. Así el MCP y la captura encuentran a las mismas personas.
 - **UI:** el componente `x-ui.quick-capture` (`resources/js/quick-capture.js`) es la única pieza visual para cualquier módulo.
 
+### Android
+
+La app de Android es un WebView que carga la interfaz web (`Android/AGENTS.md`). Por eso la captura rápida funciona allí sin código nativo. Cada CHG verifica en el WebView que:
+- La lista de `@`/`#` no quede tapada por el teclado virtual.
+- Ninguna pantalla muestre el formato interno `@[Nombre](rel:id)`.
+
 ### Búsqueda inline (`@` y `#`)
 
 Funciona como etiquetar a alguien en un chat, sin pedir nada al servidor en cada tecla:
@@ -83,6 +100,12 @@ Funciona como etiquetar a alguien en un chat, sin pedir nada al servidor en cada
 | `Revisar informe vie ~2h` | Título «Revisar informe», viernes todo el día, 2 h estimadas |
 | `Pagar arriendo el 5 #casa` | Título «Pagar arriendo», día 5 del próximo mes si ya pasó |
 | `Escribir a soporte\@miso` | Título literal, sin chips |
+| `Revisar la tarea número 9 del gestor` | Título literal, sin chips: el 9 no es hora |
+| `Revisar tarea 9` | Título literal, sin chips |
+| `Llamar a mamá a las 3` | Hoy o mañana a las 15:00; el chip permite cambiar a a. m. |
+| `Gym a las 7` | 19:00; el chip permite cambiar a a. m. |
+| `Reunión a las 9` | 9:00; el chip permite cambiar a p. m. |
+| `Leer cap 12 mañana` | Mañana, todo el día; el 12 queda en el título |
 
 | Escribes (Diario) | Resultado |
 |---|---|

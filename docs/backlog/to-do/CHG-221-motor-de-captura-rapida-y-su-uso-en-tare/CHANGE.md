@@ -34,6 +34,9 @@ Hoy MiSo no entiende `@`, `#` ni fechas escritas en lenguaje natural: cada dato 
   - Dado `correo\@x.com`, cuando guardo, entonces el título conserva `correo@x.com` sin chips.
   - Dado que escribo `@` con el nombre de un contacto de otro usuario, entonces nunca aparece ni se vincula.
   - Dado el chat del compañero, cuando escribo `Comprar pan mañana 7am`, entonces la tarea se crea con esa fecha y hora.
+  - Dado `Revisar la tarea número 9 del gestor` o `Revisar tarea 9`, cuando hago una pausa, entonces no aparece ningún chip de fecha ni de hora y el título queda igual.
+  - Dado `Gym a las 7`, entonces el chip muestra «7:00 p. m.» con la opción de cambiar a a. m.; dado `Reunión a las 9`, entonces muestra «9:00 a. m.» con la opción de cambiar a p. m.
+  - Dado `!urgente` o `!1`, entonces la prioridad es «urgente e importante» en ambos casos.
 
 ## 3. UX/UI
 ### 3.1 Experiencia (ux-designer)
@@ -126,7 +129,9 @@ flowchart LR
   - Nada de `wire:model.live` en el renglón (CHG-195): la vista previa es una llamada explícita con debounce de unos 300 ms.
   - Por encima de unos 2.000 contactos, el índice pasa a modo remoto: debounce de 150 ms, `AbortController`, `limit 8`. La columna normalizada e indexada se agrega solo si se activa ese modo.
 - Riesgos y mitigación:
-  - Fechas ambiguas como `el 5`, `3` sin am/pm o «a las 3», que se lee como 15:00 si son entre 1 y 6: se cubren con una tabla de casos con `Carbon::setTestNow` y siempre se muestra el chip para corregir.
+  - Números que no son hora («tarea 9», «cap 12»): un número solo nunca es hora; se exige un marcador (`am`/`pm`, `:`, `h`, «a las», «de … a …»), y hay una lista de palabras que anulan la interpretación (`docs/QUICK-CAPTURE.md`).
+  - Hora sin a. m./p. m.: del 1 al 7 se lee p. m. y del 8 al 12 a. m. El chip siempre muestra la hora completa con un botón para cambiar a. m./p. m. Se prueba con una tabla de casos y `Carbon::setTestNow`.
+  - Teclado virtual en Android (WebView): la lista se ancla por encima del teclado y se reposiciona con `visualViewport`.
   - Nombres comunes que parecen fechas («Abril», «Domingo»): solo cuentan como persona con `@`, y la fecha exige contexto de palabra completa.
   - Un índice desactualizado: `ETag` más la invalidación por `*-changed`.
   - Fuga entre usuarios: toda consulta pasa por `BelongsToUser`, y hay pruebas con dos usuarios.
@@ -137,6 +142,8 @@ flowchart LR
 |---|---|---|---|
 | Tokens, comillas, escapes, píldora con id, token no aceptado | Funcional | Unit | tests/Unit/QuickCapture/QuickCaptureParserTest.php |
 | Hoy, mañana, día de la semana pasado o actual, hora pasada, `15 dic`, `el 5`, rangos, `~1h30` | Funcional | Unit | tests/Unit/QuickCapture/SpanishDateExpressionTest.php |
+| Números que no son hora (`tarea número 9`, `tarea 9`, `cap 12 mañana`) y regla 1–7 p. m. / 8–12 a. m. (`a las 3`, `a las 7`, `a las 9`) | Funcional | Unit | tests/Unit/QuickCapture/SpanishDateExpressionTest.php |
+| Lista de `@`/`#` con el teclado virtual en la app Android (WebView) | Interacción | Manual en dispositivo y Playwright con viewport móvil | tests/Browser/quick-capture.spec.js y registro en la bitácora |
 | Chips ok, ambiguo y sin coincidencia; aislamiento entre dos usuarios | Funcional | Feature | tests/Feature/QuickCapture/QuickCaptureResolverTest.php |
 | Índice: forma, orden, `ETag` y `304`, invalidación al crear un contacto, sin fuga | Funcional | Feature | tests/Feature/QuickCapture/QuickCaptureIndexTest.php |
 | Guardar desde `TaskEditor` con persona, categoría, prioridad, fecha y duración | Funcional | Feature | tests/Feature/TaskEditorQuickCaptureTest.php |
@@ -169,5 +176,7 @@ flowchart LR
 - Decisión (Edwin): motor determinista con chips para confirmar o corregir; sin IA.
 - Decisión (Edwin): MVP en Tareas, Diario y Planes, con una sola sintaxis y un solo motor.
 - Decisión (Edwin): búsqueda inline estilo chat al escribir `@`/`#`, eficiente: índice precargado, filtro local y `ETag`.
-- Pregunta: ¿`!` acepta también las palabras de la matriz (`!urgente`, `!importante`) o solo números? Propuesta: ambos, como en `docs/QUICK-CAPTURE.md`.
-- Pregunta: ¿«a las 3» sin am/pm se interpreta como 15:00 entre la 1 y las 6? Propuesta: sí, y el chip lo deja visible para corregir.
+- 2026-12-10 — Decisión (Edwin): `!` acepta números y palabras (`!1`…`!4`, `!urgente`, `!importante`).
+- 2026-12-10 — Decisión (Edwin): sin a. m./p. m., del 1 al 7 se lee p. m. y del 8 al 12 a. m. El chip muestra la hora y permite cambiarla.
+- 2026-12-10 — Decisión (Edwin): un número solo nunca es hora («revisar la tarea 9» no crea fecha). Solo cuenta con un marcador explícito.
+- 2026-12-10 — Decisión (Edwin): la app Android (WebView) debe quedar funcionando; se verifica en el dispositivo.

@@ -31,6 +31,8 @@ El Diario no tiene vínculo con personas. Este cambio reutiliza el componente de
   - Dado `@juan` escrito sin elegir, entonces se guarda como texto y no se crea vínculo.
   - Dado que se elimina la entrada o la persona, entonces el vínculo desaparece y lo demás sigue intacto.
   - Dado otro usuario, entonces nunca ve ni vincula mis contactos.
+  - Dado que menciono a Ana en tres entradas, cuando un asistente consulta `get-person-context-tool` para Ana, entonces la respuesta incluye esas entradas: las 5 más recientes, con fecha y resumen o primeras líneas, y las menciones como `@Nombre`.
+  - Dada la app Android, cuando escribo y leo el diario, entonces la lista de `@` funciona con el teclado virtual y nunca se ve el formato interno `@[Nombre](rel:id)`.
 
 ## 3. UX/UI
 ### 3.1 Experiencia (ux-designer)
@@ -116,6 +118,8 @@ flowchart LR
 | Aislamiento entre usuarios e id de otro usuario en el texto | Funcional | Feature | tests/Feature/JournalMentionsTest.php |
 | Lectura y escritura por MCP con menciones | Funcional | Feature | tests/Feature/Mcp/* (diario) |
 | `@` en el área de texto, teclado, lista en móvil | Interacción | Navegador | tests/Browser/quick-capture.spec.js (caso de Diario) |
+| `get-person-context-tool` con entradas del diario, límite de 5, texto plano y aislamiento | Funcional | Feature | tests/Feature/Mcp/* (contexto de persona) |
+| Escribir y leer el diario con menciones en la app Android (WebView) | Interacción | Manual en dispositivo | Registro en la bitácora |
 
 - Comando para verificar: `timeout 600 php artisan test --filter='Journal|QuickCapture|RelationshipHistory'`, `npm run build`, `php artisan ui:conformance`, `git diff --check`. Repetir con `DB_CONNECTION=mysql` por la migración con llaves compuestas.
 - Regresión a vigilar: autoguardado del diario, editor rápido de Inicio, resumen del diario, Historial de contactos (CHG-185) y la app Android si lee el texto del diario.
@@ -127,7 +131,7 @@ flowchart LR
 - [ ] T1 · Mencionar personas con @ mientras escribes en el diario — Resp: developer — Modelo: estandar — Archivos: app/Support/QuickCapture/JournalCaptureSchema.php, resources/views/livewire/journal/journal-entries.blade.php, app/Livewire/Home/Panel/QuickEditor.php — Hecho cuando: el criterio 1 pasa en escritorio y móvil.
 - [ ] T2 · Guardar el vínculo entre la entrada y la persona — Resp: developer — Modelo: estandar — Archivos: database/migrations/*journal_entry_relationship*, app/Models/JournalEntry.php, app/Models/Relationship.php, app/Support/Journal/JournalMentions.php, app/Livewire/Journal/JournalEntries.php — Hecho cuando: pasan los criterios 2, 4, 5 y 6.
 - [ ] T3 · Ver las entradas del diario en la ficha de la persona — Resp: developer — Modelo: estandar — Archivos: app/Support/Relationships/RelationshipHistoryEntries.php — Hecho cuando: pasa el criterio 3.
-- [ ] T4 · Leer el diario por MCP sin el formato interno — Resp: developer — Modelo: estandar — Archivos: app/Mcp/Tools/Journal/* — Hecho cuando: el MCP devuelve `@Nombre` y la lista de personas.
+- [ ] T4 · El asistente ve en el contexto de una persona lo que escribiste sobre ella en el diario — Resp: developer — Modelo: estandar — Archivos: app/Mcp/Tools/Journal/*, app/Mcp/Tools/Context/GetPersonContextTool.php — Hecho cuando: el MCP del diario devuelve `@Nombre` y la lista de personas, y el contexto de persona incluye sus 5 entradas más recientes (criterio 7).
 - [ ] T5 · Verificar recorridos y regresiones — Resp: qa-tester — Archivos: tests/Feature, tests/Browser — Hecho cuando: pasan las comprobaciones de la sección 5.
 
 ## 8. Bitácora de implementación (developer)
@@ -136,5 +140,6 @@ flowchart LR
 - 2026-12-10 — Creado en to-do/ (Borrador, nivel M)
 - Depende de CHG-221 (motor, índice y componente).
 - Decisión: en el Diario las menciones se conservan en el texto; solo `@` está activo.
-- Pregunta: ¿`get-person-context-tool` debe incluir las entradas del diario donde aparece la persona? Propuesta: sí, con las 5 más recientes y solo resumen o primeras líneas; confirmar antes de aprobar.
-- Pregunta: ¿la app Android muestra el texto del diario? Si es así, debe usar `JournalMentions::plain()` o un render equivalente; confirmar el alcance.
+- 2026-12-10 — Decisión (Edwin): `get-person-context-tool` incluye las entradas del diario donde se menciona a la persona: las 5 más recientes, con resumen o primeras líneas, en texto plano.
+- 2026-12-10 — Decisión (Edwin): en la ficha, las entradas aparecen en Historial con el tipo «Diario», gracias a la tabla `journal_entry_relationship`.
+- 2026-12-10 — Decisión (Edwin): la app Android es un WebView y hereda la funcionalidad; igual se verifica en el dispositivo (lista con teclado virtual y sin formato interno visible).

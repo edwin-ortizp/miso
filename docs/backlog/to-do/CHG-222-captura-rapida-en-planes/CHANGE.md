@@ -101,6 +101,7 @@ flowchart LR
 | Guardar un plan con personas, fecha, hora y categoría nueva | Funcional | Feature | tests/Feature/PlanQuickCaptureTest.php |
 | Aislamiento entre usuarios y `@` ambiguo | Funcional | Feature | tests/Feature/PlanQuickCaptureTest.php |
 | Diálogo de planes en móvil con la lista anclada | Interacción | Navegador | tests/Browser/quick-capture.spec.js (caso de Planes) |
+| Crear un plan con captura en la app Android (WebView) | Interacción | Manual en dispositivo | Registro en la bitácora |
 
 - Comando para verificar: `timeout 600 php artisan test --filter='QuickCapture|Plan'`, `npm run build`, `php artisan ui:conformance`, `git diff --check`.
 - Regresión a vigilar: crear y editar planes sin captura, y el MCP `create-plan-tool`.
@@ -118,4 +119,5 @@ flowchart LR
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-10 — Creado en to-do/ (Borrador, nivel M)
 - Depende de CHG-221: no se inicia hasta que el motor y el componente estén cerrados.
-- Pregunta: ¿`#` en Planes debería apuntar también a círculos o etiquetas del plan? Propuesta: solo la categoría, para mantener un significado por símbolo; se revisa con el uso.
+- 2026-12-10 — Decisión (Edwin): en Planes, `#` es solo la categoría, para que cada símbolo signifique lo mismo en toda la app.
+- 2026-12-10 — Decisión (Edwin): las reglas de horas de CHG-221 aplican igual en Planes (un número solo nunca es hora; 1–7 p. m., 8–12 a. m.).
