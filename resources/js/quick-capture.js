@@ -110,6 +110,10 @@ export function registerQuickCapture(Alpine) {
         remoteTimer: null,
         remoteController: null,
         announcement: '',
+        seq: 0,
+        inFlight: false,
+        stale: false,
+        helpOpen: false,
         listId: config.id ? `${config.id}-list` : 'quick-capture-list',
 
         init() {
@@ -131,6 +135,7 @@ export function registerQuickCapture(Alpine) {
         },
 
         onInput(event) {
+            this.seq++;
             this.updateSuggestions(event.target);
             this.schedulePreview();
         },
@@ -140,7 +145,10 @@ export function registerQuickCapture(Alpine) {
             this.token = token;
             if (!token) return this.close();
             this.kind = token.trigger === '@' ? 'person' : 'category';
+            const seq = this.seq;
             await this.ensureIndex();
+            // Una tecla (o Esc) mientras cargaba el índice deja esta lista sin efecto.
+            if (seq !== this.seq) return;
             if (this.kind === 'person' && this.index.remote) return this.searchRemote(token.query);
             const source = this.kind === 'person' ? this.index.contacts : this.index.categories;
             this.show(filterIndex(source, token.query, this.kind));
@@ -180,11 +188,12 @@ export function registerQuickCapture(Alpine) {
         },
 
         onKeydown(event) {
+            if (event.key === 'Escape') this.seq++;
             if (!this.open) return;
             if (event.key === 'ArrowDown') { event.preventDefault(); this.move(1); }
             else if (event.key === 'ArrowUp') { event.preventDefault(); this.move(-1); }
             else if ((event.key === 'Enter' || event.key === 'Tab') && this.items[this.active]) { event.preventDefault(); this.choose(this.items[this.active]); }
-            else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.close(); }
+            else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.seq++; this.close(); }
         },
 
         choose(item) {
@@ -193,9 +202,13 @@ export function registerQuickCapture(Alpine) {
             const trigger = this.token.trigger;
             const { text, caret } = insertToken(this.text, this.token, trigger, label);
             this.picks[`${this.kind}:${normalize(label)}`] = this.kind === 'person' ? item.id : item.key;
+            // El campo se actualiza en el acto: una tecla escrita justo después cae tras el nombre.
+            const input = this.$refs.input;
+            input.value = text;
+            input.focus();
+            input.setSelectionRange(caret, caret);
             this.text = text;
             this.close();
-            this.$nextTick(() => { this.$refs.input.focus(); this.$refs.input.setSelectionRange(caret, caret); });
             this.schedulePreview(0);
         },
 
@@ -204,12 +217,30 @@ export function registerQuickCapture(Alpine) {
             this.previewTimer = setTimeout(() => this.preview(), delay);
         },
 
+        // Una sola petición a la vez: si el renglón cambió mientras esperaba, se vuelve a
+        // pedir con el texto más reciente, así la última respuesta siempre corresponde a él.
         async preview() {
+            if (this.inFlight) { this.stale = true; return; }
+            this.inFlight = true;
             const sent = this.text;
-            const result = await this.$wire[config.method ?? 'previewCapture'](sent, { picks: this.picks, dismissed: this.dismissed, meridiem: this.meridiem });
-            if (sent !== this.text) return;
-            this.chips = result?.chips ?? [];
-            this.announcement = this.chips.map((chip) => chip.label).join(', ');
+            const options = JSON.stringify({ picks: this.picks, dismissed: this.dismissed, meridiem: this.meridiem });
+            let result = null;
+            try {
+                result = await this.$wire[config.method ?? 'previewCapture'](sent, JSON.parse(options));
+            } catch {
+                // Sin respuesta, el renglón sigue siendo texto: el formulario se guarda igual.
+            } finally {
+                this.inFlight = false;
+            }
+            const current = JSON.stringify({ picks: this.picks, dismissed: this.dismissed, meridiem: this.meridiem });
+            if (this.stale || sent !== this.text || options !== current) {
+                this.stale = false;
+                return this.preview();
+            }
+            if (result) {
+                this.chips = result.chips ?? [];
+                this.announcement = this.chips.map((chip) => chip.label).join(', ');
+            }
         },
 
         dismiss(chip) {

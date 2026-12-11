@@ -40,6 +40,7 @@ Antes de copiar código entre módulos, usa la pieza común que ya existe:
 | Gestionar categorías de un catálogo (`user_categories`) | trait `ManagesUserCategories` y parcial `livewire/category/partials/section` | `app/Livewire/Concerns`; la página `categories.settings` también los usa |
 | Ajustes de un módulo con secciones | `SECTIONS` como mapa en el componente, rutas por sección con `->defaults('section', …)`, `#[Locked] $section` con 404 en `mount`, y `<x-settings-sections>` con las clases `module-settings-*` | Hidratación, Ejercicio, Ánimo, Formación, Comidas, Tareas, Planes y otros |
 | Listas de gestión con búsqueda, orden, filtros y paginación | `WithManagementCard` y `x-ui.management-card` | `app/Livewire/Concerns` |
+| Escribir un registro en un renglón (`@persona`, `#categoría`, `!1`, `~30m`, fechas en español) | Motor `app/Support/QuickCapture` (parser, `SpanishDateExpression`, `QuickCaptureResolver`, un `CaptureSchema` por módulo), `ContactMatcher` para buscar personas y `x-ui.quick-capture` | Contrato en [docs/QUICK-CAPTURE.md](QUICK-CAPTURE.md); no definas otra sintaxis (CHG-221) |
 
 Para sumar un catálogo con favoritos basta registrarlo en `config/catalog_picker.php` (modelo y, si hay «más usados», tabla de registros y clave foránea).
 

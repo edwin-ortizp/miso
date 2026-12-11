@@ -7,6 +7,8 @@
     background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
     font-size: .75rem; font-weight: 600;
 }
+.md-quick-capture__help-row { display: flex; }
+.md-quick-capture__help-row .md-btn-text { padding-inline: 4px; }
 .md-quick-capture__help { margin: 0; }
 .md-quick-capture__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .md-quick-capture__chip { max-width: 100%; height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }

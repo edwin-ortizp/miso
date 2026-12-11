@@ -9,7 +9,7 @@ La aplicación real permite presentar el FAB como el Pokémon favorito. La prefe
 3. Elegir «Ver tareas» y Hoy, Vencidas, Próximas, Sin fecha o Todas. Solo cambia el filtro de fecha; se conservan búsqueda, categoría y estado. Los chips y el total de la lista reflejan el mismo estado.
 4. Elegir «Ordenar» y un orden existente. «Inicio» regresa a los accesos iniciales.
 5. «¿Qué sigue?» propone una pendiente dentro de la lista filtrada: vencidas, luego hoy, después el resto; prioridad y orden cronológico dentro de cada grupo. Abrir y Completar revalidan la tarea. Una recurrencia abre su confirmación sin anunciar éxito prematuro.
-6. Escribir «ver tareas» muestra una sugerencia: flechas y Enter la seleccionan/ejecutan. Enter sin selección sigue creando el texto como tarea. No hay IA ni interpretación automática de instrucciones.
+6. Escribir «ver tareas» muestra una sugerencia: flechas y Enter la seleccionan/ejecutan. Enter sin selección sigue creando el texto como tarea. No hay IA ni interpretación automática de instrucciones; una tarea suelta sí entiende fecha y hora con la sintaxis común de [captura rápida](QUICK-CAPTURE.md) («Comprar pan mañana 7am»), sin IA (CHG-221).
 7. Comprobar Agua y Ánimo: un vaso conserva el chat abierto; ánimo continúa a energía. Sin colección, verificar el FAB tradicional.
 
 ## Contratos y aislamiento

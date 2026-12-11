@@ -136,12 +136,10 @@ final class QuickCaptureResolver
             return self::chip($token, 'unmatched', $token->name);
         }
 
-        return self::chip($token, 'ambiguous', $token->name) + [
-            'options' => $matches->sortBy('full_name')->take(6)->map(fn (Relationship $person) => [
+        return ['options' => $matches->sortBy('full_name')->take(6)->map(fn (Relationship $person) => [
                 'id' => $person->id,
                 'label' => $person->nickname && $person->nickname !== $person->full_name ? "{$person->full_name} ({$person->nickname})" : $person->full_name,
-            ])->values()->all(),
-        ];
+            ])->values()->all()] + self::chip($token, 'ambiguous', $token->name);
     }
 
     /** @param array<string, string> $categories key => name */
@@ -164,9 +162,8 @@ final class QuickCaptureResolver
             return self::chip($token, 'unmatched', $token->name);
         }
 
-        return self::chip($token, 'ambiguous', $token->name) + [
-            'options' => array_map(fn ($key, $name) => ['id' => (string) $key, 'label' => $name], array_keys(array_slice($matches, 0, 6, true)), array_slice($matches, 0, 6, true)),
-        ];
+        return ['options' => array_map(fn ($key, $name) => ['id' => (string) $key, 'label' => $name], array_keys(array_slice($matches, 0, 6, true)), array_slice($matches, 0, 6, true))]
+            + self::chip($token, 'ambiguous', $token->name);
     }
 
     private static function chip(CaptureToken $token, string $state, string $label, mixed $value = null): array

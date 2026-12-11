@@ -1,5 +1,5 @@
 # Plan del equipo
-_Última actualización: 2026-12-10_
+_Última actualización: 2026-12-11_
 
 > Tabla generada por `node .claude/team.mjs`. No la edites a mano.
 
@@ -224,7 +224,7 @@ _Última actualización: 2026-12-10_
 | CHG-218 | M | Asegurar la identidad de presentaciones, tiendas y conversiones del catálogo | in-progress | En desarrollo | 1/4 |
 | CHG-219 | M | Explorar el catálogo y armar el mercado desde el celular | in-progress | En verificación | 7/7 |
 | CHG-220 | S | Auditar y corregir patrones de interfaz antes de producción | in-progress | En verificación | 4/4 |
-| CHG-221 | M | Motor de captura rápida y su uso en Tareas | in-progress | En desarrollo | 0/5 |
+| CHG-221 | M | Motor de captura rápida y su uso en Tareas | in-progress | En verificación | 4/5 |
 | CHG-222 | M | Captura rápida en Planes | to-do | Borrador | 0/3 |
 | CHG-223 | M | Menciones de personas en el Diario | to-do | Borrador | 0/5 |
 <!-- team:table:end -->

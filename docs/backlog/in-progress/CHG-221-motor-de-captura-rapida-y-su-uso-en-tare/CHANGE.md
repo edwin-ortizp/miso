@@ -1,5 +1,5 @@
 # CHG-221 · Motor de captura rápida y su uso en Tareas
-**Estado:** En desarrollo
+**Estado:** En verificación
 **Nivel:** M
 **Modelo sugerido:** estandar
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
@@ -165,13 +165,22 @@ flowchart LR
   - `docs/companion-chat.md`: hoy dice «sin interpretación»; precisar que entiende fechas y horas de la sintaxis común, sin IA.
 
 ## 7. Tareas
-- [ ] T1 · Escribir una tarea en un renglón y ver chips de persona, fecha, categoría, prioridad y duración — Resp: developer — Modelo: estandar — Archivos: app/Support/QuickCapture/*, app/Livewire/Task/TaskEditor.php, resources/views/livewire/task — Hecho cuando: los criterios de aceptación 2 a 5 pasan con pruebas unitarias y feature.
-- [ ] T2 · Buscar personas y categorías al escribir @ o # sin que el sistema se ponga lento — Resp: developer — Modelo: estandar — Archivos: app/Support/Relationships/ContactMatcher.php, app/Http/Controllers/QuickCaptureIndexController.php, routes/web.php, resources/views/components/ui/quick-capture.blade.php, resources/js/quick-capture.js — Hecho cuando: el índice responde con `ETag`/`304`, el filtro es local y el MCP de contactos no tiene regresiones.
-- [ ] T3 · El chat del compañero entiende fechas y horas — Resp: developer — Modelo: estandar — Archivos: app/Livewire/Task/TaskList.php, docs/companion-chat.md — Hecho cuando: el criterio 7 pasa.
-- [ ] T4 · Documentar la sintaxis y el componente — Resp: developer — Modelo: estandar — Archivos: docs/QUICK-CAPTURE.md, docs/ARCHITECTURE.md, docs/design-system.md — Hecho cuando: la sección 6 está aplicada.
+- [x] T1 · Escribir una tarea en un renglón y ver chips de persona, fecha, categoría, prioridad y duración — Resp: developer — Modelo: estandar — Archivos: app/Support/QuickCapture/*, app/Livewire/Task/TaskEditor.php, resources/views/livewire/task — Hecho cuando: los criterios de aceptación 2 a 5 pasan con pruebas unitarias y feature.
+- [x] T2 · Buscar personas y categorías al escribir @ o # sin que el sistema se ponga lento — Resp: developer — Modelo: estandar — Archivos: app/Support/Relationships/ContactMatcher.php, app/Http/Controllers/QuickCaptureIndexController.php, routes/web.php, resources/views/components/ui/quick-capture.blade.php, resources/js/quick-capture.js — Hecho cuando: el índice responde con `ETag`/`304`, el filtro es local y el MCP de contactos no tiene regresiones.
+- [x] T3 · El chat del compañero entiende fechas y horas — Resp: developer — Modelo: estandar — Archivos: app/Livewire/Task/TaskList.php, docs/companion-chat.md — Hecho cuando: el criterio 7 pasa.
+- [x] T4 · Documentar la sintaxis y el componente — Resp: developer — Modelo: estandar — Archivos: docs/QUICK-CAPTURE.md, docs/ARCHITECTURE.md, docs/design-system.md — Hecho cuando: la sección 6 está aplicada.
 - [ ] T5 · Verificar recorridos, accesibilidad, responsive y rendimiento — Resp: qa-tester — Archivos: tests/Browser/quick-capture.spec.js — Hecho cuando: pasan las comprobaciones de la sección 5.
 
 ## 8. Bitácora de implementación (developer)
+
+- T1 · Motor en `app/Support/QuickCapture` (parser, `SpanishDateExpression`, `QuickCaptureResolver`, `TaskCaptureSchema`). `TaskEditor` incorpora `previewCapture` mediante `InteractsWithQuickCapture`: llena el borrador y solo limpia los campos que la línea había puesto y nadie cambió a mano. Las personas quedan en el título con su nombre («Llamar a Ana Gómez») y se vinculan en `relations`. Los nombres ambiguos o sin coincidencia nunca se vinculan.
+- T2 · `ContactMatcher` extraído de `ResolvesContact`; el MCP delega en él sin cambios de comportamiento. Ruta `GET /quick-capture/index` (auth, throttle) con versión por conteos y última fecha de cambio, `ETag` y `304`; modo remoto con `?q=` por encima de 2.000 contactos. `x-ui.quick-capture` + `resources/js/quick-capture.js`: filtro local sin tildes, lista accesible (combobox/listbox), chips, cambio a. m./p. m., ayuda tras un botón.
+- T3 · `quickCreateTasks` interpreta fecha y hora en una tarea suelta cuando el chat no trae día elegido.
+- T4 · `docs/QUICK-CAPTURE.md` vigente para Tareas; referencias en ARCHITECTURE, design-system y companion-chat.
+- Desviación del boceto: al elegir una sugerencia el renglón muestra `@"Ana Gómez"` (texto) en lugar de una píldora dentro del campo; el id viaja aparte y el chip muestra la persona. Evita un campo `contenteditable`. El parser ya admite `@[Nombre](rel:id)` para el Diario.
+- Hora sin marcador `9h` no se implementó: generaba falsos positivos («Leer 2h»); se quitó de la especificación.
+- Carreras corregidas en navegador: Esc mientras carga el índice ya no abre la lista ni llega al diálogo; una sola petición de vista previa a la vez (la última siempre corresponde al texto actual); elegir una sugerencia actualiza el campo en el acto para no perder la tecla siguiente.
+- Validación · PHP 8.4: `tests/Unit/QuickCapture` y `tests/Feature/QuickCapture` 44/44; con `tests/Feature/Mcp`, TaskEditorRelations, CompanionChat, TaskListQuickActions y TaskBulkEditor 308/309. La falla `TaskBulkEditorTest::test_shared_individual_dialog_uses_canonical_sections_without_bulk_controls` se reproduce en el código base. JS `npm run test:js` 78/78 (incluye `quick-capture.test.js`, filtro de 2.000 contactos < 5 ms). Playwright `tests/Browser/quick-capture.config.js` 3/3 en cinco corridas en frío (escritorio, móvil 390 px, axe sin violaciones en el componente, sin peticiones al teclear `@an`). `npm run build` y `git diff --check` pasan. `ui:conformance`: 11 desviaciones antes y después, ninguna nueva. Pendiente: probar en la app Android (WebView) en un dispositivo y la suite contra MySQL (no hay MySQL en este contenedor).
 
 ## 9. Preguntas abiertas, decisiones e historial
 - 2026-12-10 — Creado en to-do/ (Borrador, nivel M)
@@ -184,3 +193,4 @@ flowchart LR
 - 2026-12-10 — Decisión (Edwin): la app Android (WebView) debe quedar funcionando; se verifica en el dispositivo.
 - 2026-12-10 — Aprobado por el usuario (Compuerta 2)
 - 2026-12-10 — Movido a in-progress/ (En desarrollo)
+- 2026-12-11 — Implementación terminada → En verificación

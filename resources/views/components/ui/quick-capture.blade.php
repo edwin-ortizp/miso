@@ -43,7 +43,13 @@
             </li>
         </ul>
     </div>
-    <p id="{{ $id }}-help" class="md-supporting-text md-quick-capture__help">{{ $help }}</p>
+    <div class="md-quick-capture__help-row">
+        <button type="button" class="md-btn-text md-btn--sm" x-on:click="helpOpen = ! helpOpen"
+                x-bind:aria-expanded="helpOpen" aria-controls="{{ $id }}-help">
+            <i class="bi bi-question-circle" aria-hidden="true"></i> Atajos para escribir más rápido
+        </button>
+    </div>
+    <p id="{{ $id }}-help" class="md-supporting-text md-quick-capture__help" x-show="helpOpen" x-cloak>{{ $help }}</p>
     <div class="md-quick-capture__chips" x-show="chips.length" x-cloak role="group" aria-label="Lo que entendí">
         <template x-for="chip in chips" :key="chip.key">
             <span class="md-chip md-chip-input md-applied-chip md-quick-capture__chip"

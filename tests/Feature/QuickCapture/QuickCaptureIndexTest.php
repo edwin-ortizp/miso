@@ -56,7 +56,7 @@ class QuickCaptureIndexTest extends TestCase
 
     public function test_requires_authentication(): void
     {
-        $this->getJson(route('quick-capture.index'))->assertUnauthorized();
+        $this->getJson(route('quick-capture.index'))->assertRedirect(); // La app redirige al login también en peticiones JSON.
     }
 
     private function person(User $user, string $name): Relationship

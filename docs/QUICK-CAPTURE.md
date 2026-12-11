@@ -1,6 +1,6 @@
 # Captura rápida: sintaxis única de MiSo
 
-Estado: propuesta. La implementan CHG-221 (motor y Tareas), CHG-222 (Planes) y CHG-223 (Diario). Este documento es el contrato: cualquier módulo que adopte la captura rápida usa esta sintaxis y este motor. No define una convención propia.
+Estado: vigente en Tareas (CHG-221). Planes (CHG-222) y Diario (CHG-223) están pendientes. Este documento es el contrato: cualquier módulo que adopte la captura rápida usa esta sintaxis y este motor. No define una convención propia.
 
 ## Objetivo
 
@@ -33,7 +33,7 @@ Decidido: se aceptan números y palabras.
 - Zona horaria `America/Bogota`. Español neutro, con o sin tildes (`miercoles` y `miércoles`).
 - **Un número solo nunca es una hora.** Solo cuenta como hora con un marcador explícito:
   - `9am`, `3pm`, `3 p. m.`
-  - `15:30`, `9h`
+  - `15:30`
   - `a las 9`, `a la 1`
   - `de 3 a 5` (precedido de «de»)
   - Un día seguido de una hora con marcador (`vie 3pm`)
@@ -53,7 +53,8 @@ Decidido: se aceptan números y palabras.
 2. **Consumir o conservar.** En Tareas y Planes los tokens se consumen: salen del título y llenan campos. En el Diario se conservan en el texto, porque es narrativa, y solo crean el vínculo.
 3. **Nada se adivina.** Si un `@nombre` coincide con varios contactos o con ninguno, el chip queda "por confirmar" y muestra opciones. Guardar no inventa vínculos.
 4. **Descartar devuelve el texto.** Quitar un chip regresa su texto original al título o al cuerpo.
-5. **Lo elegido no se vuelve a buscar.** Elegir una sugerencia inserta el token con su identificador (`@[Ana María](rel:123)`, visible como píldora). Al guardar, el servidor valida que ese id pertenece al usuario.
+5. **Lo elegido no se vuelve a buscar.** Elegir una sugerencia escribe el nombre en el renglón (`@"Ana María"` si tiene espacios) y el navegador envía aparte su identificador. El servidor valida que ese id pertenece al usuario, así dos contactos con el mismo nombre no se confunden. El parser también entiende la forma `@[Ana María](rel:id)` para superficies que guarden la mención con su id (Diario, CHG-223).
+7. **Las personas siguen en el texto.** En Tareas y Planes, `@ana` se reemplaza por el nombre de la persona confirmada («Llamar a @ana» queda «Llamar a Ana Gómez»); el resto de tokens sale del título.
 6. **El formulario sigue mandando.** La captura llena los mismos campos del editor del módulo, que siguen visibles y editables.
 
 ## Esquemas por módulo
@@ -68,7 +69,7 @@ Para sumar un módulo nuevo basta con escribir su esquema (`CaptureSchema`) y ag
 
 ## Arquitectura
 
-- **Motor (PHP, única fuente de verdad):** `app/Support/QuickCapture/`.
+- **Motor (PHP, única fuente de verdad):** `app/Support/QuickCapture/`. En Tareas lo usa `app/Livewire/Task/Concerns/InteractsWithQuickCapture.php` (método `previewCapture`), y el chat del compañero lo usa para la fecha y la hora de una tarea suelta.
   - `QuickCaptureParser` es puro y no consulta la base de datos.
   - `SpanishDateExpression` interpreta fechas y horas.
   - `QuickCaptureResolver` resuelve los tokens contra los datos del usuario, con su scope.
@@ -88,15 +89,15 @@ Funciona como etiquetar a alguien en un chat, sin pedir nada al servidor en cada
 
 1. **Índice precargado.** `GET /quick-capture/index` devuelve un índice compacto: contactos `{id, nombre, apodo, alias, color}` y categorías. Se pide la primera vez que se abre una captura y se guarda en memoria y en `sessionStorage`.
 2. **Filtro local.** El filtrado se hace en el navegador: prefijo de palabra, sin tildes ni mayúsculas, 8 resultados como máximo. El orden (favoritos y uso) llega del servidor.
-3. **Índice al día.** El índice lleva una versión y la respuesta usa `ETag`: si nada cambió, el servidor responde `304`. Al crear o editar contactos o categorías, la versión cambia.
+3. **Índice al día.** El índice lleva una versión calculada con conteos y la última fecha de cambio de contactos, alias y categorías, y la respuesta usa `ETag`: si nada cambió, el servidor responde `304` sin leer las listas.
 4. **Modo remoto.** Si un usuario tiene más de unos 2.000 contactos, la búsqueda pasa a ser remota: debounce de 150 ms, se cancela la petición anterior y la consulta usa una columna normalizada e indexada.
-5. **Fechas.** Se interpretan en el servidor con debounce de unos 300 ms, cuando haces una pausa al escribir.
+5. **Fechas.** Se interpretan en el servidor con debounce de unos 300 ms, cuando haces una pausa al escribir. Hay una sola petición a la vez: si el renglón cambió mientras esperaba, se vuelve a pedir con el texto más reciente.
 
 ## Ejemplos
 
 | Escribes (Tareas) | Resultado |
 |---|---|
-| `Llamar a @ana mañana 3pm #trabajo !1` | Título «Llamar a», persona Ana, mañana 15:00, categoría Trabajo, urgente e importante |
+| `Llamar a @ana mañana 3pm #trabajo !1` | Título «Llamar a Ana Gómez», persona vinculada, mañana 15:00, categoría Trabajo, urgente e importante |
 | `Revisar informe vie ~2h` | Título «Revisar informe», viernes todo el día, 2 h estimadas |
 | `Pagar arriendo el 5 #casa` | Título «Pagar arriendo», día 5 del próximo mes si ya pasó |
 | `Escribir a soporte\@miso` | Título literal, sin chips |
