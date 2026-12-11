@@ -61,6 +61,7 @@
 @import './m3/patterns/_markdown.css';
 @import './m3/patterns/_auth.css';
 @import './m3/patterns/_companion-chat.css';
+@import './m3/patterns/_quick-capture.css';
 
 /* 4. Archetypes */
 @import './m3/archetypes/_layout.css';

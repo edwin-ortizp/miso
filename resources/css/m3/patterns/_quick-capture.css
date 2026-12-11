@@ -1,0 +1,18 @@
+/* Captura rápida (CHG-221): renglón con sugerencias de @ y # y chips de lo entendido. */
+.md-quick-capture { display: grid; gap: 6px; margin-bottom: 12px; }
+.md-quick-capture__field .md-quick-capture__list { max-height: min(260px, 45dvh); }
+.md-quick-capture__option { display: flex; align-items: center; gap: 10px; }
+.md-quick-capture__avatar {
+    display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
+    font-size: .75rem; font-weight: 600;
+}
+.md-quick-capture__help { margin: 0; }
+.md-quick-capture__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.md-quick-capture__chip { max-width: 100%; height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }
+.md-quick-capture__chip--pending {
+    border-color: var(--md-custom-color-warning);
+    background: var(--md-custom-color-warning-container);
+    color: var(--md-custom-color-on-warning-container);
+}
+.md-quick-capture__flip { min-height: 24px; padding: 0 6px; }

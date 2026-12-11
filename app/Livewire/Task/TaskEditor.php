@@ -18,6 +18,8 @@ use Illuminate\Validation\ValidationException;
 
 class TaskEditor extends TaskList
 {
+    use Concerns\InteractsWithQuickCapture;
+
     public $statusQuery = 'pending';
     public $filter = [];
     public $categoryFilter = [];
@@ -94,6 +96,7 @@ class TaskEditor extends TaskList
         $task = $id ? Task::where('user_id', auth()->id())->findOrFail($id) : null;
         parent::openForm($id);
         $this->creationContact = null;
+        $this->captureApplied = [];
         $this->editorIntent = '';
         $this->scheduleLocked = (bool) $task?->schedule_locked;
         if ($task) $this->statusId = (string) ($task->status_id ?? '');
@@ -294,6 +297,7 @@ class TaskEditor extends TaskList
     {
         parent::closeForm();
         $this->creationContact = null;
+        $this->captureApplied = [];
         $this->dispatch('task-records-changed')->to(TaskList::class);
         $this->dispatch('task-calendar-refresh');
     }

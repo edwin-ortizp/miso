@@ -69,6 +69,12 @@
                         <x-ui.textarea name="bulkTitles" label="Tareas" :id="$dialogId.'-bulk-titles'" rows="6" wire:model="bulkTitles"
                             help="Una tarea por línea. Los campos comunes se aplican a todas." />
                     @else
+                        @if ($localEditor && ! $editingId)
+                            {{-- CHG-221: un renglón que llena los campos de abajo; solo al crear. --}}
+                            <div x-show="!$wire.editingId" wire:ignore>
+                                <x-ui.quick-capture :id="$dialogId.'-quick-capture'" label="Escribe tu tarea" clear-on="task-editor" />
+                            </div>
+                        @endif
                         <x-ui.field name="title" label="Título" :id="$dialogId.'-task-title'" wire:model="title" required />
                     @endif
                     @include('partials.markdown-editor', [

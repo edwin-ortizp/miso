@@ -36,6 +36,8 @@ El Diario no tiene vínculo con personas. Este cambio reutiliza el componente de
 
 ## 3. UX/UI
 ### 3.1 Experiencia (ux-designer)
+Plantilla: diálogo canónico de creación (`x-ui.form-dialog` abierto desde el FAB) sobre la pantalla actual, con un campo de captura arriba del formulario existente. En el Diario, el editor de la entrada del día en su pantalla actual.
+
 - Flujo y cantidad de pasos: escribir en el diario → `@` → elegir → seguir escribiendo. No hay pasos nuevos: el guardado sigue como hoy, incluido el autoguardado.
 - Qué contiene cada pantalla y qué es lo más importante: el área de texto del diario conserva su tamaño y su foco. En lectura, las menciones se ven como enlaces discretos. No hay fila de chips, porque el texto se conserva; debajo del área solo aparece «Personas en esta entrada: Mamá, Juan Pablo».
 - Estados:

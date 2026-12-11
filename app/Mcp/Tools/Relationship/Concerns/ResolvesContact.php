@@ -4,6 +4,7 @@ namespace App\Mcp\Tools\Relationship\Concerns;
 
 use App\Models\Circle;
 use App\Models\Relationship;
+use App\Support\Relationships\ContactMatcher;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Mcp\Response;
@@ -83,45 +84,6 @@ trait ResolvesContact
      */
     protected function matchContacts(string $name, bool $activeOnly = false): Collection
     {
-        $term = mb_strtolower(trim($name));
-
-        if ($term === '') {
-            return new Collection;
-        }
-
-        $base = fn () => Auth::user()->relationships()
-            ->when($activeOnly, fn ($query) => $query->active());
-
-        $exact = $base()
-            ->where(fn ($query) => $query
-                ->whereRaw('lower(full_name) = ?', [$term])
-                ->orWhereRaw('lower(nickname) = ?', [$term])
-                ->orWhereHas('aliases', fn ($aliases) => $aliases->whereRaw('lower(alias) = ?', [$term])))
-            ->get();
-
-        if ($exact->isNotEmpty()) {
-            return $exact;
-        }
-
-        $like = addcslashes($term, '%_');
-
-        $wordStart = $base()
-            ->where(fn ($query) => $query
-                ->where('full_name', 'like', "{$like}%")
-                ->orWhere('full_name', 'like', "% {$like}%")
-                ->orWhere('nickname', 'like', "{$like}%")
-                ->orWhereHas('aliases', fn ($aliases) => $aliases->where('alias', 'like', "{$like}%")))
-            ->get();
-
-        if ($wordStart->isNotEmpty()) {
-            return $wordStart;
-        }
-
-        return $base()
-            ->where(fn ($query) => $query
-                ->where('full_name', 'like', "%{$like}%")
-                ->orWhere('nickname', 'like', "%{$like}%")
-                ->orWhereHas('aliases', fn ($aliases) => $aliases->where('alias', 'like', "%{$like}%")))
-            ->get();
+        return ContactMatcher::match((int) Auth::id(), $name, $activeOnly);
     }
 }

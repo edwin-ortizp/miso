@@ -301,6 +301,21 @@ class TaskList extends Component
             $this->startDate = $day->toDateString();
             $this->startTime = $time;
         }
+        // CHG-221: una sola tarea entiende la fecha y la hora escritas («Comprar pan mañana 7am»).
+        if (! $day && $count === 1) {
+            $parsed = \App\Support\QuickCapture\QuickCaptureParser::parse(trim($text), [\App\Support\QuickCapture\QuickCaptureParser::DATE]);
+            $date = $parsed->ofType(\App\Support\QuickCapture\QuickCaptureParser::DATE)[0]->value ?? null;
+            $title = $parsed->render(fn () => '');
+            if ($date !== null && $title !== '') {
+                $this->bulkTitles = $title;
+                $this->startDate = $date->date;
+                $this->startTime = $date->startTime;
+                if ($date->endTime !== null) {
+                    $this->endDate = $date->date;
+                    $this->endTime = $date->endTime;
+                }
+            }
+        }
         $this->saveBulk();
 
         if ($this->getErrorBag()->isNotEmpty()) {

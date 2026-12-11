@@ -12,6 +12,7 @@ import { Alpine, Livewire } from '../../vendor/livewire/livewire/dist/livewire.e
 import { registerPomodoroTimer } from './pomodoro-timer';
 import { registerFocusCompanion } from './focus-companion';
 import { registerCompanionChat } from './companion-chat';
+import { registerQuickCapture } from './quick-capture';
 import { registerUiSurfaces } from './ui-surfaces';
 import { markPlatform, registerAppFrame, registerPageTransitions } from './app-frame';
 import { registerInstallPrompt, registerPushToggle, registerServiceWorker } from './pwa';
@@ -34,6 +35,7 @@ registerGameReveal(Alpine);
 registerPomodoroTimer(Alpine);
 registerFocusCompanion(Alpine);
 registerCompanionChat(Alpine);
+registerQuickCapture(Alpine);
 registerWallPanel(Alpine);
 registerUiSurfaces(Alpine);
 registerEnergyPricing(Alpine);

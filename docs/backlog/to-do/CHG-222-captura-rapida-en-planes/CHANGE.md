@@ -33,6 +33,8 @@ Reutilizar el motor y el componente de captura rápida de CHG-221 en el diálogo
 
 ## 3. UX/UI
 ### 3.1 Experiencia (ux-designer)
+Plantilla: diálogo canónico de creación (`x-ui.form-dialog` abierto desde el FAB) sobre la pantalla actual, con un campo de captura arriba del formulario existente. En el Diario, el editor de la entrada del día en su pantalla actual.
+
 - Flujo y cantidad de pasos: FAB de Planes → «Nuevo plan» → renglón con el foco → chips → Guardar. Igual que en Tareas (CHG-221).
 - Qué contiene cada pantalla y qué es lo más importante: el renglón va arriba de la sección «Básico» del diálogo. Las secciones (lugar, enlaces, imágenes, recordatorios) no cambian.
 - Estados: los mismos de CHG-221, más el chip «Crear categoría {nombre}» para `#` sin coincidencia.

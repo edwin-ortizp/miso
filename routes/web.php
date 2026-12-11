@@ -83,6 +83,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [RegisterController::class, 'register']);
 });
 
+Route::get('/quick-capture/index', \App\Http\Controllers\QuickCaptureIndexController::class)->middleware(['auth', 'throttle:120,1'])->name('quick-capture.index');
 Route::patch('/appearance', \App\Http\Controllers\AppearanceController::class)->middleware(['auth', 'throttle:30,1'])->name('appearance.update');
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
 

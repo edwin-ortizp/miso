@@ -1,9 +1,9 @@
 # CHG-221 · Motor de captura rápida y su uso en Tareas
-**Estado:** Borrador
+**Estado:** En desarrollo
 **Nivel:** M
 **Modelo sugerido:** estandar
 <!-- Estados y nivel se cambian SOLO con node .claude/team.mjs. Modelo: un perfil de docs/TEAM_MODELS.md -->
-**Creado:** 2026-12-10 · **Aprobado:** — · **Cerrado:** —
+**Creado:** 2026-12-10 · **Aprobado:** 2026-12-10 · **Cerrado:** —
 **Relacionado:** docs/QUICK-CAPTURE.md · CHG-222 · CHG-223 · CHG-074 y CHG-099 (descartados: texto libre con IA) · CHG-195 (editores por módulo)
 
 ## 0. En palabras simples
@@ -40,6 +40,8 @@ Hoy MiSo no entiende `@`, `#` ni fechas escritas en lenguaje natural: cada dato 
 
 ## 3. UX/UI
 ### 3.1 Experiencia (ux-designer)
+Plantilla: diálogo canónico de creación (`x-ui.form-dialog` abierto desde el FAB) sobre la pantalla actual, con un campo de captura arriba del formulario existente. En el Diario, el editor de la entrada del día en su pantalla actual.
+
 - Flujo y cantidad de pasos: FAB → «Nueva tarea» → escribir el renglón, con sugerencias al usar `@` o `#` → revisar los chips → Guardar. Mínimo dos pasos (escribir y guardar).
 - Qué contiene cada pantalla y qué es lo más importante: el renglón de captura es el primer campo del diálogo y tiene el foco al abrir. Debajo van los chips y luego el formulario habitual, que se mantiene visible y editable.
 - Estados:
@@ -180,3 +182,5 @@ flowchart LR
 - 2026-12-10 — Decisión (Edwin): sin a. m./p. m., del 1 al 7 se lee p. m. y del 8 al 12 a. m. El chip muestra la hora y permite cambiarla.
 - 2026-12-10 — Decisión (Edwin): un número solo nunca es hora («revisar la tarea 9» no crea fecha). Solo cuenta con un marcador explícito.
 - 2026-12-10 — Decisión (Edwin): la app Android (WebView) debe quedar funcionando; se verifica en el dispositivo.
+- 2026-12-10 — Aprobado por el usuario (Compuerta 2)
+- 2026-12-10 — Movido a in-progress/ (En desarrollo)
